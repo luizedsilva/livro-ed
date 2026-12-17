@@ -1,0 +1,839 @@
+# Árvores {#sec-arvores}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Conhecer a terminologia das árvores: raiz, grau, folha, nível e floresta
+- Percorrer árvores binárias em pré-ordem, em ordem e em pós-ordem
+- Construir árvores binárias a partir de uma sequência em pré-ordem
+- Inserir, remover e consultar valores numa árvore binária de busca
+- Aplicar árvores binárias na compactação de textos com o algoritmo de Huffman
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados I — arvore.tex. -->
+
+As estruturas que estudamos até aqui, a pilha (@sec-pilhas), a fila (@sec-filas) e
+a lista (@sec-listas), são **lineares**: cada elemento tem no máximo um antecessor e
+um sucessor. Muitos dados, porém, são organizados em **hierarquia**: o organograma de
+uma empresa, a árvore genealógica de uma família, os capítulos, seções e subseções
+de um livro, as pastas e subpastas de um disco.
+
+A **árvore** é a estrutura de dados que caracteriza a hierarquia entre os seus
+dados. Por isso, é a estrutura indicada para as aplicações em que é necessário
+representar ordem e hierarquia. A @fig-arvore mostra um exemplo esquemático de
+árvore: cada círculo é um **nó**, e as linhas, chamadas **ramos**, ligam cada nó aos
+nós imediatamente abaixo dele.
+
+![Exemplo de árvore.](images/arvore.png){#fig-arvore width=45% fig-alt="Árvore com raiz a. Os filhos de a são b e c. Os filhos de b são d e e; os filhos de e são g e h. O filho de c é f, e os filhos de f são i, j e k."}
+
+## Terminologia
+
+Usaremos a árvore da @fig-arvore para apresentar os termos básicos.
+
+- A **raiz** desta árvore é o nó `a`. Mas todo nó é a raiz de uma **subárvore**,
+  formada por ele e pelos nós abaixo dele. Assim, `b` é a raiz de uma subárvore que
+  tem, por sua vez, duas subárvores, de raízes `d` e `e`; já `d` é a raiz de uma
+  subárvore cujas subárvores são vazias.
+- O número de subárvores (não vazias) de um nó é o **grau** desse nó. Assim, `a`
+  tem grau 2, e `f` tem grau 3.
+- Um nó de grau zero é um **nó folha**, ou **nó terminal**. Assim, `d` é uma folha
+  desta árvore.
+- O **nível** do nó raiz é zero. O nível dos demais nós é o número de ramos que os
+  ligam ao nó raiz. O nó `e`, por exemplo, tem nível 2.
+- Uma **floresta** é um conjunto de duas ou mais árvores.
+
+Quando a ordem das subárvores é relevante, dizemos que a árvore é **ordenada**; caso
+contrário, dizemos que ela é **orientada**.
+
+## Árvore binária
+
+Uma **árvore binária** é uma árvore em que o grau de cada nó é menor ou igual a
+dois. A @fig-arvorebinaria mostra um exemplo.
+
+![Exemplo de árvore binária.](images/arvorebinaria.png){#fig-arvorebinaria width=35% fig-alt="Árvore binária com raiz a. O filho esquerdo de a é b e o direito é c. Os filhos de b são d, à esquerda, e e, à direita. O nó c tem apenas o filho direito f."}
+
+Numa árvore binária, há distinção entre a subárvore **esquerda** e a subárvore
+**direita** de cada nó. Na árvore da @fig-arvorebinaria, a subárvore direita do nó
+`a` começa com o nó `c`, e a subárvore esquerda começa com o nó `b`. Note que o nó
+`c` tem apenas a subárvore direita, de raiz `f`; uma árvore em que `f` fosse filho
+esquerdo de `c` seria uma árvore binária **diferente**.
+
+Em C, um nó de árvore binária é um registro com a informação e dois ponteiros, um
+para cada subárvore, como nas listas encadeadas do @sec-listas:
+
+```c
+typedef struct no *ptno;
+
+struct no {
+    char info;
+    ptno esq, dir;
+};
+```
+
+Uma subárvore vazia é representada pelo ponteiro `NULL`.
+
+## Caminhamento em árvore binária
+
+**Caminhar** (ou **percorrer**) uma árvore binária significa visitar todos os seus
+nós de forma sistemática, de modo que cada nó seja visitado uma única vez. Podemos
+usar estruturas de dados auxiliares, como a pilha e a fila, para guardar os nós que
+ainda precisam ser visitados. Se usamos a pilha, fazemos um percurso chamado
+**profundidade primeiro**; se usamos a fila, fazemos um percurso chamado **largura
+primeiro**, que visita a árvore nível a nível.
+
+Usando recursividade (@sec-recursao), existem três formas básicas de caminhamento em
+árvore binária. Elas diferem apenas no momento em que o nó é processado em relação
+às suas subárvores:
+
+- **Caminhamento pré-fixado (pré-ordem):**
+    1. processar o nó;
+    2. percorrer recursivamente, em pré-ordem, a subárvore esquerda;
+    3. percorrer recursivamente, em pré-ordem, a subárvore direita.
+- **Caminhamento central (em ordem):**
+    1. percorrer recursivamente, em ordem, a subárvore esquerda;
+    2. processar o nó;
+    3. percorrer recursivamente, em ordem, a subárvore direita.
+- **Caminhamento pós-fixado (pós-ordem):**
+    1. percorrer recursivamente, em pós-ordem, a subárvore esquerda;
+    2. percorrer recursivamente, em pós-ordem, a subárvore direita;
+    3. processar o nó.
+
+Em todos eles, a recursão termina numa subárvore vazia, em que não há nada a fazer.
+
+### Exemplo de caminhamento
+
+Os nós da árvore binária da @fig-arvorebinaria são processados da seguinte forma em
+cada caminhamento:
+
+- pré-ordem: a, b, d, e, c, f;
+- em ordem: d, b, e, a, c, f;
+- pós-ordem: d, e, b, f, c, a.
+
+Acompanhe o caminhamento em ordem: para processar `a`, é preciso antes percorrer a
+subárvore esquerda, de raiz `b`; para processar `b`, é preciso antes percorrer a
+sua subárvore esquerda, que é só o nó `d`. Assim, `d` é o primeiro nó processado,
+seguido de `b` e da subárvore direita de `b`, o nó `e`. Terminada a subárvore
+esquerda de `a`, processa-se `a` e, em seguida, a subárvore direita: `c` (cuja
+subárvore esquerda é vazia) e, por fim, `f`.
+
+A @fig-arvoreexemplo traz quatro árvores binárias para praticar os caminhamentos
+(veja os exercícios no fim do capítulo).
+
+::: {#fig-arvoreexemplo layout-ncol=4}
+![](images/exercicio1.png){#fig-exercicio1}
+
+![](images/exercicio2.png){#fig-exercicio2}
+
+![](images/exercicio3.png){#fig-exercicio3}
+
+![](images/exercicio4.png){#fig-exercicio4}
+
+Árvores binárias de exemplo.
+:::
+
+## Construção de árvore binária
+
+Para facilitar o processo de construção de uma árvore binária, usaremos uma forma
+sequencial de descrever os nós. Suponha que os elementos da árvore aparecem em
+**pré-ordem** e que um ponto (`.`) representa uma subárvore vazia. Assim, a
+sequência `abg..c.de.f...` representa a árvore binária da @fig-construcao.
+
+![Árvore binária construída a partir da sequência `abg..c.de.f...`.](images/construcao.png){#fig-construcao width=22% fig-alt="Árvore com raiz a, que só tem o filho esquerdo b. Os filhos de b são g, à esquerda, e c, à direita. O nó c tem apenas o filho direito d; d tem apenas o filho esquerdo e; e tem apenas o filho direito f."}
+
+Vamos ler a sequência passo a passo. O primeiro símbolo, `a`, é a raiz. Em seguida
+vem, em pré-ordem, a subárvore esquerda de `a`, que começa com `b`; a subárvore
+esquerda de `b` começa com `g`, e os dois pontos seguintes dizem que as duas
+subárvores de `g` são vazias. Vem então a subárvore direita de `b`, que começa com
+`c`; o ponto seguinte indica que a subárvore esquerda de `c` é vazia, e a direita
+começa com `d`. A subárvore esquerda de `d` começa com `e`, cuja esquerda é vazia
+(`.`) e cuja direita é `f`, com as duas subárvores vazias (`..`). Os dois últimos
+pontos são, respectivamente, a subárvore direita de `d` e a subárvore direita de
+`a`, ambas vazias.
+
+Essa leitura é naturalmente recursiva, e é exatamente o que faz a função `constroi`
+do programa a seguir: ela lê um símbolo; se for um ponto, devolve a árvore vazia;
+senão, cria um nó com o símbolo e constrói, com duas chamadas recursivas, a
+subárvore esquerda e a subárvore direita, nessa ordem.
+
+<!-- Revisar: em constroi, c passou a ser int (para comparar com EOF), e a função
+passou a ignorar espaços e quebras de linha e a tratar o fim da entrada como
+subárvore vazia, para aceitar sequências como "a b . . c . ." dos exercícios; foi
+removida a variável c, não usada, de main; os "\t" de mostra viraram 4 espaços e
+acrescentou-se uma quebra de linha no fim da saída. -->
+
+```c
+/*-----------------------------------------------
+ * Construcao da arvore binaria
+ * Por Luiz Eduardo da Silva
+ *-----------------------------------------------*/
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no *ptno;
+
+struct no {
+    char info;
+    ptno esq, dir;
+};
+
+void pre_ordem(ptno A) {
+    if (A) {
+        printf("%c ", A->info);
+        pre_ordem(A->esq);
+        pre_ordem(A->dir);
+    }
+}
+
+void em_ordem(ptno A) {
+    if (A) {
+        em_ordem(A->esq);
+        printf("%c ", A->info);
+        em_ordem(A->dir);
+    }
+}
+
+void pos_ordem(ptno A) {
+    if (A) {
+        pos_ordem(A->esq);
+        pos_ordem(A->dir);
+        printf("%c ", A->info);
+    }
+}
+
+ptno constroi(void) {
+    int c;
+    do                        /* ignora espacos e quebras de linha */
+        c = getchar();
+    while (c == ' ' || c == '\n');
+    if (c == '.' || c == EOF)
+        return NULL;
+    else {
+        ptno A = (ptno) malloc(sizeof (struct no));
+        A->info = c;
+        A->esq = constroi();
+        A->dir = constroi();
+        return A;
+    }
+}
+
+void destroi(ptno A) {
+    if (A) {
+        destroi(A->esq);
+        destroi(A->dir);
+        free(A);
+    }
+}
+
+void mostra(ptno A, int nivel) {
+    if (A) {
+        int i;
+        mostra(A->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("    ");
+        printf("%c\n", A->info);
+        mostra(A->esq, nivel + 1);
+    }
+}
+
+int main(void) {
+    ptno T = NULL;
+    T = constroi();
+    mostra(T, 0);
+    printf("\nPre = ");
+    pre_ordem(T);
+    printf("\nEm  = ");
+    em_ordem(T);
+    printf("\nPos = ");
+    pos_ordem(T);
+    printf("\n");
+    destroi(T);
+    return EXIT_SUCCESS;
+}
+```
+
+As funções `pre_ordem`, `em_ordem` e `pos_ordem` são a tradução direta, em C, dos
+três caminhamentos: o que muda entre elas é apenas a posição do `printf` em relação
+às duas chamadas recursivas. A função `destroi` libera todos os nós da árvore; ela
+precisa fazer um caminhamento em **pós-ordem**, porque um nó só pode ser liberado
+depois das suas subárvores (senão perderíamos os ponteiros para elas). A função
+`mostra` desenha a árvore "deitada", com a raiz à esquerda: ela mostra primeiro a
+subárvore direita, depois o nó, recuado conforme o seu nível, e por fim a subárvore
+esquerda.
+
+Para a entrada `abg..c.de.f...`, o programa produz:
+
+```text
+            d
+                    f
+                e
+        c
+    b
+        g
+
+Pre = a b g c d e f
+Em  = g b c e f d a
+Pos = g f e d c b a
+```
+
+Girando a figura desenhada 90 graus no sentido horário, obtemos a árvore da
+@fig-construcao.
+
+## Árvore binária de busca
+
+A árvore binária é indicada para a manutenção **ordenada** de dados. Se usarmos o
+critério de que os valores maiores que um nó devem ser inseridos no seu ramo
+direito, e os valores menores no seu ramo esquerdo, a árvore, quando percorrida em
+ordem, apresentará todos os seus dados ordenados.
+
+::: {#def-arvore-busca}
+## Árvore binária de busca
+Uma **árvore binária de busca** é uma árvore binária em que, para todo nó, os
+valores da subárvore esquerda são menores que o valor do nó, e os valores da
+subárvore direita são maiores que ele.
+:::
+
+### Inserção
+
+A inserção dos valores 4, 2, 1, 3, 7, 5 e 8, nessa ordem, usando o critério acima,
+dá como resultado a árvore binária da @fig-insercao. O 4 é a raiz; o 2, menor que 4,
+vai para a esquerda; o 1, menor que 4 e menor que 2, vai para a esquerda de 2; o 3,
+menor que 4 e maior que 2, vai para a direita de 2; e assim por diante. Cada novo
+valor desce pela árvore, comparado com os nós do caminho, até encontrar uma
+subárvore vazia, onde é colocado como folha.
+
+![Árvore binária de busca construída com a inserção de 4, 2, 1, 3, 7, 5 e 8.](images/insercao.png){#fig-insercao width=40% fig-alt="Árvore com raiz 4; à esquerda, o nó 2, com os filhos 1 e 3; à direita, o nó 7, com os filhos 5 e 8."}
+
+Esta árvore, percorrida em ordem, dá como resultado os dados ordenados: 1, 2, 3, 4,
+5, 7 e 8. Observe que, em **toda** subárvore, os dados maiores que a raiz estão à
+direita, e os menores, à esquerda. Assim, os valores maiores que 4 (5, 7 e 8)
+estão à direita de 4, e o valor 1, que é menor que 2, está à esquerda de 2.
+
+### Remoção
+
+Para remover um nó de uma árvore binária de busca, temos de analisar dois casos.
+
+**Caso 1:** o nó a ser removido tem uma ou as duas subárvores vazias. Nesse caso, a
+remoção é feita ligando o pai do nó diretamente à subárvore não vazia (ou a uma
+subárvore vazia, se o nó for uma folha). Na @fig-arvoreremocao1, o nó 7, que só tem
+a subárvore esquerda, é removido, e o seu filho 5 passa a ocupar o seu lugar como
+filho direito de 4.
+
+![Remoção de um nó com uma subárvore vazia: o nó 7 é substituído pela sua única subárvore.](images/arvoreremocao1.png){#fig-arvoreremocao1 width=75% fig-alt="À esquerda, a árvore com raiz 4, filhos 2 e 7, netos 1 e 3 sob o 2 e 5 sob o 7, com uma seta indicando o nó 7. À direita, depois da remoção, o nó 5 aparece como filho direito de 4."}
+
+**Caso 2:** nenhuma das subárvores do nó é vazia. Nesse caso, o nó a ser removido
+deve ser substituído pelo valor seguinte na ordem em que a árvore está organizada.
+O valor seguinte é o **menor dos maiores**, ou seja, o menor valor da subárvore
+direita do nó a ser removido. Esse valor é copiado para o nó, e o nó em que ele
+estava é removido; como esse nó não tem filho esquerdo (senão não seria o menor),
+a sua remoção cai no caso 1. Na @fig-arvoreremocao2, a raiz 4 tem as duas
+subárvores; o menor valor da subárvore direita é 5, que sobe para o lugar de 4.
+
+![Remoção de um nó com os dois filhos: o valor 4 é substituído pelo 5, o menor valor da sua subárvore direita.](images/arvoreremocao2.png){#fig-arvoreremocao2 width=80% fig-alt="À esquerda, a árvore com raiz 4, filhos 2 e 7, netos 1, 3, 5 e 8, com uma seta indicando a raiz. À direita, depois da remoção, a raiz é 5, e o nó 7 tem apenas o filho direito 8."}
+
+Seria igualmente correto usar o **maior dos menores**, isto é, o maior valor da
+subárvore esquerda.
+
+### Consulta
+
+Para procurar um valor na árvore, basta acompanhar a ordenação dos elementos em
+relação ao valor procurado. Por exemplo, para procurar o valor 3 na árvore da
+@fig-insercao, compara-se 3 com a raiz, 4. Como 3 é menor que 4, o valor 3, se
+estiver presente na árvore, estará na subárvore esquerda de 4. Compara-se então 3
+com 2, a raiz dessa subárvore; como 3 é maior, a busca continua à direita de 2, onde
+o 3 é encontrado. Essa verificação se repete até que o valor procurado seja
+encontrado ou que se chegue a uma subárvore vazia, o que indica que o valor não está
+na árvore. A cada comparação, descarta-se uma subárvore inteira.
+
+### Programa exemplo
+
+O programa a seguir insere os caracteres `b`, `a`, `d`, `c` e `f` numa árvore
+binária de busca, mostra os valores em ordem e desenha a árvore.
+
+<!-- Revisar: "void main" passou a "int main(void)" com return 0; o getchar()
+final, que apenas segurava a janela, foi removido. -->
+
+```c
+/*+--------------------------------------------------------+
+  | Arvore Binaria                                         |
+  | Por Luiz Eduardo da Silva                              |
+  +--------------------------------------------------------+*/
+#include <stdio.h>
+#include <stdlib.h>
+
+struct no {
+    char info;
+    struct no *esq;
+    struct no *dir;
+};
+
+void insere(struct no **a, char c) {
+    if (!(*a)) {
+        *a = (struct no *) malloc(sizeof (struct no));
+        (*a)->info = c;
+        (*a)->dir = NULL;
+        (*a)->esq = NULL;
+    } else if (c > (*a)->info)
+        insere(&(*a)->dir, c);
+    else
+        insere(&(*a)->esq, c);
+}
+
+void ordem(struct no *a) {
+    if (a) {
+        ordem(a->esq);
+        printf("%c ", a->info);
+        ordem(a->dir);
+    }
+}
+
+void mostra(struct no *a, int n) {
+    if (a) {
+        int i;
+        mostra(a->dir, n + 1);
+        for (i = 0; i < n; i++)
+            printf("    ");
+        printf("%c\n", a->info);
+        mostra(a->esq, n + 1);
+    }
+}
+
+int main(void) {
+    struct no *t = NULL;
+    insere(&t, 'b');
+    insere(&t, 'a');
+    insere(&t, 'd');
+    insere(&t, 'c');
+    insere(&t, 'f');
+    ordem(t);
+    printf("\n\nMostra Arvore\n");
+    mostra(t, 0);
+    return 0;
+}
+```
+
+A função `insere` recebe o **endereço** do ponteiro para a raiz (`struct no **a`),
+pela mesma razão que a função `retira` do @sec-listas: ao chegar a uma subárvore
+vazia, ela precisa alterar o ponteiro que apontava para essa subárvore, fazendo-o
+apontar para o novo nó. Se a subárvore não é vazia, a inserção continua,
+recursivamente, à direita ou à esquerda, conforme o valor. Valores iguais ao do nó
+vão para a esquerda. A saída do programa é:
+
+```text
+a b c d f
+
+Mostra Arvore
+        f
+    d
+        c
+b
+    a
+```
+
+A consulta e a remoção, descritas nas seções anteriores, ficam como exercício.
+
+## Algoritmo de Huffman
+
+O **algoritmo de Huffman** é um método para compactar um texto de forma ótima, sob
+certos critérios. O texto é composto de símbolos $S = \{s_1, s_2, \ldots, s_n\}$,
+$n > 1$, dos quais se conhece a **frequência** $f_i$ de ocorrência de cada símbolo no
+texto, ou seja, o símbolo $s_i$ aparece $f_i$ vezes no texto, para
+$1 \leq i \leq n$. Em vez de usar o mesmo número de bits para todos os símbolos, como
+faz a tabela ASCII, o algoritmo dá códigos **curtos** aos símbolos **frequentes** e
+códigos mais longos aos símbolos raros.
+
+O processo de construção da **árvore de Huffman** é simples:
+
+1. Para iniciar, definem-se $n$ subárvores, cada uma formada por um único nó, que
+   contém um símbolo $s_i$ do texto. A frequência de cada nó é a frequência do seu
+   símbolo.
+2. Em seguida, num processo iterativo, selecionam-se as duas subárvores de menor
+   frequência. Essas duas subárvores de custo mínimo são fundidas numa única
+   árvore, cuja raiz é um novo nó com frequência igual à soma das frequências das
+   duas subárvores filhas.
+3. O algoritmo termina quando resta uma única árvore com todos os nós, o que
+   acontece depois de $n-1$ iterações, pois cada iteração reduz em um o número de
+   subárvores.
+
+Para determinar os códigos compactados dos símbolos, atribui-se o rótulo 0 ao ramo
+que leva ao filho esquerdo e o rótulo 1 ao ramo que leva ao filho direito, em
+qualquer subárvore.
+
+### Exemplo
+
+Considere os símbolos e as respectivas frequências da @tbl-huffman-freq.
+
+| Símbolo | Frequência |
+|:-------:|:----------:|
+| a       | 3          |
+| b       | 4          |
+| c       | 9          |
+| d       | 3          |
+| e       | 2          |
+
+: Símbolos e frequências do exemplo. {#tbl-huffman-freq}
+
+A @fig-huffman mostra a construção da árvore. Na inicialização, há cinco árvores de
+um só nó. No passo 1, as duas de menor frequência, `e` (2) e `a` (3), são fundidas
+numa árvore de frequência 5. No passo 2, as menores são `d` (3) e `b` (4), que
+formam uma árvore de frequência 7. No passo 3, as menores são as árvores de
+frequências 5 e 7, que formam uma de frequência 12. No passo 4, restam `c` (9) e a
+árvore de frequência 12, que se fundem na árvore final, de frequência 21, a soma de
+todas as frequências.
+
+::: {#fig-huffman layout-ncol=3}
+![Inicialização.](images/huf1.png){#fig-huf1}
+
+![Passo 1.](images/huf2.png){#fig-huf2}
+
+![Passo 2.](images/huf3.png){#fig-huf3}
+
+![Passo 3.](images/huf4.png){#fig-huf4}
+
+![Passo 4.](images/huf5.png){#fig-huf5}
+
+Construção da árvore de Huffman para os símbolos da @tbl-huffman-freq.
+:::
+
+Para escolher a cada passo as duas subárvores de menor frequência, usa-se uma
+**lista de prioridade** $F$, isto é, uma lista mantida em ordem de frequência,
+construída com as frequências, que devem ser conhecidas antes da aplicação do
+algoritmo. No início, cada elemento dessa lista corresponde a uma árvore $T'$ de um
+único nó, com frequência $f_i$, $1 \leq i \leq n$. O procedimento
+$\mathrm{minimo}$ retira da lista o elemento de menor prioridade (menor frequência),
+e o procedimento $\mathrm{inserir}(T, f, F)$ inclui o elemento $T$, de prioridade
+$f$, na lista $F$. Ao final, a árvore de Huffman é a que restou na lista $F$. O
+processo está resumido no algoritmo a seguir.
+
+```text
+Algoritmo: construcao da arvore de Huffman.
+para i de 0 ate n-2 faca
+    minimo(T', f, F)
+    minimo(T", f, F)
+    T = T' @ T"          /* o operador @ denota a fusao de T' e T" na raiz T */
+    f(T) = f(T') + f(T")
+    inserir(T, f, F)
+fim-para
+```
+
+Os códigos compactados são obtidos da árvore de Huffman seguindo o caminho da raiz
+até o símbolo e concatenando os rótulos (0 ou 1) dos ramos percorridos. Na árvore
+final da @fig-huffman, por exemplo, para chegar a `a` desce-se à direita (1), à
+esquerda (0) e à direita (1); o código de `a` é, portanto, `101`. Os novos códigos,
+de tamanho variável, estão na @tbl-huffman-codigos.
+
+| Símbolo | Código compactado |
+|:-------:|:-----------------:|
+| a       | 101               |
+| b       | 111               |
+| c       | 0                 |
+| d       | 110               |
+| e       | 100               |
+
+: Códigos compactados obtidos da árvore de Huffman. {#tbl-huffman-codigos}
+
+Observe que o símbolo de maior ocorrência, `c`, tem o menor código compactado: é o
+símbolo mais próximo da raiz. Observe também que **nenhum código é prefixo de
+outro**, porque os símbolos estão todos nas folhas da árvore. Isso permite
+descompactar o texto sem ambiguidade: lendo os bits um a um e descendo a árvore a
+partir da raiz, cada vez que se chega a uma folha encontra-se um símbolo, e
+recomeça-se da raiz.
+
+Com esses códigos, o texto do exemplo, de 21 símbolos, ocupa
+$3 \cdot 3 + 4 \cdot 3 + 9 \cdot 1 + 3 \cdot 3 + 2 \cdot 3 = 45$ bits. Um código de
+tamanho fixo para cinco símbolos precisaria de 3 bits por símbolo, ou seja,
+$21 \cdot 3 = 63$ bits.
+
+### Programa exemplo
+
+O programa a seguir, baseado no código sugerido por @tenenbaum1995, conta a
+frequência dos símbolos de um texto, constrói a árvore de Huffman e mostra o código
+de cada símbolo e o texto compactado.
+
+A árvore e a lista de prioridade ficam no mesmo vetor `node`, de registros com três
+campos: `freq` (a frequência), `father` (o pai do nó na árvore) e `isleft` (se o nó
+é filho esquerdo do pai). As posições $0$ a $n-1$ guardam os $n$ símbolos (as
+folhas), e as posições $n$ a $2n-2$, os $n-1$ nós internos criados pelas fusões.
+Há um truque: enquanto um nó ainda é raiz de uma subárvore e está na lista de
+prioridade, o campo `father` é usado como o campo `prox` da lista encadeada em vetor
+do @sec-listas, indicando o **próximo** nó da lista, ordenada da menor para a maior
+frequência; a variável `rootnodes` indica o começo da lista. Quando o nó é retirado
+da lista e fundido, `father` passa a indicar o seu pai de verdade.
+
+<!-- Revisar: removido #include <conio.c> e as chamadas textcolor (que alternavam
+as cores dos códigos no texto compactado; agora os códigos são separados por
+espaços); removidos system("PAUSE") e o getchar() de cada passo; shownodes e
+pqinsert passaram de int (sem return) a void; main passou a "int main(void)";
+removidas variáveis não usadas e o trecho comentado que lia os símbolos e as
+frequências do teclado; o traço sob o cabeçalho da tabela passou de 79 para 40
+caracteres. -->
+
+```c
+/*+----------------------------------------------------------------+
+  | Tecnica de compactacao pelo metodo de HUFFMAN.                 |
+  |                                                                |
+  | Por Luiz Eduardo da Silva                                      |
+  | Baseado no codigo sugerido no livro do TENENBAUM               |
+  +----------------------------------------------------------------+*/
+#include <stdio.h>
+#define MAXBITS 40
+#define MAXSYMBS 256
+#define MAXNODES 511
+#define TRUE 1
+#define FALSE 0
+
+/*+----------------------------------------------------------------+
+  | Estrutura onde ficam armazenados os bits do codigo compactado  |
+  |                                                                |
+  | Exemplo:          startpos 36 --+                              |
+  |                                 |  37  38  39                  |
+  |                 +---+---+ ... +---+---+---+---+                |
+  |                 |   |   |     | 1 | 1 | 0 | 1 |                |
+  |                 +---+---+ ... +---+---+---+---+                |
+  +----------------------------------------------------------------+*/
+struct codetype {
+    int startpos;
+    int bits[MAXBITS];
+};
+
+/*+----------------------------------------------------------------+
+  | Estrutura que representa a arvore gerada pelo algoritmo de HUF-|
+  | MAN e a lista encadeada ordenada (menor para maior frequencia).|
+  +----------------------------------------------------------------+*/
+struct nodetype {
+    int freq;
+    int father;
+    int isleft;
+} node[MAXNODES];
+
+/*+----------------------------------------------------------------+
+  | Mostra a estrutura de nos (Arvore + lista ordenada)            |
+  +----------------------------------------------------------------+*/
+void shownodes(int rootnodes, int n) {
+    int i;
+    printf("\n\nRootnodes = %d", rootnodes);
+    printf("\n       ");
+    for (i = 0; i < 2 * n - 1; i++) printf("%5d", i);
+    printf("\n       ");
+    for (i = 0; i < 2 * n - 1; i++) printf("-----");
+    printf("\n freq  ");
+    for (i = 0; i < 2 * n - 1; i++) printf("%5d", node[i].freq);
+    printf("\nfather ");
+    for (i = 0; i < 2 * n - 1; i++) printf("%5d", node[i].father);
+    printf("\nisleft ");
+    for (i = 0; i < 2 * n - 1; i++) printf("%5d", node[i].isleft);
+}
+
+/*+----------------------------------------------------------------+
+  | Rotina que retorna o indice do simbolo de menor frequencia e   |
+  | apaga este simbolo da lista ordenada. O inicio da lista passa a|
+  | ser o proximo simbolo da lista.                                |
+  +----------------------------------------------------------------+*/
+int pqmindelete(int *rootnodes) {
+    int aux;
+    aux = *rootnodes;
+    *rootnodes = node[*rootnodes].father;
+    return aux;
+}
+
+/*+----------------------------------------------------------------+
+  | Rotina que insere um novo simbolo na lista ordenada. O inicio  |
+  | da lista pode ser modificado se o valor a ser inserido eh menor|
+  | que o menor valor da lista (o primeiro).                       |
+  +----------------------------------------------------------------+*/
+void pqinsert(int *rootnodes, int i) {
+    int ant, aux;
+    aux = *rootnodes;
+    ant = -1;
+    while (aux != -1 && node[aux].freq < node[i].freq) {
+        ant = aux;
+        aux = node[aux].father;
+    }
+    if (ant == -1) {
+        node[i].father = *rootnodes;
+        *rootnodes = i;
+    } else {
+        node[i].father = node[ant].father;
+        node[ant].father = i;
+    }
+}
+
+/*+----------------------------------------------------------------+
+  | P R O G R A M A   P R I N C I P A L                            |
+  +----------------------------------------------------------------+*/
+int main(void) {
+    struct codetype cd, code[MAXSYMBS];
+    int i, j, k, n, p, p1, p2, root, rootnodes;
+    char alph[MAXSYMBS], texto[100] =
+        "ABAACBACCAAABACDEAABAABEDABAACAABCCABBBACABBBACABBABABAA";
+
+    for (i = 0; i < MAXSYMBS; i++)
+        alph[i] = ' ';
+    rootnodes = -1;
+
+    printf("\nALGORITMO DE COMPACTACAO DE HUFFMAN");
+    printf("\n-----------------------------------");
+
+    /*===============================================================
+      Define o alfabeto e a frequencia de cada simbolo do texto
+      ===============================================================*/
+    for (i = 0, n = 0; texto[i]; i++) {
+        for (j = 0; j < n && texto[i] != alph[j]; j++);
+        if (j < n)
+            node[j].freq++;
+        else {
+            node[n].freq = 1;
+            alph[n++] = texto[i];
+        }
+    }
+
+    for (i = 0; i < n; i++)
+        pqinsert(&rootnodes, i);
+
+    shownodes(rootnodes, n);
+    for (p = n; p < 2 * n - 1; p++) {
+        /*==============================================================
+          p aponta para o proximo noh disponivel.
+          Obtem os nos raiz p1 e p2 com as menores frequencias
+          ==============================================================*/
+        p1 = pqmindelete(&rootnodes);
+        p2 = pqmindelete(&rootnodes);
+
+        /*==============================================================
+          Define left(p) com p1 e right(p) com p2.
+          ==============================================================*/
+        node[p1].father = p;
+        node[p1].isleft = TRUE;
+        node[p2].father = p;
+        node[p2].isleft = FALSE;
+        node[p].freq = node[p1].freq + node[p2].freq;
+        pqinsert(&rootnodes, p);
+        shownodes(rootnodes, n);
+    }
+    /*===============================================================
+      Agora soh resta um noh na lista: a raiz da arvore.
+      ===============================================================*/
+    root = pqmindelete(&rootnodes);
+
+    /*===============================================================
+      Extrai os codigos compactados da arvore.
+      ===============================================================*/
+    for (i = 0; i < n; i++) {
+        cd.startpos = MAXBITS;
+        p = i;
+        while (p != root) {
+            --cd.startpos;
+            if (node[p].isleft)
+                cd.bits[cd.startpos] = 0;
+            else
+                cd.bits[cd.startpos] = 1;
+            p = node[p].father;
+        }
+        for (k = cd.startpos; k < MAXBITS; k++)
+            code[i].bits[k] = cd.bits[k];
+        code[i].startpos = cd.startpos;
+    }
+
+    /*===============================================================
+      Apresenta a tabela de codigos compactados.
+      ===============================================================*/
+    printf("\n\n%5s %5s %s\n", "SIMB", "FREQ", "CODIGO COMPACTADO");
+    for (i = 0; i < 40; i++) printf("-");
+    for (i = 0; i < n; i++) {
+        printf("\n%5c %5d ", alph[i], node[i].freq);
+        for (k = code[i].startpos; k < MAXBITS; k++)
+            printf("%d", code[i].bits[k]);
+    }
+
+    /*===============================================================
+      Apresenta o texto compactado, com os codigos separados
+      por espacos para facilitar a leitura.
+      ===============================================================*/
+    printf("\n\nTexto compactado: ");
+    for (i = 0; texto[i]; i++) {
+        for (j = 0; alph[j] != texto[i]; j++);
+        for (k = code[j].startpos; k < MAXBITS; k++)
+            printf("%d", code[j].bits[k]);
+        printf(" ");
+    }
+    printf("\n");
+    return 0;
+}
+```
+
+O programa funciona em quatro etapas:
+
+1. **Contagem das frequências.** O texto é percorrido; cada símbolo novo é
+   acrescentado ao alfabeto `alph`, e cada símbolo repetido tem a sua frequência
+   incrementada. Em seguida, todos os símbolos são inseridos, com `pqinsert`, na
+   lista de prioridade.
+2. **Construção da árvore.** A cada volta da repetição, `pqmindelete` retira os
+   dois primeiros nós da lista (os de menor frequência), `p1` e `p2`; o novo nó `p`
+   passa a ser o pai de ambos, com `p1` à esquerda e `p2` à direita, e a sua
+   frequência é a soma das duas. O novo nó é inserido na lista. A função
+   `shownodes` mostra o vetor `node` depois de cada passo, para que se possa
+   acompanhar a construção.
+3. **Extração dos códigos.** Para cada símbolo, sobe-se da folha até a raiz pelo
+   campo `father`, anotando 0 quando o nó é filho esquerdo e 1 quando é direito.
+   Como o caminho é percorrido de baixo para cima, os bits são guardados da última
+   posição do vetor `bits` para a primeira, e `startpos` indica onde o código
+   começa, como mostra o desenho no comentário da estrutura `codetype`.
+4. **Apresentação.** O programa mostra a tabela de códigos e o texto compactado,
+   substituindo cada símbolo pelo seu código.
+
+Para o texto do programa, com 56 símbolos, a tabela de códigos obtida é:
+
+```text
+ SIMB  FREQ CODIGO COMPACTADO
+----------------------------------------
+    A    26 0
+    B    17 11
+    C     9 101
+    D     2 1001
+    E     2 1000
+```
+
+O texto compactado ocupa $26 \cdot 1 + 17 \cdot 2 + 9 \cdot 3 + 2 \cdot 4 + 2 \cdot 4
+= 103$ bits, contra $56 \cdot 8 = 448$ bits do texto original em ASCII.
+
+## Exercícios
+
+1. Para a árvore da @fig-arvore, complete a tabela com o grau e o nível de cada nó,
+   e indique quais são os nós folha e qual é a raiz.
+
+   | Nó | Grau | Nível | Observação |
+   |:--:|:----:|:-----:|:----------:|
+   | a  |      |       |            |
+   | b  |      |       |            |
+   | c  |      |       |            |
+   | d  |      |       |            |
+   | e  |      |       |            |
+   | f  |      |       |            |
+   | g  |      |       |            |
+   | h  |      |       |            |
+   | i  |      |       |            |
+   | j  |      |       |            |
+   | k  |      |       |            |
+
+2. Escreva os resultados dos caminhamentos em pré-ordem, em ordem e em pós-ordem
+   para cada uma das árvores da @fig-arvoreexemplo.
+3. Desenhe as árvores binárias correspondentes às seguintes sequências em
+   pré-ordem (o ponto representa a subárvore vazia):
+    a. `a b . . c d . . e . .`
+    b. `a b d . . . c . e . .`
+    c. `a b c . . . .`
+    d. `a . b . c . .`
+4. Escreva a sequência em pré-ordem, no formato da seção de construção, de cada uma
+   das árvores binárias da @fig-arvoreexemplo. Confira as respostas com o programa
+   de construção.
+5. Escreva funções recursivas que devolvam o número de nós, o número de folhas e a
+   altura (o maior nível) de uma árvore binária.
+6. Desenhe a árvore binária de busca obtida com a inserção dos valores 50, 30, 70,
+   20, 40, 60, 80, 35 e 45, nessa ordem. Em seguida, desenhe a árvore depois da
+   remoção de 20, de 30 e de 50, nessa ordem.
+7. Acrescente ao programa exemplo da árvore binária de busca uma função de
+   consulta, que diga se um valor está na árvore, e uma função de remoção, que
+   trate os dois casos descritos neste capítulo.
+8. Construa a árvore de Huffman e os códigos compactados para os símbolos `a`, `b`,
+   `c`, `d`, `e` e `f`, com frequências 45, 13, 12, 16, 9 e 5, respectivamente.
+   Quantos bits ocupa um texto com essas frequências, compactado e com um código de
+   tamanho fixo?
+9. Usando os códigos da @tbl-huffman-codigos, descompacte a sequência de bits
+   `1010111100100`.

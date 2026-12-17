@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Capa — Estruturas de Dados</title>
+<style>
+/*FONTES*/
+
+/* ===== Medidas (mm) — ajuste aqui ===== */
+:root {
+  --largura: 160mm;   /* largura do livro (frente) */
+  --altura: 230mm;    /* altura do livro */
+  --lombada: 14mm;    /* estimativa: recalcule com o nº de páginas e confirme com a gráfica */
+  --sangria: 3mm;
+
+  --vinho: #16343a;
+  --vinho-2: #21474e;
+  --creme: #f3eee3;
+  --ouro: #c49a4c;
+  --ouro-escuro: #8a6526;
+  --cinza: #9fb5b3;
+}
+
+@page { size: calc(2 * 160mm + 14mm + 6mm) 236mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.capa {
+  position: relative;
+  width: calc(2 * var(--largura) + var(--lombada) + 2 * var(--sangria));
+  height: calc(var(--altura) + 2 * var(--sangria));
+  background: var(--creme);
+  color: var(--vinho);
+  overflow: hidden;
+  font-family: "EB Garamond", "EB Garamond 12", Georgia, serif;
+}
+
+/* ---------- Painéis ---------- */
+.verso   { position: absolute; left: 0; top: 0; width: calc(var(--sangria) + var(--largura)); height: 100%; }
+.lombada { position: absolute; left: calc(var(--sangria) + var(--largura)); top: 0; width: var(--lombada); height: 100%; background: var(--vinho); }
+.frente  { position: absolute; left: calc(var(--sangria) + var(--largura) + var(--lombada)); top: 0; width: calc(var(--largura) + var(--sangria)); height: 100%; }
+
+/* ---------- Frente ---------- */
+.frente .painel { position: absolute; left: 0; top: 0; width: 100%; height: 128mm; background: var(--vinho); }
+.frente .painel svg { position: absolute; left: 0; top: 0; width: 163mm; height: 128mm; }
+.frente .autor {
+  position: absolute; left: 13mm; top: 13mm;
+  font-family: "EB Garamond SC", "EB Garamond", serif;
+  font-size: 4.3mm; letter-spacing: .22em; color: var(--creme);
+}
+.frente .fio { position: absolute; left: 13mm; top: 140mm; width: 18mm; height: .6mm; background: var(--ouro); }
+.frente h1 {
+  position: absolute; left: 12mm; top: 143mm; width: 145mm;
+  font-weight: 400; font-size: 21mm; line-height: 1.02; letter-spacing: -.005em;
+}
+.frente .sub {
+  position: absolute; left: 13mm; top: 191mm;
+  font-style: italic; font-size: 7mm; line-height: 1.25; color: var(--ouro-escuro);
+}
+
+/* ---------- Lombada ---------- */
+.lombada .txt {
+  position: absolute; left: 0; width: 100%;
+  writing-mode: vertical-rl;  /* leitura de cima para baixo (NBR 12225) */
+  display: flex; align-items: center; justify-content: center;
+  color: var(--creme); white-space: nowrap;
+}
+.lombada .l-autor { top: 17mm; font-family: "EB Garamond SC", "EB Garamond", serif; font-size: 3.4mm; letter-spacing: .15em; }
+.lombada .l-titulo { top: 0; bottom: 0; font-size: 5mm; }
+.lombada .l-titulo span { margin-top: 10mm; }
+
+/* ---------- Verso ---------- */
+.verso .faixa { position: absolute; left: 0; top: 0; width: 100%; height: 12mm; background: var(--vinho); }
+.verso .titulo-v { position: absolute; left: 16mm; top: 24mm; font-style: italic; font-size: 6mm; }
+.verso .fio { position: absolute; left: 16mm; top: 34mm; width: 18mm; height: .6mm; background: var(--ouro); }
+.verso .sinopse {
+  position: absolute; left: 16mm; top: 41mm; width: 128mm;
+  font-size: 4.15mm; line-height: 1.48; text-align: left;
+}
+.verso .sinopse p + p { margin-top: 2.6mm; text-indent: 0; }
+.verso .codigo {
+  position: absolute; left: 16mm; top: 117mm; width: 128mm;
+  background: var(--vinho); color: var(--creme); border-radius: 1.2mm;
+  padding: 5mm 7mm; font-family: "DejaVu Sans Mono", monospace; font-size: 3.05mm; line-height: 1.6;
+  white-space: pre;
+}
+.verso .codigo .k { color: var(--ouro); }
+.verso .codigo .c { color: var(--cinza); }
+.verso .sobre { position: absolute; left: 16mm; top: 188mm; width: 76mm; }
+.verso .sobre h2 {
+  font-family: "EB Garamond SC", "EB Garamond", serif; font-weight: 400;
+  font-size: 3.6mm; letter-spacing: .18em; color: var(--ouro-escuro); margin-bottom: 2mm;
+}
+.verso .sobre p { font-size: 3.7mm; line-height: 1.42; }
+.verso .isbn {
+  position: absolute; left: 100mm; top: 188mm; width: 48mm; height: 30mm;
+  background: #fff; border: .25mm dashed #b9b2a3; color: #9a9384;
+  font-family: "DejaVu Sans Mono", monospace; font-size: 2.4mm; text-align: center;
+  display: flex; align-items: center; justify-content: center; line-height: 1.5;
+}
+
+/* ---------- Guias (só na pré-visualização) ---------- */
+.guias { display: none; position: absolute; inset: 0; pointer-events: none; }
+.com-guias .guias { display: block; }
+.guias div { position: absolute; }
+.g-corte { border: .2mm solid #e0335a; left: 3mm; top: 3mm; right: 3mm; bottom: 3mm; }
+.g-lomb { top: 0; bottom: 0; width: 0; border-left: .2mm solid #e0335a; }
+.g-seg { border: .2mm dashed #2f8fdc; }
+</style>
+</head>
+<body>
+<div class="capa" id="capa">
+
+  <!-- ===== VERSO (4ª capa) ===== -->
+  <section class="verso">
+    <div class="faixa"></div>
+    <div class="titulo-v">Estruturas de Dados</div>
+    <div class="fio"></div>
+    <div class="sinopse">
+      <p><i>Estruturas de Dados</i> apresenta as formas clássicas de organizar dados na memória do computador e os algoritmos que as manipulam. A primeira parte trata de tipos de dados, matrizes, pilhas, filas, recursão, listas encadeadas e árvores binárias, incluindo o algoritmo de Huffman.</p>
+      <p>A segunda parte introduz a análise de complexidade e os métodos de ordenação, e estuda as árvores balanceadas (SBB, AVL, rubro-negra e <i>splay</i>), as árvores digitais, a árvore B e o espalhamento (<i>hashing</i>). Com implementações completas em C e Java, exemplos comentados e exercícios, a obra se destina a estudantes de Computação e a professores das disciplinas de Estrutura de Dados.</p>
+    </div>
+    <div class="codigo"><span class="k">typedef struct</span> no {
+    <span class="k">int</span> info;
+    <span class="k">struct</span> no *esq, *dir;
+} no;
+
+no *busca(no *r, <span class="k">int</span> x) {
+    <span class="k">while</span> (r != NULL &amp;&amp; r-&gt;info != x)
+        r = (x &lt; r-&gt;info) ? r-&gt;esq : r-&gt;dir;
+    <span class="k">return</span> r;   <span class="c">/* NULL: não achou */</span>
+}</div>
+    <div class="sobre">
+      <h2>Sobre o autor</h2>
+      <p>Luiz Eduardo da Silva é professor da Universidade Federal de Alfenas (UNIFAL-MG), onde leciona há vários anos as disciplinas de Estrutura de Dados I e II, que deram origem a este livro.</p>
+    </div>
+    <div class="isbn">espaço para o<br>código de barras ISBN</div>
+  </section>
+
+  <!-- ===== LOMBADA ===== -->
+  <section class="lombada">
+    <div class="txt l-autor">L. E. da Silva</div>
+    <div class="txt l-titulo"><span>Estruturas de Dados</span></div>
+  </section>
+
+  <!-- ===== FRENTE (1ª capa) ===== -->
+  <section class="frente">
+    <div class="painel">
+      <!-- Árvore binária de busca e lista encadeada. -->
+      <svg viewBox="0 0 163 128" xmlns="http://www.w3.org/2000/svg">
+        <!--ILUSTRACAO-->
+      </svg>
+      <div class="autor">Luiz Eduardo da Silva</div>
+    </div>
+    <div class="fio"></div>
+    <h1>Estruturas<br>de Dados</h1>
+    <div class="sub">Fundamentos, árvores balanceadas<br>e pesquisa, com implementações em C</div>
+  </section>
+
+  <!-- ===== GUIAS ===== -->
+  <div class="guias">
+    <div class="g-corte"></div>
+    <div class="g-lomb" style="left: calc(3mm + 160mm)"></div>
+    <div class="g-lomb" style="left: calc(3mm + 160mm + 14mm)"></div>
+    <div class="g-seg" style="left: 13mm; top: 13mm; width: 140mm; height: 210mm"></div>
+    <div class="g-seg" style="left: calc(3mm + 160mm + 14mm + 10mm); top: 13mm; width: 140mm; height: 210mm"></div>
+  </div>
+</div>
+</body>
+</html>

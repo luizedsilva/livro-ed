@@ -1,0 +1,913 @@
+# Ordenação e pesquisa {#sec-ordenacao}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Rever os métodos elementares de ordenação por troca, por seleção e por inserção
+- Estudar três métodos mais eficientes: *shellsort*, *quicksort* e *heapsort*
+- Resolver o problema da ordenação parcial
+- Entender as restrições da ordenação externa e os métodos de intercalação balanceada e
+  de *quicksort* externo
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados II — classificacao.tex. -->
+
+Uma base de dados teria pouca utilidade se fosse muito difícil encontrar os dados
+guardados nela. Entre as tarefas mais comuns executadas pelos sistemas computacionais
+estão a **ordenação** (também chamada de **classificação**) e a **pesquisa** dos dados
+armazenados. A ordenação é importante para obtermos respostas a perguntas como "qual
+foi o produto mais vendido no último mês?". Essa pergunta seria muito difícil de
+responder se os dados estivessem guardados de forma desorganizada e a sua recuperação
+fosse complicada.
+
+Os algoritmos de ordenação e de pesquisa nos ajudam a encontrar dados em arquivos com
+milhões de registros. Apesar de os computadores serem muito rápidos, esses algoritmos
+precisam ser eficientes para que o tempo de busca não seja percebido pelos usuários. Neste
+capítulo, usamos as ferramentas de análise do @sec-complexidade para comparar os
+métodos.
+
+## Ordenação
+
+**Ordenar** (ou **classificar**) um conjunto de dados consiste em receber como entrada
+uma sequência de $n$ valores $\langle a_1, a_2, \ldots, a_n \rangle$ e produzir como
+resultado uma **permutação**, isto é, um reordenamento, dos valores de entrada,
+$\langle a'_1, a'_2, \ldots, a'_n \rangle$, de tal forma que
+$a'_1 \leq a'_2 \leq \cdots \leq a'_n$.
+
+Por exemplo, para a sequência de entrada $\langle 21, 32, 45, 12, 8, 57 \rangle$, o
+resultado de um algoritmo de ordenação deve ser $\langle 8, 12, 21, 32, 45, 57 \rangle$.
+
+Existem vários algoritmos de ordenação, tanto **internos**, que podem ser executados
+inteiramente na memória principal, quanto **externos**, que não podem ser executados
+totalmente na memória principal. Uma questão importante é definir qual é o melhor
+algoritmo de ordenação. A resposta depende da situação em que os dados se encontram
+antes da ordenação: a quantidade de dados, se já estão quase ordenados, se cabem na
+memória etc.
+
+Consideramos três classes gerais de métodos de ordenação interna:
+
+- ordenação por troca;
+- ordenação por seleção;
+- ordenação por inserção.
+
+Para entender essas classes, imagine o problema de ordenar as cartas de um baralho:
+
+- **Ordenação por troca**: espalhe as cartas numa mesa, voltadas para cima, e troque
+  as cartas de posição até que todo o baralho esteja ordenado.
+- **Ordenação por seleção**: espalhe as cartas na mesa, selecione a carta de menor
+  valor, retire-a da mesa e segure-a na mão. O processo continua até que todas as
+  cartas estejam na sua mão.
+- **Ordenação por inserção**: segure todas as cartas na mão e ponha uma carta de cada
+  vez na mesa, sempre inserindo-a na posição correta em relação às que já estão lá. O
+  maço estará ordenado quando não restarem cartas na sua mão.
+
+Para acompanhar a execução dos métodos, as implementações deste capítulo usam a função
+`display`, que escreve os $n$ elementos do vetor `v` e destaca, entre parênteses, o
+elemento da posição `p`:
+
+```c
+#include <stdio.h>
+#define FALSE 0
+#define TRUE 1
+
+void display(int *v, int n, int p)
+{
+    int i;
+    for (i = 0; i < n; i++)
+        if (p == i)
+            printf("(%d)", v[i]);
+        else
+            printf(" %d ", v[i]);
+    printf("\n");
+}
+```
+
+### Ordenação por troca
+
+Os métodos de ordenação por troca fazem a ordenação por meio da comparação sucessiva de
+pares de elementos, trocando-os de posição quando estão fora da ordem desejada. O mais
+simples deles é o **método da bolha** (*bubble sort*): a cada passagem pelo vetor,
+cada elemento é comparado com o seguinte, e os dois são trocados se estiverem fora de
+ordem. As passagens se repetem até que uma passagem completa não faça nenhuma troca.
+
+```c
+void bublesort(int *v, int n)
+{
+    int troca, i, salva;
+    do {
+        troca = FALSE;
+        for (i = 0; i < n - 1; i++) {
+            if (v[i] > v[i + 1]) {
+                salva = v[i];
+                v[i] = v[i + 1];
+                v[i + 1] = salva;
+                troca = TRUE;
+                display(v, n, i);
+            }
+        }
+    } while (troca);
+}
+```
+
+A variável `troca` registra se houve alguma troca na passagem. Ao fim da primeira
+passagem, o maior elemento já está na última posição; ao fim da segunda, o segundo
+maior está na penúltima, e assim por diante. No pior caso (vetor em ordem decrescente),
+são feitas cerca de $n$ passagens com $n - 1$ comparações cada, ou seja, o método é
+$O(n^2)$.
+
+### Ordenação por seleção
+
+Nos métodos de ordenação por seleção, a ordenação é feita pela seleção sucessiva do
+menor valor do vetor. A cada passo, o menor elemento é colocado na sua posição
+definitiva no vetor ordenado, e o processo se repete para o segmento que contém os
+elementos ainda não selecionados.
+
+```c
+void selecao(int *v, int n)
+{
+    int i, j, menor, salva;
+    for (i = 0; i < n - 1; i++) {
+        menor = i;
+        for (j = i + 1; j < n; j++)
+            if (v[j] < v[menor])
+                menor = j;
+        salva = v[i];
+        v[i] = v[menor];
+        v[menor] = salva;
+        display(v, n, i);
+    }
+}
+```
+
+A repetição interna procura a posição `menor` do menor elemento do segmento
+`v[i..n-1]`; em seguida, esse elemento é trocado com `v[i]`. Independentemente da
+entrada, o método faz $\frac{n(n-1)}{2}$ comparações, portanto é $\Theta(n^2)$, mas faz
+apenas $n - 1$ trocas.
+
+### Ordenação por inserção
+
+A característica comum dos métodos de ordenação por inserção é que eles ordenam o vetor
+inserindo cada elemento na sua posição dentro de um subvetor já ordenado.
+
+```c
+void insercao(int *v, int n)
+{
+    int i, j, x;
+    i = 1;
+    while (i < n) {
+        x = v[i];
+        j = i - 1;
+        while (j >= 0 && x < v[j]) {
+            v[j + 1] = v[j];
+            j--;
+        }
+        v[j + 1] = x;
+        i++;
+        display(v, n, i - 1);
+    }
+}
+```
+
+O segmento `v[0..i-1]` está sempre ordenado. O elemento `x = v[i]` é inserido nele: os
+elementos maiores que `x` são deslocados uma posição para a direita, abrindo espaço
+para `x`. No melhor caso (vetor já ordenado), a repetição interna não executa nenhuma
+vez, e o método é $O(n)$; no pior caso (vetor em ordem decrescente), é $O(n^2)$.
+
+## Métodos mais eficientes
+
+Apresentamos a seguir três métodos de ordenação, um de cada classe, que são mais
+rápidos que os vistos anteriormente.
+
+### Shellsort
+
+O *shellsort* é um método de ordenação por inserção baseado na **redução de
+intervalos**. Inicialmente, o vetor é considerado como composto de vários segmentos,
+cada um reunindo os elementos que estão a uma distância $k$ uns dos outros. Cada
+segmento é, então, ordenado. Depois, $k$ é reduzido e o processo se repete para
+segmentos cujos elementos estão mais próximos. E assim sucessivamente, até $k = 1$,
+valor obrigatório para o intervalo na última passada. Para exemplificar, usamos a
+sequência 3, 2, 1 para $k$, conforme ilustrado na @fig-shellsort.
+
+![Passos do algoritmo *shellsort* com os intervalos $k = 3$, $k = 2$ e $k = 1$.](images/shellsort.png){#fig-shellsort width=60%}
+
+Com $k = 3$, há três segmentos: $\langle 20, 5 \rangle$, $\langle 12, 10 \rangle$ e
+$\langle 28, 18 \rangle$, que, ordenados, deixam o vetor como
+$\langle 5, 10, 18, 20, 12, 28 \rangle$. Com $k = 2$, há dois segmentos, o das posições
+pares, $\langle 5, 18, 12 \rangle$, e o das ímpares, $\langle 10, 20, 28 \rangle$;
+depois de ordená-los, o vetor fica $\langle 5, 10, 12, 20, 18, 28 \rangle$. Por fim, com
+$k = 1$, é feita uma ordenação por inserção comum, que só precisa trocar o 20 e o 18.
+
+O método tem esse nome porque foi inventado por D. L. Shell, em 1959, e porque o
+desenho do exemplo lembra conchas (*shells*) apoiadas umas sobre as outras. Uma das
+sequências recomendadas para os incrementos decrescentes é 9, 5, 3, 1. O método é
+eficiente porque cada passada envolve poucos elementos (quando $k$ é grande) ou
+elementos que já estão numa ordem razoável (quando $k$ é pequeno), justamente a
+situação em que a inserção é rápida.
+
+#### Implementação
+
+A implementação a seguir usa a sequência de incrementos $\ldots, 40, 13, 4, 1$, em que
+cada incremento é obtido do anterior por $h = 3h + 1$, recomendada por Knuth
+[@knuth1997]. A primeira repetição calcula o primeiro incremento maior ou igual a $n$; a
+cada passada, ele é dividido por 3. Observe que o corpo da passada é a ordenação por
+inserção, com o passo $h$ no lugar de 1.
+
+<!-- Revisar: a chamada display(v, 5, i-1) usava o tamanho fixo 5; trocado por n.
+     Acrescentado \n no printf do valor de h. -->
+```c
+void shellsort(int *v, int n)
+{
+    int i, j, h, x;
+    h = 1;
+    do
+        h = 3 * h + 1;
+    while (h < n);
+    do {
+        h = h / 3;
+        i = h;
+        while (i < n) {
+            x = v[i];
+            j = i - h;
+            while (j >= 0 && x < v[j]) {
+                v[j + h] = v[j];
+                j -= h;
+            }
+            v[j + h] = x;
+            i++;
+            display(v, n, i - 1);
+        }
+        printf("h = %d\n", h);
+    } while (h != 1);
+}
+```
+
+### Quicksort
+
+O *quicksort* (ordenação por troca e partição) é um dos melhores métodos de ordenação
+e pertence à classe dos métodos por troca. Criado por C. A. R. Hoare, em 1962, ele
+**particiona** o vetor em dois segmentos, de tal forma que todo elemento do segmento da
+esquerda seja menor ou igual a qualquer elemento do segmento da direita. Cada segmento é
+particionado novamente segundo o mesmo critério, e assim sucessivamente. A solução tem,
+portanto, característica recursiva (@sec-recursao).
+
+Para particionar, escolhe-se um valor arbitrário, chamado **pivô**; percorre-se o vetor
+da esquerda para a direita até encontrar um elemento maior ou igual ao pivô e, em
+seguida, da direita para a esquerda, até encontrar um elemento menor ou igual ao pivô.
+Esses dois elementos são então trocados de posição. O processo continua até que os dois
+percursos se encontrem. O algoritmo a seguir, transcrito de Wirth, adota como pivô o
+elemento central da partição; outros critérios, porém, podem ser usados para essa
+escolha.
+
+#### Implementação
+
+<!-- Revisar: no original, quicksort chamava ordena(0, n, v), que acessa v[n], fora do
+     vetor; corrigido para ordena(0, n - 1, v). -->
+```c
+void particao(int esq, int dir, int *i, int *j, int *v)
+{
+    int x, temp;
+    *i = esq;
+    *j = dir;
+    x = v[(*i + *j) / 2];  /* elemento pivo */
+    do {
+        while (x > v[*i]) (*i)++;
+        while (x < v[*j]) (*j)--;
+        if (*i <= *j) {
+            temp = v[*i];
+            v[*i] = v[*j];
+            v[*j] = temp;
+            (*i)++;
+            (*j)--;
+        }
+    } while (*i <= *j);
+}
+
+void ordena(int esq, int dir, int *v)
+{
+    int i, j;
+    particao(esq, dir, &i, &j, v);
+    if (esq < j) ordena(esq, j, v);
+    if (i < dir) ordena(i, dir, v);
+}
+
+void quicksort(int *v, int n)
+{
+    ordena(0, n - 1, v);
+}
+```
+
+A função `particao` devolve, por meio dos ponteiros `i` e `j`, os limites dos dois
+segmentos: ao terminar, todos os elementos de `v[esq..j]` são menores ou iguais ao pivô,
+e todos os de `v[i..dir]` são maiores ou iguais a ele. A função `ordena` chama a si
+mesma para cada segmento que tenha mais de um elemento. Em média, o *quicksort* é
+$O(n \log n)$; no pior caso, quando o pivô escolhido é sempre o menor ou o maior
+elemento da partição, ele é $O(n^2)$.
+
+#### Implementação segundo Cormen
+
+Cormen *et al.* [@cormen2002] apresentam outra forma de particionar: o pivô é o último
+elemento da partição, `v[r]`, e o vetor é percorrido uma única vez, da esquerda para a
+direita. O índice `i` marca o fim do segmento dos elementos menores ou iguais ao pivô;
+cada elemento `v[j] <= x` encontrado é trocado para esse segmento. No fim, o pivô é
+colocado logo depois dele, na posição `i + 1`, que é a sua posição definitiva.
+
+```c
+int partition(int *v, int p, int r)
+{
+    int x = v[r]; /* pivo */
+    int i = p - 1;
+    int j, temp;
+    for (j = p; j < r; j++) {
+        if (v[j] <= x) {
+            i++;
+            temp = v[i];
+            v[i] = v[j];
+            v[j] = temp;
+        }
+    }
+    temp = v[i + 1];
+    v[i + 1] = v[r];
+    v[r] = temp;
+    return i + 1;
+}
+
+void qSort(int *v, int p, int r)
+{
+    if (p < r) {
+        int q = partition(v, p, r);
+        qSort(v, p, q - 1);
+        qSort(v, q + 1, r);
+    }
+}
+
+void quickSort(int *v, int n)
+{
+    qSort(v, 0, n - 1);
+}
+```
+
+### Heapsort
+
+O *heapsort* (ordenação por seleção em árvore binária) ordena um vetor considerando que
+os seus elementos estão dispostos numa árvore binária completa (@sec-arvores). Cada
+posição do vetor corresponde a uma posição fixa da árvore: a primeira posição do vetor
+corresponde à raiz; a segunda, à raiz da subárvore esquerda; a terceira, à raiz da
+subárvore direita; e assim por diante, como mostra a @fig-heapsort1.
+
+![Correspondência entre as posições do vetor e os nós de uma árvore binária completa.](images/heapsort1.png){#fig-heapsort1 width=65%}
+
+É como se o resultado de um percurso nível a nível da árvore fosse armazenado no vetor.
+Em outras palavras, com as posições numeradas de 1 a $n$, valem as regras:
+
+1. a raiz da subárvore esquerda do elemento de índice $i$ é o elemento de índice $2i$,
+   se $2i \leq n$; caso contrário, ela não existe;
+2. a raiz da subárvore direita do elemento de índice $i$ é o elemento de índice
+   $2i + 1$, se $2i + 1 \leq n$; caso contrário, ela não existe.
+
+Para um vetor com índices a partir de 0 (como em C, Java e C#), os filhos esquerdo e
+direito do elemento de índice $i$ ficam, respectivamente, nos índices $2i + 1$ e
+$2i + 2$.
+
+Por exemplo, seja o vetor da @tbl-ordenacao-heap-vetor.
+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 16 | 22 | 18 | 25 | 12 | 20 | 17 |
+
+: Vetor usado no exemplo do *heapsort* (posições de 1 a 7). {#tbl-ordenacao-heap-vetor}
+
+A árvore binária correspondente é dada na @fig-heapsort2.
+
+![Árvore binária correspondente ao vetor da @tbl-ordenacao-heap-vetor.](images/heapsort2.png){#fig-heapsort2 width=40%}
+
+#### Primeira fase: montagem do *heap*
+
+Um ***heap*** (monte) é uma árvore binária em que o valor de cada nó é maior que o valor
+de qualquer nó das suas subárvores. Ou seja, o maior valor está sempre na raiz, e isso
+vale para qualquer subárvore. A montagem do *heap* é feita do nível mais baixo até a
+raiz: cada nó é trocado com o maior dos seus filhos, se este for maior que ele, e esse
+procedimento é propagado pelos descendentes, se necessário.
+
+No nosso exemplo, temos o resultado apresentado na @fig-constroiheap. Em 1), o nó 18
+(posição 3) já foi trocado com o seu filho 20; em 2), o nó 22 (posição 2) é trocado com
+o filho 25; em 3), a raiz 16 é trocada com o maior filho, 25; e, em 4), a troca se
+propaga, e 16 desce mais um nível, trocando de lugar com 22. A árvore resultante é um
+*heap*.
+
+![Primeira fase do *heapsort*: construção do *heap*.](images/constroiheap.png){#fig-constroiheap width=65%}
+
+#### Segunda fase: ordenação propriamente dita
+
+A ordenação é feita a partir do *heap*. O valor da raiz, que é o maior, é trocado com o
+valor da posição de maior índice e é desligado da árvore. O valor que ocupava essa
+posição, agora na raiz, é reinserido na árvore: ele é comparado com o maior dos seus
+filhos e, se for menor, os dois trocam de lugar; o processo se repete descendo pela
+árvore, até que o valor encontre a sua posição. Observe que a árvore vai diminuindo de
+tamanho, mas continua sempre sendo um *heap*, conforme ilustrado na @fig-heapsort3. Ao
+final, o vetor está em ordem crescente.
+
+![Segunda fase do *heapsort*: ordenação usando o *heap*.](images/heapsort3.png){#fig-heapsort3 width=65%}
+
+#### Implementação
+
+A função `refaz` desce o valor da posição `raiz` pela árvore formada pelas posições de
+`0` a `folha`, trocando-o com o maior dos filhos enquanto ele for menor que esse filho.
+A função `heapsort` usa `refaz` nas duas fases: primeiro, para cada nó interno, da
+posição $\lfloor n/2 \rfloor - 1$ até a raiz, montando o *heap*; depois, para reinserir
+o valor colocado na raiz após cada troca com a última posição da árvore.
+
+<!-- Revisar: removida a chamada display(v, 5, raiz) de refaz, que usava o tamanho fixo
+     5 (refaz não conhece n). -->
+```c
+void refaz(int *v, int raiz, int folha)
+{
+    int termino, max, temp;
+    termino = 0;
+    while ((raiz * 2 + 1 <= folha) && (!termino)) {
+        if (raiz * 2 + 1 == folha)
+            max = raiz * 2 + 1;
+        else if (v[raiz * 2 + 1] > v[raiz * 2 + 2])
+            max = raiz * 2 + 1;
+        else
+            max = raiz * 2 + 2;
+        if (v[raiz] < v[max]) {
+            temp = v[raiz];
+            v[raiz] = v[max];
+            v[max] = temp;
+            raiz = max;
+        } else
+            termino = 1;
+    }
+}
+
+void heapsort(int *v, int n)
+{
+    int i, temp;
+    for (i = (n / 2) - 1; i >= 0; i--)
+        refaz(v, i, n - 1);
+    for (i = n - 1; i >= 1; i--) {
+        temp = v[0];
+        v[0] = v[i];
+        v[i] = temp;
+        refaz(v, 0, i - 1);
+    }
+}
+```
+
+Como a árvore é completa, a sua altura é $\lfloor \log_2 n \rfloor$, e cada chamada de
+`refaz` faz no máximo esse número de trocas. Assim, o *heapsort* é $O(n \log n)$ mesmo
+no pior caso.
+
+### Ordenação parcial
+
+O problema da **ordenação parcial** (relacionado, na literatura, ao problema de
+encontrar o $k$-ésimo menor valor) consiste em ordenar somente os $k$ primeiros
+elementos de um conjunto; os $n - k$ elementos restantes podem permanecer
+desordenados. Por exemplo, seja novamente o vetor da @tbl-ordenacao-heap-vetor, com
+$n = 7$. A ordenação parcial para $k = 3$ poderia deixá-lo assim:
+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 12 | 16 | 17 | 25 | 22 | 20 | 18 |
+
+: Vetor da @tbl-ordenacao-heap-vetor após a ordenação parcial com $k = 3$. {#tbl-ordenacao-parcial}
+
+Observe que, nessa ordenação parcial, as três primeiras posições do vetor contêm os
+três menores valores, em ordem. Da posição 4 até a posição 7, o vetor permanece
+desordenado. A ordenação parcial é necessária, por exemplo, para apresentar o resultado
+de uma consulta na Internet: a consulta pode encontrar centenas de milhares de páginas
+relacionadas, mas o usuário está interessado somente nas 100 páginas mais relevantes.
+Nesse caso, a ordenação parcial é suficiente e muito mais barata que a completa.
+
+A ordenação parcial pode ser facilmente implementada com uma simples modificação da
+ordenação por seleção: basta executar a repetição externa somente $k$ vezes.
+
+```c
+void selecaoparcial(int *v, int n, int k)
+{
+    int i, j, menor, salva;
+    for (i = 0; i < k; i++) {
+        menor = i;
+        for (j = i + 1; j < n; j++)
+            if (v[j] < v[menor])
+                menor = j;
+        salva = v[i];
+        v[i] = v[menor];
+        v[menor] = salva;
+        display(v, n, i);
+    }
+}
+```
+
+O custo passa a ser $O(kn)$ em vez de $O(n^2)$. Os outros métodos apresentados também
+podem ser modificados para produzir uma ordenação parcial dos dados; o *heapsort*, por
+exemplo, pode parar depois de retirar $k$ elementos do *heap*.
+
+## Ordenação externa
+
+A **ordenação externa** consiste em ordenar arquivos maiores que a memória interna
+disponível. Os métodos de ordenação externa são muito diferentes dos de ordenação
+interna: neles, os algoritmos devem diminuir o número de acessos às unidades de memória
+externa. Nas memórias externas, os dados são armazenados como um arquivo sequencial, em
+que apenas um registro pode ser acessado num dado momento. Essa é uma restrição forte,
+se comparada às possibilidades de acesso a um vetor; por isso, os métodos de ordenação
+interna são inadequados para a ordenação externa.
+
+Os fatores que determinam as diferenças das técnicas de ordenação externa são:
+
+1. O custo para acessar um item em disco é algumas ordens de grandeza maior que o
+   custo de acesso à memória principal.
+2. O custo principal na ordenação externa está relacionado à transferência de dados
+   entre a memória interna e a externa.
+3. Existem restrições severas de acesso aos dados.
+4. O desenvolvimento de métodos de ordenação externa depende muito do estado atual da
+   tecnologia: por exemplo, se só é possível a leitura sequencial do arquivo (fita) ou
+   se é possível a leitura aleatória dos registros (disco).
+5. A variedade de tipos de unidades de memória externa torna os métodos dependentes de
+   vários parâmetros.
+
+Dados esses fatores, apresentamos nesta seção apenas dois métodos gerais: a
+intercalação balanceada de vários caminhos e o *quicksort* externo [@ziviani1999].
+
+### Intercalação balanceada de vários caminhos
+
+Um método bastante representativo de ordenação externa é a ordenação por
+**intercalação**. Intercalar significa combinar dois ou mais blocos ordenados num único
+bloco ordenado. A intercalação é usada como uma operação auxiliar na ordenação.
+
+A estratégia geral dos métodos de ordenação externa por intercalação é:
+
+1. Quebrar o arquivo em blocos do tamanho da memória interna disponível.
+2. Ordenar cada bloco na memória interna.
+3. Intercalar os blocos ordenados, fazendo várias passadas sobre o arquivo.
+4. A cada passada, são criados blocos ordenados cada vez maiores, até que todo o
+   arquivo esteja ordenado.
+
+Os algoritmos de ordenação externa devem reduzir o número de passadas sobre o arquivo.
+Uma boa medida da complexidade de um algoritmo de ordenação por intercalação é o número
+de vezes que um item é lido ou escrito na memória auxiliar. Os bons métodos de
+ordenação geralmente envolvem, no total, menos de dez passadas sobre o arquivo.
+
+#### Exemplo
+
+Considere o seguinte arquivo, armazenado numa fita de entrada, em que cada letra
+representa um registro:
+
+```text
+I N T E R C A L A C A O B A L A N C E A D A
+```
+
+O objetivo é ordenar os 22 registros e colocá-los numa fita de saída. Os registros são
+lidos um após o outro. Considere uma memória interna com capacidade para somente três
+registros (três letras) e que estejam disponíveis seis unidades de fita magnética, três
+para cada passo de intercalação.
+
+Na **fase de criação dos blocos ordenados**, o arquivo é lido de três em três
+registros; cada bloco é ordenado na memória interna e escrito, alternadamente, nas fitas
+1, 2 e 3:
+
+```text
+fita 1:  I N T    A C O    A D E
+fita 2:  C E R    A B L    A
+fita 3:  A A L    A C N
+```
+
+Na **fase de intercalação**, a primeira passada segue os passos:
+
+1. O primeiro registro de cada fita é lido.
+2. O registro com a menor chave é retirado.
+3. Ele é armazenado numa fita de saída.
+4. Um novo registro é lido da fita de onde veio o registro retirado.
+5. Quando o terceiro registro de um dos blocos é lido, a sua fita fica inativa.
+6. A fita é reativada quando o terceiro registro das outras fitas também tiver sido
+   lido.
+7. Nesse instante, um bloco de nove registros ordenados foi formado na fita de saída.
+8. O processo se repete para os blocos restantes.
+
+O resultado da primeira passada da intercalação é:
+
+```text
+fita 4:  A A C E I L N R T
+fita 5:  A A A B C C L N O
+fita 6:  A A D E
+```
+
+Na passada seguinte, usamos os mesmos passos de intercalação; a diferença é que a fita
+fica inativa e depois é reativada após a leitura do nono registro do bloco. E assim
+sucessivamente: 27, 81, 243 registros etc. Ou seja, a cada passada $p$ da
+intercalação são obtidos blocos ordenados com $3^{p+1}$ registros. O resultado da
+segunda passada é:
+
+```text
+fita 1:  A A A A A A A B C C C D E E I L L N N O R T
+fita 2:
+fita 3:
+```
+
+Quantas passadas são necessárias para ordenar um arquivo de tamanho arbitrário? Seja
+$n$ o número de registros do arquivo e suponha que a memória interna comporte $m$
+registros. A primeira etapa produz $\lceil n/m \rceil$ blocos ordenados. Seja $f$ o
+número de fitas de entrada usadas em cada passada; como cada passada divide o número de
+blocos por $f$, o número de passadas da fase de intercalação é
+
+$$
+P(n) = \left\lceil \log_f \frac{n}{m} \right\rceil.
+$$
+
+No exemplo acima, com $n = 22$, $m = 3$ e $f = 3$, temos
+$P(n) = \lceil \log_3 \frac{22}{3} \rceil = \lceil 1{,}81 \rceil = 2$ passadas.
+
+### Quicksort externo
+
+O *quicksort* externo é um método de ordenação externa proposto por Monard, em 1980
+[@ziviani1999]. Ele usa o paradigma de divisão e conquista, como o *quicksort* para a
+memória principal, e necessita de somente $O(\log n)$ unidades de memória interna para
+o processo de ordenação. Diferentemente da intercalação, ele exige um arquivo de
+**acesso direto** (como um arquivo em disco), pois lê e escreve registros nas duas
+extremidades do arquivo.
+
+Seja $A = \{R_1, R_2, \ldots, R_n\}$ o arquivo com os registros $R_k$,
+$1 \leq k \leq n$. O algoritmo deve particionar o arquivo $A$ da forma
+
+$$
+\{R_1, R_2, \ldots, R_i\} \leq R_{i+1} \leq R_{i+2} \leq \cdots \leq R_{j-2} \leq
+R_{j-1} \leq \{R_j, R_{j+1}, \ldots, R_n\}
+$$
+
+e, depois, ser chamado recursivamente para ordenar os subarquivos
+$A_1 = \{R_1, R_2, \ldots, R_i\}$ e $A_2 = \{R_j, R_{j+1}, \ldots, R_n\}$. Os registros
+$R_{i+1}, \ldots, R_{j-1}$, que ficam entre os dois subarquivos, já estão nas suas
+posições definitivas.
+
+#### O particionamento
+
+O particionamento usa as seguintes variáveis:
+
+- $L_{inf}$: limite inferior das chaves;
+- $L_{sup}$: limite superior das chaves;
+- *Area*: área da memória interna usada na ordenação;
+- *TamArea*: tamanho da área da memória interna;
+- $L_i$: posição de leitura inferior;
+- $E_i$: posição de escrita inferior;
+- $L_s$: posição de leitura superior;
+- $E_s$: posição de escrita superior.
+
+O particionamento segue os passos:
+
+1. Inicialmente:
+   - $L_{inf} = -\infty$ e $L_{sup} = +\infty$;
+   - $L_i = E_i$ = posição do primeiro registro de $A$ ($R_1$);
+   - $L_s = E_s$ = posição do último registro de $A$ ($R_n$).
+2. Fazer leituras alternadas em $L_i$ e $L_s$ e armazenar os registros, de forma
+   ordenada, em *Area*. Para garantir que a posição de escrita fique, no mínimo, uma
+   posição antes (ou depois) da posição de leitura, a alternância é interrompida quando
+   $L_i = E_i$ ou $L_s = E_s$, privilegiando a leitura na extremidade correspondente.
+3. Com *Area* cheia, ao ler um registro $RC$, cuja chave é $C$, compará-la com
+   $L_{inf}$ e $L_{sup}$:
+   a. se $L_{inf} \leq C \leq L_{sup}$, $RC$ é inserido em *Area* (de forma ordenada);
+   b. se $C < L_{inf}$, $i$ passa a apontar para $E_i$, e $RC$ é escrito em $A_1$, na
+      posição $E_i$;
+   c. se $C > L_{sup}$, $j$ passa a apontar para $E_s$, e $RC$ é escrito em $A_2$, na
+      posição $E_s$.
+4. Quando *Area* fica cheia demais, um registro deve ser retirado dela. Comparam-se os
+   tamanhos de $A_1$ e $A_2$. Se $tam(A_1) < tam(A_2)$:
+   a. o menor registro $R_{menor}$ de *Area* é retirado e escrito em $E_i$;
+   b. $L_{inf}$ é atualizado com a chave desse registro, $C_{menor}$.
+
+   Senão:
+   a. o maior registro $R_{maior}$ de *Area* é retirado e escrito em $E_s$;
+   b. $L_{sup}$ é atualizado com a chave desse registro, $C_{maior}$.
+5. Os passos 2 a 4 são repetidos até que $L_s < L_i$. Nesse momento, os registros que
+   restaram em *Area* são escritos, em ordem, nas posições entre $E_i$ e $E_s$.
+
+Note que todo registro escrito em $A_1$ tem chave menor ou igual a $L_{inf}$, e todo
+registro escrito em $A_2$ tem chave maior ou igual a $L_{sup}$; os registros que
+permanecem em *Area* até o fim estão entre esses dois limites e, por isso, ocupam as
+suas posições definitivas no meio do arquivo.
+
+#### Exemplo passo a passo
+
+Considere o arquivo com as chaves $\langle 5, 3, 10, 6, 1, 7, 4 \rangle$, nas posições
+de 0 a 6, e uma área de memória interna com capacidade para três registros. A
+@tbl-ordenacao-qsext mostra a primeira partição, conforme a implementação apresentada
+mais adiante. Nessa implementação, quando a área está cheia e a chave lida é maior que
+todas as chaves da área (ou menor que todas), o registro é escrito diretamente em $E_s$
+(ou em $E_i$), o que equivale a inseri-lo na área e retirá-lo em seguida.
+
+| Passo | Lê | Chave | Ação | *Area* | Arquivo (posições 0 a 6) |
+|:---:|:---:|:---:|:---|:---:|:---|
+| 1 | $L_s = 6$ | 4 | insere em *Area* | 4 | 5 3 10 6 1 7 4 |
+| 2 | $L_i = 0$ | 5 | insere em *Area* | 4 5 | 5 3 10 6 1 7 4 |
+| 3 | $L_s = 5$ | 7 | insere em *Area* | 4 5 7 | 5 3 10 6 1 7 4 |
+| 4 | $L_i = 1$ | 3 | menor que *Area*: escreve em $E_i = 0$; $L_{inf} = 3$ | 4 5 7 | **3** 3 10 6 1 7 4 |
+| 5 | $L_i = 2$ | 10 | maior que *Area*: escreve em $E_s = 6$; $L_{sup} = 10$ | 4 5 7 | 3 3 10 6 1 7 **10** |
+| 6 | $L_s = 4$ | 1 | $1 < L_{inf}$: $i = E_i = 1$; escreve em $E_i = 1$ | 4 5 7 | 3 **1** 10 6 1 7 10 |
+| 7 | $L_i = 3$ | 6 | entre os limites: entra em *Area*; sai o maior, 7, para $E_s = 5$; $L_{sup} = 7$ | 4 5 6 | 3 1 10 6 1 **7** 10 |
+| 8 | — | — | $L_s < L_i$: descarrega *Area* nas posições 2 a 4 | — | 3 1 **4 5 6** 7 10 |
+
+: Primeira partição do *quicksort* externo para o arquivo $\langle 5, 3, 10, 6, 1, 7, 4 \rangle$, com área de três registros. {#tbl-ordenacao-qsext}
+
+Observe que, ao ler um registro, o algoritmo sempre escolhe a extremidade em que a
+distância entre a posição de leitura e a de escrita é menor, para que uma escrita nunca
+apague um registro ainda não lido. No passo 7, $A_1$ tem 2 registros escritos e $A_2$
+tem apenas 1; por isso, quem sai da área é o maior registro, escrito em $A_2$.
+
+Ao final da partição, $i = 1$ e $j = 7$: o subarquivo $A_1$ ocupa as posições 0 e 1
+($\langle 3, 1 \rangle$), e o subarquivo $A_2$ está vazio. Os registros 4, 5, 6, 7 e 10
+já estão nas suas posições definitivas. A chamada recursiva para $A_1$ lê os dois
+registros para a área, que os escreve de volta em ordem, e o arquivo final fica
+$\langle 1, 3, 4, 5, 6, 7, 10 \rangle$.
+
+#### Implementação
+
+O programa a seguir, do autor, simula o *quicksort* externo em C. Para que possa ser
+executado sem um arquivo real, o arquivo é representado por um vetor, e as funções
+`leDireto` e `escreveDireto` simulam a leitura e a escrita diretas num arquivo; os
+comentários mostram como elas seriam escritas com `fseek`, `fread` e `fwrite`. A área
+de memória interna é mantida ordenada pela função `ordena` (por seleção), de modo que
+`Area[0]` é sempre o menor registro e `Area[tamArea - 1]`, o maior. Depois de cada
+leitura, o programa mostra o estado das variáveis, da área e do arquivo. Para economizar
+a pilha de recursão, a função ordena recursivamente o subarquivo menor e trata o maior
+na própria repetição `while (b > a)`.
+
+<!-- Revisar: no original, as chamadas ordena(Area, 0, posArea - 1) e
+     ordena(Area, 0, tamArea - 1) deixavam de fora o último elemento da área (ordena
+     trata as posições i..n-1), e a área ficava desordenada; para muitas entradas o
+     arquivo não terminava ordenado. Corrigido para ordena(Area, 0, posArea) e
+     ordena(Area, 0, tamArea). As variáveis Linf e Lsup estavam com os nomes trocados em
+     relação ao texto (Lsup começava em MIN); os nomes foram trocados e MIN/MAX
+     substituídos por INT_MIN/INT_MAX. O main passou a usar um vetor de dados. -->
+```c
+/*
+ * Simulador do algoritmo de ordenacao externa
+ * QUICKSORT EXTERNO
+ *
+ * Por Luiz Eduardo da Silva
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <limits.h>
+#define tamArq 10
+#define tamArea 3
+
+struct reg { int k; };
+typedef struct reg treg;
+
+/* Representa o arquivo. Numa implementacao real: FILE *arq; */
+treg arquivo[tamArq];
+
+/* Simula a leitura direta (aleatoria) no arquivo */
+treg leDireto(int p) {
+    return arquivo[p];
+    /* Numa implementacao real:
+     * treg r;
+     * fseek(arq, p * sizeof(treg), SEEK_SET);
+     * fread(&r, sizeof(treg), 1, arq);
+     * return r;                                  */
+}
+
+/* Simula a escrita direta (aleatoria) no arquivo */
+void escreveDireto(int p, treg r) {
+    arquivo[p] = r;
+    /* Numa implementacao real:
+     * fseek(arq, p * sizeof(treg), SEEK_SET);
+     * fwrite(&r, sizeof(treg), 1, arq);          */
+}
+
+/* Ordena Area[i..n-1] na memoria principal. Qualquer metodo
+ * de ordenacao interna pode ser usado; aqui, SELECAO DIRETA */
+void ordena(treg Area[], int i, int n) {
+    int x, y, menor;
+    treg temp;
+    for (x = i; x < n - 1; x++) {
+        menor = x;
+        for (y = x + 1; y < n; y++)
+            if (Area[y].k < Area[menor].k)
+                menor = y;
+        temp = Area[x];
+        Area[x] = Area[menor];
+        Area[menor] = temp;
+    }
+}
+
+void mostraVetor(char *s, treg v[], int inicio, int fim) {
+    int i;
+    printf("%s\n", s);
+    for (i = inicio; i < fim; i++)
+        printf("  %2d ", i);
+    printf("\n");
+    for (i = inicio; i < fim; i++)
+        printf("|----");
+    printf("|\n");
+    for (i = inicio; i < fim; i++)
+        printf("  %2d ", v[i].k);
+    printf("\n");
+}
+
+void qSortExterno(int a, int b) {
+    int i, j, Li, Ls, Ei, Es, posArea;
+    int Linf, Lsup;
+    treg regCorrente;
+    treg Area[tamArea];
+    while (b > a) {
+        Ls = Es = b;
+        Li = Ei = a;
+        posArea = 0;
+        Linf = INT_MIN;
+        Lsup = INT_MAX;
+        i = a - 1;
+        j = b + 1;
+        /*** Particao do arquivo ***/
+        while (Ls >= Li) {
+            /*** Leituras alternadas em Li e Ls ***/
+            if (Li - Ei < Es - Ls)
+                regCorrente = leDireto(Li++);
+            else
+                regCorrente = leDireto(Ls--);
+            if (posArea < tamArea) {
+                /*** Tem espaco em Area ***/
+                Area[posArea++] = regCorrente;
+                ordena(Area, 0, posArea);
+            } else if (regCorrente.k > Area[tamArea - 1].k) {
+                /*** Area cheia e registro maior que todos de Area:
+                 *** escreve no fim e acerta Lsup ou j ***/
+                if (regCorrente.k > Lsup) j = Es;
+                else Lsup = regCorrente.k;
+                escreveDireto(Es--, regCorrente);
+            } else if (regCorrente.k < Area[0].k) {
+                /*** Area cheia e registro menor que todos de Area:
+                 *** escreve no inicio e acerta Linf ou i ***/
+                if (regCorrente.k < Linf) i = Ei;
+                else Linf = regCorrente.k;
+                escreveDireto(Ei++, regCorrente);
+            } else if (Ei - a < b - Es) {
+                /*** Escreve o menor de Area no inicio ***/
+                escreveDireto(Ei++, Area[0]);
+                Linf = Area[0].k;
+                Area[0] = regCorrente;
+                ordena(Area, 0, tamArea);
+            } else {
+                /*** Escreve o maior de Area no fim ***/
+                escreveDireto(Es--, Area[tamArea - 1]);
+                Lsup = Area[tamArea - 1].k;
+                Area[tamArea - 1] = regCorrente;
+                ordena(Area, 0, tamArea);
+            }
+            printf("\nLi = %d, Ei = %d, Ls = %d, Es = %d, i = %d, j = %d\n",
+                   Li, Ei, Ls, Es, i, j);
+            printf("Linf = %d, Lsup = %d\n", Linf, Lsup);
+            printf("----------------------------------------------\n");
+            mostraVetor("Area", Area, 0, posArea);
+            mostraVetor("Arquivo", arquivo, a, b + 1);
+        }
+        /*** Descarrega Area entre Ei e Es ***/
+        while (posArea > 0)
+            escreveDireto(Es--, Area[--posArea]);
+        mostraVetor("\nArquivo - apos particao", arquivo, a, b + 1);
+        /*** Ordena primeiro o subarquivo menor ***/
+        if (i - a < b - j) {
+            qSortExterno(a, i);
+            a = j;
+        } else {
+            qSortExterno(j, b);
+            b = i;
+        }
+    }
+}
+
+int main(void) {
+    int dados[] = {5, 3, 10, 6, 1, 7, 4};
+    int n = 7, k;
+    for (k = 0; k < n; k++)
+        arquivo[k].k = dados[k];
+    qSortExterno(0, n - 1);
+    mostraVetor("\n\nArquivo final", arquivo, 0, n);
+    return EXIT_SUCCESS;
+}
+```
+
+Execute o programa e compare a sua saída com a @tbl-ordenacao-qsext. Experimente
+também mudar o valor de `tamArea` e os dados do arquivo.
+
+## Exercícios
+
+1. Mostre, passo a passo, o vetor $\langle 21, 32, 45, 12, 8, 57 \rangle$ durante a
+   ordenação pelos métodos da bolha, de seleção e de inserção. Quantas comparações e
+   quantas trocas (ou deslocamentos) cada método faz?
+2. Modifique o método da bolha para que cada passagem percorra apenas a parte do vetor
+   que ainda não está ordenada. Qual é a economia de comparações?
+3. Ordene o vetor $\langle 20, 12, 28, 5, 10, 18, 7, 25, 3 \rangle$ pelo *shellsort*,
+   com os incrementos 4, 2, 1, mostrando o vetor ao fim de cada passada.
+4. Mostre, para o vetor $\langle 16, 22, 18, 25, 12, 20, 17 \rangle$, as partições
+   feitas pelo *quicksort* nas versões de Wirth e de Cormen. Para qual entrada cada
+   versão tem o seu pior caso?
+5. Complete o exemplo da @fig-heapsort3, mostrando o vetor depois de cada troca da
+   segunda fase do *heapsort*.
+6. Escreva uma versão da ordenação parcial baseada no *heapsort*: monte um *heap* com
+   os menores valores na raiz e retire apenas $k$ elementos. Qual é a sua
+   complexidade?
+7. Refaça o exemplo da intercalação balanceada com uma memória interna de quatro
+   registros e quatro fitas de entrada. Quantas passadas são necessárias?
+8. Simule o *quicksort* externo para o arquivo $\langle 8, 2, 9, 4, 7, 1, 6, 3, 5 \rangle$,
+   com área de três registros, montando uma tabela como a @tbl-ordenacao-qsext. Confira
+   o resultado executando o programa.
+9. Por que os métodos de ordenação interna, como o *heapsort*, são inadequados para
+   ordenar um arquivo armazenado em fita magnética?

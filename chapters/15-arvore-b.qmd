@@ -1,0 +1,1128 @@
+# Árvores B {#sec-arvore-b}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender a organização em páginas de uma árvore B e as propriedades que ela mantém
+- Pesquisar uma chave numa árvore B
+- Inserir e remover chaves, com divisão, redistribuição e fusão de páginas
+- Conhecer a variante árvore B\*, usada como índice de arquivos
+- Ler e testar uma implementação completa da árvore B em Java
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados II — arvoreB.tex. -->
+
+As árvores estudadas até aqui, como as árvores SBB (@sec-sbb), AVL (@sec-avl) e
+rubro-negras (@sec-rubro-negra), são árvores binárias: cada nó guarda uma única chave
+e tem no máximo dois filhos. Elas são muito eficientes quando todos os dados cabem na
+memória principal. Quando os dados ficam em disco, porém, cada nó visitado pode
+custar um acesso ao disco, que é milhares de vezes mais lento que um acesso à memória.
+Numa árvore binária balanceada com um milhão de chaves, uma pesquisa visita cerca de
+20 nós; se cada visita for uma leitura de disco, a pesquisa fica lenta.
+
+A ideia da **árvore B** é guardar **muitas chaves em cada nó**, de modo que cada
+leitura do disco traga um bloco inteiro de chaves. Com mais filhos por nó, a árvore
+fica muito mais baixa, e o número de acessos ao disco cai drasticamente. A árvore B
+foi apresentada por Bayer e McCreight em 1972 como uma técnica para a organização e a
+manutenção de arquivos, e até hoje é a base dos índices de sistemas de bancos de dados
+e de sistemas de arquivos. A apresentação e a implementação deste capítulo seguem
+@ziviani1999.
+
+## Definições
+
+Uma árvore de pesquisa em que cada nó pode conter várias chaves (e, portanto, mais de
+dois filhos) é chamada **árvore $n$-ária** ou **árvore de múltiplos caminhos**. A
+árvore B é uma árvore $n$-ária balanceada. Nela, cada nó recebe o nome de
+**página**.
+
+::: {#def-arvore-b}
+## Árvore B
+Seja $T$ uma árvore B de **ordem** $m$. Então:
+
+- cada página de $T$ contém no mínimo $m$ chaves (e $m + 1$ filhos) e no máximo $2m$
+  chaves (e $2m + 1$ filhos), exceto a página raiz, que pode conter de 1 até $2m$
+  chaves;
+- todas as páginas folhas de $T$ aparecem no mesmo nível.
+:::
+
+A primeira propriedade garante que cada página esteja pelo menos pela metade
+ocupada, o que evita desperdício de espaço; a segunda garante que a árvore seja
+sempre perfeitamente balanceada em altura. Observe a @fig-b-exemplo.
+
+![Exemplo de árvore B de ordem $m = 2$.](images/B-exemplo.png){#fig-b-exemplo width=100%}
+
+A figura representa uma árvore B de ordem $m = 2$ com 3 níveis. Todas as páginas
+contêm 2, 3 ou 4 chaves, exceto a página raiz, que contém uma única chave. Em cada
+página, as chaves aparecem em ordem crescente, da esquerda para a direita. A ligação
+identificada pela letra *a* liga a página *x* à página filha *y*; ela sai do espaço
+entre as chaves 10 e 20. Assim, a página *y* contém as chaves maiores que 10 e
+menores que 20 (11, 13 e 17). Essa propriedade vale para todas as páginas da árvore
+B, e é ela que permite pesquisar uma chave descendo por um único caminho, como numa
+árvore binária de pesquisa.
+
+A forma geral de uma página da árvore B está representada na @fig-b-pagina, para uma
+página com $m$ chaves.
+
+![Forma geral de uma página de árvore B: as chaves, em ordem, intercaladas com os ponteiros para as páginas filhas.](images/B-pagina.png){#fig-b-pagina width=75%}
+
+Para cada $\mathit{chave}_i$, com $1 \leq i \leq m$, existem dois ponteiros (campos
+de ligação), $p_{i-1}$ e $p_i$, que apontam, respectivamente, para a página onde
+estão as chaves menores que $\mathit{chave}_i$ e para a página onde estão as chaves
+maiores que $\mathit{chave}_i$. Assim, o ponteiro $p_0$ aponta para a página com as
+chaves menores que $\mathit{chave}_1$; o ponteiro $p_1$, para a página com as chaves
+maiores que $\mathit{chave}_1$ e menores que $\mathit{chave}_2$; e assim
+sucessivamente, até $p_m$, que aponta para a página com as chaves maiores que
+$\mathit{chave}_m$. Uma página com $k$ chaves tem, portanto, $k + 1$ ponteiros.
+
+## Implementação da árvore B {#sec-arvore-b-implementacao}
+
+A estrutura de dados de uma página da árvore B está representada na seguinte
+declaração em Java:
+
+```java
+private static class Pagina {
+    int n; Item r[]; Pagina p[];
+    public Pagina (int mm) {
+        this.n = 0; this.r = new Item[mm]; this.p = new Pagina[mm+1];
+    }
+}
+```
+
+O campo `n` guarda o número de registros presentes na página; o vetor `r` guarda os
+registros (cada um com a sua chave), em ordem crescente; e o vetor `p` guarda os
+ponteiros para as páginas filhas. O construtor recebe `mm`, que é o número máximo de
+registros por página, isto é, $2m$; por isso o vetor de ponteiros tem uma posição a
+mais, `mm + 1`. Numa página folha, todos os ponteiros valem `null`. O tipo `Item`
+representa um registro qualquer, que deve oferecer o método `compara`, que devolve um
+valor negativo, zero ou positivo conforme o registro seja menor, igual ou maior que o
+outro.
+
+## Consulta na árvore B
+
+Para consultar uma chave na árvore B, usamos um algoritmo semelhante ao de consulta
+na árvore binária de pesquisa. Para procurar uma chave $x$, primeiro a comparamos com
+as chaves da raiz da árvore. Se uma chave igual a $x$ for encontrada, a pesquisa
+termina com sucesso. Caso contrário, a pesquisa prossegue recursivamente pela
+subárvore do intervalo em que a chave $x$ se encaixa: se
+$\mathit{chave}_{i} < x < \mathit{chave}_{i+1}$, a pesquisa prossegue pelo ponteiro
+$p_i$. Se a pesquisa chegar a um ponteiro nulo, a chave não está na árvore.
+
+```java
+private Item pesquisa (Item reg, Pagina ap) {
+    if (ap == null) return null; // Registro nao encontrado
+    else {
+        int i = 0;
+        while ((i < ap.n-1) && (reg.compara (ap.r[i]) > 0)) i++;
+        if (reg.compara (ap.r[i]) == 0) return ap.r[i];
+        else if (reg.compara (ap.r[i]) < 0) return pesquisa (reg, ap.p[i]);
+        else return pesquisa (reg, ap.p[i+1]);
+    }
+}
+```
+
+A repetição `while` percorre as chaves da página até encontrar a primeira chave maior
+ou igual a `reg` (ou até a última chave). Se essa chave for igual a `reg`, o registro
+foi encontrado. Se `reg` for menor que ela, a pesquisa desce pelo ponteiro à esquerda
+da chave, `ap.p[i]`; se for maior (o que só acontece quando `i` parou na última
+chave), desce pelo ponteiro à direita, `ap.p[i+1]`.
+
+Como as chaves de cada página estão ordenadas, a busca dentro da página também pode
+ser feita com **pesquisa binária**, em vez da pesquisa sequencial do código acima.
+Para páginas grandes, com centenas de chaves, isso reduz o trabalho feito em memória;
+o número de páginas visitadas, que é o que mais pesa quando elas estão em disco, é o
+mesmo.
+
+## Inserção na árvore B
+
+Para inserir um novo registro na árvore, devemos, em primeiro lugar, procurar a
+página folha onde ele deve ser inserido. Se essa página tiver menos de $2m$
+registros, a inserção é trivial: basta colocar o registro na página, na posição que
+mantém as chaves ordenadas. O problema acontece quando o novo registro deve ser
+inserido numa página que já tem $2m$ registros (uma **página cheia**). Nesse caso, a
+inserção provoca a criação de uma nova página. A @fig-b-insere ilustra o que acontece
+quando o registro de chave 14 é inserido numa página cheia de uma árvore de ordem
+$m = 2$.
+
+![Inserção da chave 14 numa árvore B de ordem 2: a página cheia é dividida em duas, e a chave do meio sobe para a página pai.](images/B-insere.png){#fig-b-insere width=100%}
+
+Passo a passo:
+
+1. O registro com a chave 14 deve ser inserido na página que contém 16, 20, 25 e 29,
+   que já está cheia.
+2. Essa página é dividida (repartida) em duas páginas.
+3. Os $2m + 1$ registros (neste exemplo, os 5 registros 14, 16, 20, 25 e 29) são
+   divididos igualmente entre as duas páginas, e a chave central (20, neste caso) é
+   movida para a página do nível anterior, a página pai, onde passa a separar as duas
+   novas páginas.
+
+Neste exemplo, a página raiz tinha espaço para acomodar o novo registro. Se ela
+também estivesse cheia, o mesmo processo de divisão seria aplicado a ela: a divisão
+pode se propagar, nível a nível, até a raiz. Quando a própria raiz é dividida, uma
+nova raiz é criada, contendo apenas a chave central, e a árvore B cresce um nível.
+Note que a árvore B cresce **para cima**, pela raiz, e não pelas folhas; é por isso
+que todas as folhas permanecem sempre no mesmo nível.
+
+## Remoção na árvore B
+
+Quando a página que contém o registro a ser retirado é uma página folha, a operação é
+simples: basta retirar o registro da página. Se não é uma página folha, o registro a
+ser retirado deve ser substituído pelo seu **antecessor** (ou pelo seu sucessor) na
+árvore, assim como é feito na árvore binária de pesquisa. Para localizar a chave
+antecessora, basta procurar a página folha mais à direita da subárvore esquerda da
+chave. Por exemplo, na árvore da parte *a* da @fig-b-remove, a antecessora da chave 30 é a
+chave 28. O antecessor está sempre numa folha; assim, toda remoção acaba retirando
+um registro de uma página folha.
+
+Depois que o registro é retirado da página folha, é necessário verificar se a página
+continua com pelo menos $m$ registros. Se isso não acontecer, a propriedade da árvore
+B é violada, e é preciso emprestar um registro de uma página vizinha (irmã). Existem
+duas possibilidades:
+
+- **Redistribuição**: o número de registros na página vizinha é maior que $m$. Então
+  basta tomar um registro dela: o registro da página pai que separa as duas páginas
+  desce para a página deficiente, e um registro da vizinha sobe para o lugar dele na
+  página pai.
+- **Fusão**: o número de registros na página vizinha é exatamente $m$. Então o número
+  total de registros nas duas páginas é $2m - 1$, e as duas páginas podem ser
+  fundidas numa só, que recebe também, emprestada da página pai, a chave do meio que
+  as separava. A página resultante fica com $2m$ registros.
+
+Na fusão, a página pai perde um registro e pode, por sua vez, ficar com menos de $m$
+registros. Nesse caso, o mesmo tratamento é aplicado a ela, e assim por diante, até a
+raiz. Se a raiz ficar sem nenhum registro, ela é eliminada, e a árvore diminui um
+nível.
+
+<!-- Revisar: na figura B-remove, a parte b) mostra a folha "43 45 48", mas a árvore
+de partida (parte a) tem a folha "43 45"; o 48 em b) parece ser um resto da
+@fig-b-exemplo. O texto abaixo segue a parte a). -->
+
+![Exemplo de remoção numa árvore B de ordem 2. a) Árvore B antes da remoção. b) Árvore após a remoção da chave 28. c) Árvore após a remoção da chave 52.](images/B-remove.png){#fig-b-remove width=90%}
+
+A @fig-b-remove mostra dois exemplos, ambos aplicados à árvore da parte *a*, de
+ordem $m = 2$:
+
+- **Remoção da chave 28** (parte *b*): o 28 está na folha que contém 25 e 28. Ao ser
+  retirado, a folha fica só com o 25, menos que $m = 2$ registros. A página vizinha
+  à esquerda (11, 13 e 17) tem 3 registros, mais que $m$; então há
+  **redistribuição**: a chave 20, que separava as duas páginas na página pai, desce
+  para a folha deficiente, que fica com 20 e 25, e a chave 17 sobe para a página pai,
+  que passa a conter 10 e 17.
+- **Remoção da chave 52** (parte *c*): a folha 52, 55 fica só com o 55. A vizinha à
+  esquerda (43, 45) tem exatamente $m$ registros; então há **fusão**: as duas páginas
+  e a chave 50, que as separava, formam a página 43, 45, 50, 55. A página pai, que
+  continha 40 e 50, fica só com o 40, abaixo do mínimo. A sua vizinha (10, 20) também
+  tem exatamente $m$ registros, e nova fusão é feita, agora com a chave 30 da raiz: a
+  página resultante, 10, 20, 30, 40, passa a ser a nova raiz, e a árvore diminui um
+  nível.
+
+## Árvore B\* {#sec-arvore-b-estrela}
+
+Uma alternativa de implementação da árvore B é a **árvore B\***^[O nome árvore B\*
+também é usado, por alguns autores, para outra variante da árvore B, em que as
+páginas ficam pelo menos dois terços cheias. Aqui seguimos @ziviani1999. A variante
+descrita nesta seção é conhecida também como árvore B+ (*B+ tree*).]. Na árvore B\*,
+todos os registros são armazenados no último nível da árvore, nas páginas folhas. Os
+níveis acima do último constituem um **índice**, organizado como uma árvore B, que
+contém apenas chaves e serve para guiar a pesquisa até a folha correta. A estrutura
+de uma árvore B\* está representada na @fig-b-estrela.
+
+![Estrutura da árvore B\*: o índice, organizado como árvore B, e o arquivo, formado pelas páginas folhas, que podem ser percorridas sequencialmente.](images/B-estrela.png){#fig-b-estrela width=80%}
+
+As operações na árvore B\* funcionam assim:
+
+- **Pesquisa**: o processo começa na raiz e continua sempre até uma folha. Mesmo que
+  a chave seja encontrada numa página intermediária, a busca deve prosseguir até o
+  registro, que reside nas folhas da árvore.
+- **Inserção**: é parecida com a inserção na árvore B. A diferença é que, quando uma
+  página folha é dividida, a chave do meio é promovida para a página pai (como na
+  árvore B), mas também é **mantida** na página folha da direita, pois o registro
+  completo precisa continuar numa folha.
+- **Remoção**: é mais simples que a remoção na árvore B, porque o registro a ser
+  removido está sempre numa página folha. Desde que a página folha fique com pelo
+  menos metade dos registros, as páginas do índice não precisam ser modificadas, mesmo
+  que contenham uma cópia da chave removida: ela continua servindo para guiar a
+  pesquisa.
+
+Como mostra a @fig-b-estrela, as páginas folhas podem ainda ser ligadas entre si,
+formando uma lista. Isso permite o **acesso sequencial** ao arquivo, em ordem de
+chave, sem precisar percorrer o índice, o que é muito útil para consultas por
+intervalo de chaves.
+
+## Uma implementação completa da árvore B
+
+A classe `ArvoreB`, apresentada a seguir em partes, implementa a pesquisa, a
+inserção, a remoção e a impressão de uma árvore B cujos registros são simplesmente
+números inteiros (`Integer`). Ela segue a implementação de @ziviani1999. Os blocos
+desta seção, na ordem em que aparecem, formam o arquivo `ArvoreB.java`.
+
+### Página e atributos da árvore
+
+A classe começa com a declaração da página, agora com registros do tipo `Integer`, e
+com os atributos da árvore: a raiz, a ordem `m` e o número máximo de registros por
+página, `mm`, que vale $2m$.
+
+<!-- Revisar: no original, as páginas eram criadas com new Pagina(this.mm), o que
+alocava vetores com o dobro do tamanho necessário (2 * mm registros), pois o
+construtor já multiplica a ordem por 2; trocado por new Pagina(this.m). A classe
+interna intHolder, que não era usada, foi removida. -->
+
+```java
+public class ArvoreB {
+
+    private static class Pagina {
+
+        int n;
+        Integer r[];
+        Pagina p[];
+
+        // d = ordem da arvore B
+        public Pagina(int d) {
+            this.n = 0;
+            this.r = new Integer[2 * d];
+            this.p = new Pagina[2 * d + 1];
+        }
+    }
+
+    private Pagina raiz;
+    private int m, mm;
+```
+
+### Impressão
+
+O método `imprime` percorre a árvore recursivamente e mostra, para cada página, o seu
+nível e as suas chaves. Antes de descer para cada filho, ele indica de que lado de
+qual chave o filho está: `Esq: 20` indica a página à esquerda da chave 20, e
+`Dir: 50` indica a página à direita da chave 50 (a última da página).
+
+```java
+    private void imprime(Pagina p, int nivel) {
+        if (p != null) {
+            System.out.print("  Nivel" + nivel + ":");
+            for (int i = 0; i < p.n; i++) {
+                System.out.print(" " + p.r[i].toString());
+            }
+            System.out.println();
+            for (int i = 0; i <= p.n; i++) {
+                if (p.p[i] != null) {
+                    if (i < p.n) {
+                        System.out.println("  Esq: " + p.r[i].toString());
+                    } else {
+                        System.out.println("  Dir: " + p.r[i - 1].toString());
+                    }
+                }
+                imprime(p.p[i], nivel + 1);
+            }
+        }
+    }
+```
+
+### Pesquisa
+
+A pesquisa é a mesma da seção de consulta, agora com o método `compareTo` da classe
+`Integer` no lugar de `compara`.
+
+```java
+    private Integer pesquisa(Integer reg, Pagina ap) {
+        if (ap == null) {
+            return null; // Registro nao encontrado
+        } else {
+            int i = 0;
+            while ((i < ap.n - 1) && (reg.compareTo(ap.r[i]) > 0)) {
+                i++;
+            }
+            if (reg.compareTo(ap.r[i]) == 0) {
+                return ap.r[i];
+            } else if (reg.compareTo(ap.r[i]) < 0) {
+                return pesquisa(reg, ap.p[i]);
+            } else {
+                return pesquisa(reg, ap.p[i + 1]);
+            }
+        }
+    }
+```
+
+### Inserção
+
+O método auxiliar `insereNaPagina` coloca o registro `reg` numa página que tem espaço
+livre, mantendo a ordem das chaves. Ele funciona como a ordenação por inserção
+(@sec-ordenacao): desloca uma posição para a direita os registros maiores que `reg`,
+junto com os ponteiros à direita deles, e coloca `reg` na posição liberada. O
+ponteiro `apDir` é a página que deve ficar à direita do novo registro.
+
+```java
+    private void insereNaPagina(Pagina ap, Integer reg, Pagina apDir) {
+        int k = ap.n - 1;
+        while ((k >= 0) && (reg.compareTo(ap.r[k]) < 0)) {
+            ap.r[k + 1] = ap.r[k];
+            ap.p[k + 2] = ap.p[k + 1];
+            k--;
+        }
+        ap.r[k + 1] = reg;
+        ap.p[k + 2] = apDir;
+        ap.n++;
+    }
+```
+
+O método recursivo `insere` desce pela árvore até um ponteiro nulo, no ponto em que o
+registro deveria estar, e volta subindo. Como Java não tem passagem de parâmetros por
+referência para tipos simples, o método usa dois vetores de uma posição para
+devolver informações a quem o chamou:
+
+- `cresceu[0]` indica se a subárvore "cresceu", isto é, se há um registro subindo para
+  ser inserido na página do nível de cima;
+- `regRetorno[0]` é esse registro que sobe.
+
+O valor de retorno, `apRetorno`, é a página que deve ficar à direita do registro que
+sobe (a nova página criada por uma divisão).
+
+```java
+    private Pagina insere(Integer reg, Pagina ap, Integer[] regRetorno,
+            boolean[] cresceu) {
+        Pagina apRetorno = null;
+        if (ap == null) {
+            cresceu[0] = true;
+            regRetorno[0] = reg;
+        } else {
+            int i = 0;
+            while ((i < ap.n - 1) && (reg.compareTo(ap.r[i]) > 0)) {
+                i++;
+            }
+            if (reg.compareTo(ap.r[i]) == 0) {
+                System.out.println("Erro: Registro ja existente");
+                cresceu[0] = false;
+            } else {
+                if (reg.compareTo(ap.r[i]) > 0) {
+                    i++;
+                }
+                apRetorno = insere(reg, ap.p[i], regRetorno, cresceu);
+                if (cresceu[0]) {
+                    if (ap.n < this.mm) { // A pagina tem espaco
+                        this.insereNaPagina(ap, regRetorno[0], apRetorno);
+                        cresceu[0] = false;
+                        apRetorno = ap;
+                    } else { // Overflow: A pagina tem que ser dividida
+                        Pagina apTemp = new Pagina(this.m);
+                        apTemp.p[0] = null;
+                        if (i <= this.m) {
+                            this.insereNaPagina(apTemp, ap.r[this.mm - 1],
+                                    ap.p[this.mm]);
+                            ap.n--;
+                            this.insereNaPagina(ap, regRetorno[0], apRetorno);
+                        } else {
+                            this.insereNaPagina(apTemp, regRetorno[0], apRetorno);
+                        }
+                        for (int j = this.m + 1; j < this.mm; j++) {
+                            this.insereNaPagina(apTemp, ap.r[j], ap.p[j + 1]);
+                            ap.p[j + 1] = null; // Transfere a posse da memoria
+                        }
+                        ap.n = this.m;
+                        apTemp.p[0] = ap.p[this.m + 1];
+                        regRetorno[0] = ap.r[this.m];
+                        apRetorno = apTemp;
+                    }
+                }
+            }
+        }
+        return (cresceu[0] ? apRetorno : ap);
+    }
+```
+
+Ao chegar a um ponteiro nulo (`ap == null`), o método indica que o registro deve ser
+inserido no nível de cima. Na volta da recursão, se `cresceu[0]` for verdadeiro, há
+dois casos:
+
+- **a página tem espaço**: o registro que sobe é inserido nela com
+  `insereNaPagina`, e a propagação para;
+- **a página está cheia** (*overflow*): é criada uma nova página, `apTemp`. Se a
+  posição `i` do novo registro está na metade esquerda (`i <= m`), o último registro
+  da página vai para `apTemp` e o novo registro entra na página `ap`; caso contrário,
+  o novo registro vai diretamente para `apTemp`. Em seguida, os registros das
+  posições `m + 1` a `mm - 1` são transferidos para `apTemp`. A página `ap` fica com
+  os `m` primeiros registros, o registro da posição `m` (o registro central) é o que
+  sobe para o nível de cima, em `regRetorno[0]`, e `apTemp` fica com os demais.
+
+### Remoção
+
+O método `reconstitui` é chamado quando a página `apPag`, que é o filho de posição
+`posPai` da página `apPai`, ficou com menos de `m` registros. Ele trata os dois casos
+vistos na seção sobre a remoção: **redistribuição** e **fusão**. A página vizinha
+usada, `aux`, é a da direita, se ela existir; senão, é a da esquerda. A variável
+`dispAux` calcula quantos registros a vizinha pode ceder: ela vale zero quando a
+vizinha tem exatamente `m` registros, e nesse caso é feita a fusão. O valor devolvido
+indica se a página pai, por sua vez, ficou com menos de `m` registros.
+
+```java
+    private boolean reconstitui(Pagina apPag, Pagina apPai, int posPai) {
+        boolean diminuiu = true;
+        //---------------------------------------------------------
+        if (posPai < apPai.n) { // aux = Pagina a direita de apPag
+            Pagina aux = apPai.p[posPai + 1];
+            int dispAux = (aux.n - this.m + 1) / 2;
+            apPag.r[apPag.n++] = apPai.r[posPai];
+            apPag.p[apPag.n] = aux.p[0];
+            aux.p[0] = null; // Desaloca pagina
+            if (dispAux > 0) { // REDISTRIBUICAO: transfere de aux para apPag
+                for (int j = 0; j < dispAux - 1; j++) {
+                    this.insereNaPagina(apPag, aux.r[j], aux.p[j + 1]);
+                    aux.p[j + 1] = null; // Desaloca memoria
+                }
+                apPai.r[posPai] = aux.r[dispAux - 1];
+                aux.n = aux.n - dispAux;
+                for (int j = 0; j < aux.n; j++) {
+                    aux.r[j] = aux.r[j + dispAux];
+                }
+                for (int j = 0; j <= aux.n; j++) {
+                    aux.p[j] = aux.p[j + dispAux];
+                }
+                aux.p[aux.n + dispAux] = null; // Desaloca memoria
+                diminuiu = false;
+            } else { // FUSAO: intercala aux em apPag e libera aux
+                for (int j = 0; j < this.m; j++) {
+                    this.insereNaPagina(apPag, aux.r[j], aux.p[j + 1]);
+                    aux.p[j + 1] = null; // Desaloca memoria
+                }
+                aux = apPai.p[posPai + 1] = null; /* libera aux */
+                for (int j = posPai; j < apPai.n - 1; j++) {
+                    apPai.r[j] = apPai.r[j + 1];
+                    apPai.p[j + 1] = apPai.p[j + 2];
+                }
+                apPai.p[apPai.n--] = null; // Desaloca memoria
+                diminuiu = apPai.n < this.m;
+            }
+        //---------------------------------------------------------
+        } else { // aux = Pagina a ESQUERDA de apPag
+            Pagina aux = apPai.p[posPai - 1];
+            int dispAux = (aux.n - this.m + 1) / 2;
+            for (int j = apPag.n - 1; j >= 0; j--) {
+                apPag.r[j + 1] = apPag.r[j];
+            }
+            apPag.r[0] = apPai.r[posPai - 1];
+            for (int j = apPag.n; j >= 0; j--) {
+                apPag.p[j + 1] = apPag.p[j];
+            }
+            apPag.n++;
+            if (dispAux > 0) { // REDISTRIBUICAO: transfere de aux para apPag
+                for (int j = 0; j < dispAux - 1; j++) {
+                    this.insereNaPagina(apPag, aux.r[aux.n - j - 1],
+                            aux.p[aux.n - j]);
+                    aux.p[aux.n - j] = null; // Desaloca memoria
+                }
+                apPag.p[0] = aux.p[aux.n - dispAux + 1];
+                aux.p[aux.n - dispAux + 1] = null; // Desaloca memoria
+                apPai.r[posPai - 1] = aux.r[aux.n - dispAux];
+                aux.n = aux.n - dispAux;
+                diminuiu = false;
+            }
+            else { // FUSAO: intercala apPag em aux e libera apPag
+                for (int j = 0; j < this.m; j++) {
+                    this.insereNaPagina(aux, apPag.r[j], apPag.p[j + 1]);
+                    apPag.p[j + 1] = null; // Desaloca memoria
+                }
+                apPag = null; /* libera apPag */
+                apPai.p[apPai.n--] = null; // Desaloca memoria
+                diminuiu = apPai.n < this.m;
+            }
+        }
+        return diminuiu;
+    }
+```
+
+Nos dois lados, o primeiro passo é o mesmo: a chave da página pai que separa as duas
+páginas desce para `apPag`. Na redistribuição, a vizinha cede `dispAux` registros:
+`dispAux - 1` deles vão para `apPag`, e mais um sobe para a página pai, no lugar da
+chave que desceu. Na fusão, todos os registros de uma página são inseridos na outra,
+e a página pai perde uma chave e um ponteiro. Em Java, as páginas que deixam de ser
+referenciadas são liberadas automaticamente pelo coletor de lixo; as atribuições de
+`null` comentadas como "Desaloca" apenas desfazem as referências que não são mais
+necessárias.
+
+O método `antecessor` trata a remoção de uma chave que não está numa folha. Ele desce
+sempre pelo último ponteiro (o mais à direita) a partir da subárvore esquerda da
+chave, até chegar a uma folha; lá, o último registro da folha (o antecessor) é
+copiado para a posição `ind` da página `ap`, no lugar da chave removida, e retirado
+da folha. Na volta da recursão, as páginas que ficaram deficientes são reconstituídas.
+
+```java
+    private boolean antecessor(Pagina ap, int ind, Pagina apPai) {
+        boolean diminuiu = true;
+        if (apPai.p[apPai.n] != null) {
+            diminuiu = antecessor(ap, ind, apPai.p[apPai.n]);
+            if (diminuiu) {
+                diminuiu = reconstitui(apPai.p[apPai.n], apPai, apPai.n);
+            }
+        } else {
+            ap.r[ind] = apPai.r[--apPai.n];
+            diminuiu = apPai.n < this.m;
+        }
+        return diminuiu;
+    }
+```
+
+Finalmente, o método recursivo `retira` procura a chave. Se ela está numa folha, é
+retirada diretamente, deslocando para a esquerda os registros seguintes; se está numa
+página interna, é trocada pelo antecessor. Em qualquer caso, a informação
+`diminuiu[0]` informa ao nível de cima se a página ficou com menos de `m` registros,
+e então `reconstitui` é chamado.
+
+```java
+    private Pagina retira(Integer reg, Pagina ap, boolean[] diminuiu) {
+        if (ap == null) {
+            System.out.println("Erro: Registro nao encontrado");
+            diminuiu[0] = false;
+        } else {
+            int ind = 0;
+            while ((ind < ap.n - 1) && (reg.compareTo(ap.r[ind]) > 0)) {
+                ind++;
+            }
+            if (reg.compareTo(ap.r[ind]) == 0) { // ACHOU
+                if (ap.p[ind] == null) { // Pagina folha
+                    ap.n--;
+                    diminuiu[0] = ap.n < this.m;
+                    for (int j = ind; j < ap.n; j++) {
+                        ap.r[j] = ap.r[j + 1];
+                        ap.p[j] = ap.p[j + 1];
+                    }
+                    ap.p[ap.n] = ap.p[ap.n + 1];
+                    ap.p[ap.n + 1] = null; // Desaloca memoria
+                } else { // Pagina nao eh folha: trocar com antecessor
+                    diminuiu[0] = antecessor(ap, ind, ap.p[ind]);
+                    if (diminuiu[0]) {
+                        diminuiu[0] = reconstitui(ap.p[ind], ap, ind);
+                    }
+                }
+            } else { // NAO ACHOU
+                if (reg.compareTo(ap.r[ind]) > 0) {
+                    ind++;
+                }
+                ap.p[ind] = retira(reg, ap.p[ind], diminuiu);
+                if (diminuiu[0]) {
+                    diminuiu[0] = reconstitui(ap.p[ind], ap, ind);
+                }
+            }
+        }
+        return ap;
+    }
+```
+
+### Métodos públicos
+
+Os métodos públicos escondem os detalhes da recursão. O construtor recebe a ordem
+`m` da árvore. O método `insere` público trata o caso em que a divisão chegou até a
+raiz (`cresceu[0]` verdadeiro): cria uma nova raiz com o registro que subiu, tendo a
+raiz antiga à esquerda e a nova página à direita; é assim que a árvore cresce em
+altura. Do mesmo modo, o método `retira` público trata o caso em que a raiz ficou
+vazia: o seu único filho passa a ser a nova raiz, e a árvore diminui de altura.
+
+```java
+    public ArvoreB(int m) {
+        this.raiz = null;
+        this.m = m;
+        this.mm = 2 * m;
+    }
+
+    public Integer pesquisa(Integer reg) {
+        return this.pesquisa(reg, this.raiz);
+    }
+
+    public void insere(Integer reg) {
+        Integer regRetorno[] = new Integer[1];
+        boolean cresceu[] = new boolean[1];
+        Pagina apRetorno = this.insere(reg, this.raiz, regRetorno, cresceu);
+        if (cresceu[0]) {
+            Pagina apTemp = new Pagina(this.m);
+            apTemp.r[0] = regRetorno[0];
+            apTemp.p[0] = this.raiz;
+            apTemp.p[1] = apRetorno;
+            this.raiz = apTemp;
+            this.raiz.n++;
+        } else {
+            this.raiz = apRetorno;
+        }
+    }
+
+    public void retira(Integer reg) {
+        boolean diminuiu[] = new boolean[1];
+        this.raiz = this.retira(reg, this.raiz, diminuiu);
+        if (diminuiu[0] && (this.raiz.n == 0)) { // Arvore diminui na altura
+            this.raiz = this.raiz.p[0];
+        }
+    }
+
+    public void imprime() {
+        System.out.println("ARVORE:");
+        this.imprime(this.raiz, 0);
+    }
+}
+```
+
+### Classe principal
+
+A classe `Main` cria uma árvore B de ordem 2 e executa três etapas, cada uma
+encerrada com a digitação do valor zero: primeiro lê chaves e as insere, mostrando a
+árvore depois de cada inserção; depois lê chaves e informa se cada uma está na
+árvore; por fim, lê chaves e as remove, mostrando a árvore depois de cada remoção.
+
+<!-- Revisar: new Integer(chave), obsoleto desde o Java 9 (e marcado para remoção),
+foi trocado por Integer.valueOf(chave). -->
+
+```java
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        ArvoreB T = new ArvoreB(2);
+        BufferedReader in = new BufferedReader(
+                new InputStreamReader(System.in));
+        System.out.println("Criacao da arvore");
+        System.out.println("Digite valor zero para finalizar!");
+        int chave = Integer.parseInt(in.readLine());
+        while (chave > 0) {
+            T.insere(Integer.valueOf(chave));
+            T.imprime();
+            chave = Integer.parseInt(in.readLine());
+        }
+
+        System.out.println("\nPesquisando chaves");
+        chave = Integer.parseInt(in.readLine());
+        while (chave > 0) {
+            Integer item = T.pesquisa(Integer.valueOf(chave));
+            if (item == null) {
+                System.out.println("Item nao encontrado");
+            } else {
+                System.out.println("Item encontrado");
+            }
+            chave = Integer.parseInt(in.readLine());
+        }
+
+        System.out.println("\nRemovendo algumas chaves");
+        chave = Integer.parseInt(in.readLine());
+        while (chave > 0) {
+            T.retira(Integer.valueOf(chave));
+            T.imprime();
+            chave = Integer.parseInt(in.readLine());
+        }
+    }
+}
+```
+
+Por exemplo, inserindo, nesta ordem, as chaves 20, 10, 40, 50, 30, 55, 3, 11, 4,
+28, 36, 33, 52, 17, 25, 13, 45, 9, 43 e 8, obtemos a árvore da parte *a* da @fig-b-remove, que
+o programa mostra assim:
+
+```text
+ARVORE:
+  Nivel0: 30
+  Esq: 30
+  Nivel1: 10 20
+  Esq: 10
+  Nivel2: 3 4 8 9
+  Esq: 20
+  Nivel2: 11 13 17
+  Dir: 20
+  Nivel2: 25 28
+  Dir: 30
+  Nivel1: 40 50
+  Esq: 40
+  Nivel2: 33 36
+  Esq: 50
+  Nivel2: 43 45
+  Dir: 50
+  Nivel2: 52 55
+```
+
+Removendo em seguida a chave 52, o programa faz as duas fusões descritas na seção
+sobre a remoção, e a árvore fica com apenas dois níveis:
+
+```text
+ARVORE:
+  Nivel0: 10 20 30 40
+  Esq: 10
+  Nivel1: 3 4 8 9
+  Esq: 20
+  Nivel1: 11 13 17
+  Esq: 30
+  Nivel1: 25 28
+  Esq: 40
+  Nivel1: 33 36
+  Dir: 40
+  Nivel1: 43 45 50 55
+```
+
+## Outra implementação
+
+A implementação a seguir, de Robert Sedgewick e Kevin Wayne, da biblioteca que
+acompanha o livro *Algorithms* (4.ª edição), organiza a árvore B de forma diferente,
+mais próxima da árvore B\* da @sec-arvore-b-estrela. Ela implementa uma **tabela de
+símbolos**, que associa a cada chave (`Key`) um valor (`Value`), com as operações
+`put` (inserir) e `get` (pesquisar):
+
+- os pares chave–valor ficam todos nos nós do último nível (nós externos, com altura
+  `ht == 0`);
+- os nós internos guardam apenas chaves e ponteiros (o campo `next`) e servem de
+  índice: cada entrada de um nó interno contém a menor chave da subárvore para a qual
+  aponta;
+- cada nó tem no máximo `M - 1` entradas; quando um nó chega a `M` entradas, ele é
+  dividido ao meio pelo método `split`, e a nova metade é inserida no nó pai. Se a
+  raiz é dividida, uma nova raiz é criada e a altura da árvore aumenta.
+
+Diferentemente da classe `ArvoreB`, esta implementação é **genérica**: as chaves podem
+ser de qualquer tipo comparável (`Comparable`), como `String`. Ela não oferece
+remoção.
+
+```java
+/******************************************************************************
+ *  Compilation:  javac BTree.java
+ *  Execution:    java BTree
+ *  Dependencies: System.out.java
+ *
+ *  B-tree.
+ *
+ *  Limitations
+ *  -----------
+ *   -  Assumes M is even and M >= 4
+ *   -  should b be an array of children or list (it would help with
+ *      casting to make it a list)
+ *
+ ******************************************************************************/
+
+public class BTree<Key extends Comparable<Key>, Value>  {
+    // max children per B-tree node = M-1
+    // (must be even and greater than 2)
+    private static final int M = 4;
+
+    private Node root;       // root of the B-tree
+    private int height;      // height of the B-tree
+    private int n;           // number of key-value pairs in the B-tree
+
+    // helper B-tree node data type
+    private static final class Node {
+        private int m;                             // number of children
+        private Entry[] children = new Entry[M];   // the array of children
+
+        // create a node with k children
+        private Node(int k) {
+            m = k;
+        }
+    }
+
+    // internal nodes: only use key and next
+    // external nodes: only use key and value
+    private static class Entry {
+        private Comparable key;
+        private Object val;
+        private Node next;     // helper field to iterate over array entries
+        public Entry(Comparable key, Object val, Node next) {
+            this.key  = key;
+            this.val  = val;
+            this.next = next;
+        }
+    }
+```
+
+A classe interna `Node` é um nó da árvore: `m` é o número de entradas em uso e
+`children` é o vetor de entradas. Cada `Entry` guarda uma chave e, conforme o nó
+seja externo ou interno, um valor (`val`) ou um ponteiro para o nó filho (`next`). A
+seguir vêm o construtor, que cria uma árvore com uma raiz vazia, e métodos simples de
+consulta ao tamanho e à altura.
+
+```java
+    /**
+     * Initializes an empty B-tree.
+     */
+    public BTree() {
+        root = new Node(0);
+    }
+
+    /**
+     * Returns true if this symbol table is empty.
+     * @return {@code true} if this symbol table is empty;
+     *         {@code false} otherwise
+     */
+    public boolean isEmpty() {
+        return size() == 0;
+    }
+
+    /**
+     * Returns the number of key-value pairs in this symbol table.
+     * @return the number of key-value pairs in this symbol table
+     */
+    public int size() {
+        return n;
+    }
+
+    /**
+     * Returns the height of this B-tree (for debugging).
+     *
+     * @return the height of this B-tree
+     */
+    public int height() {
+        return height;
+    }
+```
+
+A pesquisa (`get` e `search`) desce pela árvore controlando a altura `ht`. Num nó
+interno, ela escolhe a entrada `j` tal que a chave procurada é maior ou igual a
+`children[j].key` e menor que `children[j+1].key` (ou `j` é a última entrada), e
+desce pelo seu ponteiro `next`. Num nó externo (`ht == 0`), ela procura a chave entre
+as entradas e devolve o valor associado, ou `null` se não a encontrar.
+
+```java
+    /**
+     * Returns the value associated with the given key.
+     *
+     * @param  key the key
+     * @return the value associated with the given key if the key is in the
+     *         symbol table and {@code null} if the key is not in the symbol table
+     * @throws NullPointerException if {@code key} is {@code null}
+     */
+    public Value get(Key key) {
+        if (key == null) throw new NullPointerException("key must not be null");
+        return search(root, key, height);
+    }
+
+    private Value search(Node x, Key key, int ht) {
+        Entry[] children = x.children;
+
+        // external node
+        if (ht == 0) {
+            for (int j = 0; j < x.m; j++) {
+                if (eq(key, children[j].key)) return (Value) children[j].val;
+            }
+        }
+
+        // internal node
+        else {
+            for (int j = 0; j < x.m; j++) {
+                if (j+1 == x.m || less(key, children[j+1].key))
+                    return search(children[j].next, key, ht-1);
+            }
+        }
+        return null;
+    }
+```
+
+A inserção (`put` e `insert`) também desce até um nó externo e insere a nova
+entrada na posição ordenada. Se o nó fica com `M` entradas, `split` cria um novo nó
+com a metade direita das entradas e o devolve ao nível de cima, que insere nele uma
+entrada apontando para o novo nó, com a sua menor chave. Se a raiz é dividida, `put`
+cria uma nova raiz com duas entradas, e a altura aumenta. Note que, ao contrário do
+que diz o comentário de `put`, esta versão não substitui o valor de uma chave já
+existente: ela insere uma segunda entrada com a mesma chave, como se vê na saída do
+exemplo, mais adiante.
+
+```java
+    /**
+     * Inserts the key-value pair into the symbol table, overwriting the old
+     * value with the new value if the key is already in the symbol table.
+     * If the value is {@code null}, this effectively deletes the key from the
+     * symbol table.
+     *
+     * @param  key the key
+     * @param  val the value
+     * @throws NullPointerException if {@code key} is {@code null}
+     */
+    public void put(Key key, Value val) {
+        if (key == null) throw new NullPointerException("key must not be null");
+        Node u = insert(root, key, val, height);
+        n++;
+        if (u == null) return;
+
+        // need to split root
+        Node t = new Node(2);
+        t.children[0] = new Entry(root.children[0].key, null, root);
+        t.children[1] = new Entry(u.children[0].key, null, u);
+        root = t;
+        height++;
+    }
+
+    private Node insert(Node h, Key key, Value val, int ht) {
+        int j;
+        Entry t = new Entry(key, val, null);
+
+        // external node
+        if (ht == 0) {
+            for (j = 0; j < h.m; j++) {
+                if (less(key, h.children[j].key)) break;
+            }
+        }
+
+        // internal node
+        else {
+            for (j = 0; j < h.m; j++) {
+                if ((j+1 == h.m) || less(key, h.children[j+1].key)) {
+                    Node u = insert(h.children[j++].next, key, val, ht-1);
+                    if (u == null) return null;
+                    t.key = u.children[0].key;
+                    t.next = u;
+                    break;
+                }
+            }
+        }
+
+        for (int i = h.m; i > j; i--)
+            h.children[i] = h.children[i-1];
+        h.children[j] = t;
+        h.m++;
+        if (h.m < M) return null;
+        else         return split(h);
+    }
+
+    // split node in half
+    private Node split(Node h) {
+        Node t = new Node(M/2);
+        h.m = M/2;
+        for (int j = 0; j < M/2; j++)
+            t.children[j] = h.children[M/2+j];
+        return t;
+    }
+```
+
+Os últimos métodos produzem uma representação da árvore em texto, com recuo
+proporcional ao nível (as chaves dos nós internos aparecem entre parênteses), e fazem
+as comparações. O método `main` é um teste: ele associa nomes de sites aos seus
+endereços IP, pesquisa alguns deles e mostra a árvore.
+
+```java
+    /**
+     * Returns a string representation of this B-tree (for debugging).
+     *
+     * @return a string representation of this B-tree.
+     */
+    public String toString() {
+        return toString(root, height, "") + "\n";
+    }
+
+    private String toString(Node h, int ht, String indent) {
+        StringBuilder s = new StringBuilder();
+        Entry[] children = h.children;
+
+        if (ht == 0) {
+            for (int j = 0; j < h.m; j++) {
+                s.append(indent + children[j].key + " " + children[j].val + "\n");
+            }
+        }
+        else {
+            for (int j = 0; j < h.m; j++) {
+                if (j > 0) s.append(indent + "(" + children[j].key + ")\n");
+                s.append(toString(children[j].next, ht-1, indent + "     "));
+            }
+        }
+        return s.toString();
+    }
+
+
+    // comparison functions - make Comparable instead of Key to avoid casts
+    private boolean less(Comparable k1, Comparable k2) {
+        return k1.compareTo(k2) < 0;
+    }
+
+    private boolean eq(Comparable k1, Comparable k2) {
+        return k1.compareTo(k2) == 0;
+    }
+
+
+    /**
+     * Unit tests the {@code BTree} data type.
+     *
+     * @param args the command-line arguments
+     */
+    public static void main(String[] args) {
+        BTree<String, String> st = new BTree<String, String>();
+
+        st.put("www.cs.princeton.edu", "128.112.136.12");
+        st.put("www.cs.princeton.edu", "128.112.136.11");
+        st.put("www.princeton.edu",    "128.112.128.15");
+        st.put("www.yale.edu",         "130.132.143.21");
+        st.put("www.simpsons.com",     "209.052.165.60");
+        st.put("www.apple.com",        "17.112.152.32");
+        st.put("www.amazon.com",       "207.171.182.16");
+        st.put("www.ebay.com",         "66.135.192.87");
+        st.put("www.cnn.com",          "64.236.16.20");
+        st.put("www.google.com",       "216.239.41.99");
+        st.put("www.nytimes.com",      "199.239.136.200");
+        st.put("www.microsoft.com",    "207.126.99.140");
+        st.put("www.dell.com",         "143.166.224.230");
+        st.put("www.slashdot.org",     "66.35.250.151");
+        st.put("www.espn.com",         "199.181.135.201");
+        st.put("www.weather.com",      "63.111.66.11");
+        st.put("www.yahoo.com",        "216.109.118.65");
+
+
+        System.out.println("cs.princeton.edu:  " + st.get("www.cs.princeton.edu"));
+        System.out.println("hardvardsucks.com: " + st.get("www.harvardsucks.com"));
+        System.out.println("simpsons.com:      " + st.get("www.simpsons.com"));
+        System.out.println("apple.com:         " + st.get("www.apple.com"));
+        System.out.println("ebay.com:          " + st.get("www.ebay.com"));
+        System.out.println("dell.com:          " + st.get("www.dell.com"));
+        System.out.println();
+
+        System.out.println("size:    " + st.size());
+        System.out.println("height:  " + st.height());
+        System.out.println(st);
+        System.out.println();
+    }
+
+}
+
+/******************************************************************************
+ *  Copyright 2002-2016, Robert Sedgewick and Kevin Wayne.
+ *
+ *  This file is part of algs4.jar, which accompanies the textbook
+ *
+ *      Algorithms, 4th edition by Robert Sedgewick and Kevin Wayne,
+ *      Addison-Wesley Professional, 2011, ISBN 0-321-57351-X.
+ *      http://algs4.cs.princeton.edu
+ *
+ *
+ *  algs4.jar is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  algs4.jar is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with algs4.jar.  If not, see http://www.gnu.org/licenses.
+ ******************************************************************************/
+```
+
+Executado, o programa mostra que a chave `www.harvardsucks.com`, que não foi
+inserida, não é encontrada (`null`); que a árvore tem 17 entradas e altura 2; e que
+`www.cs.princeton.edu`, inserida duas vezes, aparece em duas entradas, e `get`
+devolve o valor da primeira delas. O início da representação da árvore é:
+
+```text
+          www.amazon.com 207.171.182.16
+          www.apple.com 17.112.152.32
+          www.cnn.com 64.236.16.20
+     (www.cs.princeton.edu)
+          www.cs.princeton.edu 128.112.136.12
+          www.cs.princeton.edu 128.112.136.11
+          www.dell.com 143.166.224.230
+(www.ebay.com)
+          www.ebay.com 66.135.192.87
+          ...
+```
+
+## Exercícios
+
+1. Explique por que a árvore B é mais adequada que uma árvore AVL para organizar um
+   índice guardado em disco.
+2. Qual é o número mínimo e o número máximo de chaves que podem ser armazenados numa
+   árvore B de ordem $m = 2$ com 3 níveis?
+3. Desenhe a árvore B de ordem $m = 2$ que resulta da inserção, a partir de uma árvore
+   vazia, das chaves 20, 40, 10, 30, 15, 35, 7, 26, 18, 22, 5, 42, 13, 46, 27, 8, 32,
+   38, 24, 45 e 25, mostrando cada divisão de página. Confira o resultado com a classe
+   `Main`.
+4. Na árvore da parte *a* da @fig-b-remove, mostre o resultado da remoção da chave 30 (que está
+   na raiz). Depois, a partir da mesma árvore, mostre o resultado da remoção da chave
+   36.
+5. Altere o método `pesquisa` da classe `ArvoreB` para que a busca dentro de cada
+   página seja feita por pesquisa binária.
+6. Acrescente à classe `ArvoreB` um método que devolva a altura da árvore e outro que
+   imprima todas as chaves em ordem crescente.
+7. Quais são as diferenças entre a árvore B e a árvore B\* na pesquisa, na inserção e
+   na remoção? Por que a árvore B\* facilita o acesso sequencial ao arquivo?
+8. Altere o método `insert` da classe `BTree` para que, ao receber uma chave já
+   existente, ele substitua o valor associado, em vez de criar uma nova entrada.

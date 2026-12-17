@@ -1,0 +1,48 @@
+# Prefácio {.unnumbered}
+
+<!-- Rascunho: ajustar o texto final. -->
+
+Para resolver um problema com o auxílio de um computador, é preciso elaborar um **algoritmo**, e todo algoritmo manipula **dados**. A forma de representar esses dados na memória, e as operações que se faz sobre eles, determina em boa parte a eficiência e a clareza do programa. Este livro trata justamente disso: das **estruturas de dados** clássicas, de como implementá-las e de quando usar cada uma.
+
+Os materiais reunidos aqui foram desenvolvidos e utilizados pelo autor ao longo de vários anos nas disciplinas de **Estrutura de Dados I** e **Estrutura de Dados II**, na Universidade Federal de Alfenas (UNIFAL-MG). As notas de aula das duas disciplinas foram reorganizadas e ampliadas para compor este livro.
+
+## Organização do livro {.unnumbered}
+
+As três primeiras partes correspondem à disciplina de Estrutura de Dados I:
+
+- **Fundamentos** apresenta a abstração e os tipos de dados ([Capítulo 1](chapters/1-tipos-dados.qmd)) e a representação de matrizes na memória, inclusive das matrizes especiais ([Capítulo 2](chapters/2-matrizes.qmd));
+- **Estruturas lineares** trata das pilhas, das filas, da recursão e das listas, em vetores e com alocação dinâmica de memória;
+- **Árvores** apresenta as árvores binárias, a árvore binária de busca e o algoritmo de Huffman.
+
+As três últimas partes correspondem à disciplina de Estrutura de Dados II:
+
+- **Análise de algoritmos e ordenação** introduz a complexidade de algoritmos e as notações $O$, $\Omega$ e $\Theta$, e as usa para comparar os métodos de ordenação interna e externa;
+- **Árvores balanceadas** apresenta as árvores SBB, AVL, rubro-negra e *splay*;
+- **Pesquisa digital, em disco e por espalhamento** trata das árvores digitais (*trie* e PATRICIA), da árvore B e das tabelas de espalhamento (*hashing*).
+
+Os programas estão escritos, em sua maior parte, na linguagem **C**; algumas implementações das estruturas de Estrutura de Dados II estão em **Java**. Supõe-se que o leitor conheça a construção de algoritmos e uma linguagem de programação, no nível de uma disciplina introdutória de Algoritmos.
+
+## Como usar os exemplos {.unnumbered}
+
+Os programas em C podem ser compilados com qualquer compilador do padrão C, por exemplo o `gcc`:
+
+```bash
+gcc -Wall -o pilha pilha.c
+./pilha
+```
+
+::: {.content-visible when-format="html"}
+Nesta versão online, cada bloco de código tem um botão para copiá-lo, no canto superior direito.
+:::
+
+::: {.content-hidden when-format="html"}
+Este livro também está disponível online, em <https://luizedsilva.github.io/livro-ed/>.
+:::
+
+O livro foi produzido com o [Quarto](https://quarto.org/docs/books). Ferramentas de inteligência artificial foram usadas como apoio na organização, na redação e na revisão do material, a partir das notas de aula do autor, que conferiu e validou todo o conteúdo.
+
+::: {.license}
+![](/cc-by-nc-sa.png)
+
+Este trabalho está licenciado sob a Licença Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0). É permitido copiar, distribuir e adaptar o material, desde que seja atribuído o devido crédito ao autor, que o uso não tenha fins comerciais e que as obras derivadas sejam distribuídas sob a mesma licença. A venda deste livro por terceiros, impressa ou digital, não é permitida sem autorização do autor.
+:::

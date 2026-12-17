@@ -1,0 +1,328 @@
+# Filas {#sec-filas}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender a política de acesso *FIFO* e as operações primitivas de uma fila
+- Implementar uma fila circular em C usando um vetor
+- Aplicar a fila no preenchimento de regiões de uma imagem (*flood fill*)
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados I — fila.tex. -->
+
+Na fila de um banco ou de um restaurante, quem chega primeiro é atendido primeiro: as
+pessoas entram no fim da fila e saem pelo começo. É o contrário do que acontece na
+pilha do @sec-pilhas, em que o último a entrar é o primeiro a sair. As filas aparecem
+em toda parte na computação: os documentos esperando para serem impressos, os
+processos esperando pelo processador, os pacotes esperando para serem transmitidos
+numa rede.
+
+Uma **fila** (em inglês, *queue*) usa uma disciplina de acesso chamada **FIFO**
+(*First-In-First-Out*): o primeiro elemento que entra na fila é também o primeiro que
+sai dela. A posição pela qual os elementos são inseridos é chamada **fim da fila**, e
+a posição pela qual são retirados é chamada **começo da fila** [@pereira1996]. Na
+@fig-fila, o valor 3 entra pelo fim da fila, enquanto o valor 2, que estava no
+começo, sai.
+
+![Uma fila: os elementos entram pelo fim (embaixo) e saem pelo começo (em cima).](images/fila.png){#fig-fila width=20%}
+
+### Operações primitivas
+
+As operações primitivas de uma fila são:
+
+1. **inicializar** a fila, deixando-a vazia;
+2. **inserir** um valor no fim da fila;
+3. **retirar** um valor do começo da fila.
+
+Como na pilha, também é útil uma operação que verifique se a fila está vazia.
+
+## Implementação com vetor: a fila circular {#sec-filas-circular}
+
+Uma forma ingênua de guardar uma fila num vetor seria manter o começo da fila sempre
+na posição 0. Assim, cada retirada obrigaria a deslocar todos os elementos restantes
+uma posição para a esquerda, o que é custoso para filas grandes. Outra possibilidade
+seria guardar os índices do começo e do fim, que avançam a cada retirada e a cada
+inserção; mas então a fila "anda" pelo vetor e, depois de algumas operações, chega ao
+final dele, mesmo que haja posições livres no início.
+
+A implementação a seguir, chamada **fila circular**, resolve esses dois problemas com
+um **incremento cíclico**: depois do último elemento do vetor, vem o primeiro. Para
+avançar um índice, em vez de `fim + 1`, usamos `(fim + 1) % TAMFILA`, que volta a 0
+quando o índice chega a `TAMFILA`. O registro `struct fila` tem três índices e o
+vetor:
+
+- `com`: o índice do começo da fila, de onde sai o próximo elemento;
+- `fim`: o índice do fim da fila, onde está o último elemento inserido;
+- `tam`: o número de elementos na fila;
+- `elem`: o vetor que guarda os elementos.
+
+<!-- Revisar: o teste de fila cheia era `f->tam == TAMFILA-1`, que deixava uma posição do vetor sem uso; como a fila guarda o tamanho, o teste foi trocado por `f->tam == TAMFILA`. -->
+
+```c
+#define TAMFILA 100
+
+struct fila {
+    int com, tam, fim;
+    int elem[TAMFILA];
+};
+
+void iniciafila(struct fila *f) {
+    f->com = 0;
+    f->fim = -1;
+    f->tam = 0;
+}
+
+void inserefila(struct fila *f, int v) {
+    if (f->tam == TAMFILA)
+        puts("FILA CHEIA");
+    else {
+        f->tam++;
+        f->fim = (f->fim + 1) % TAMFILA;
+        f->elem[f->fim] = v;
+    }
+}
+
+void retirafila(struct fila *f, int *v) {
+    if (f->tam == 0)
+        puts("FILA VAZIA");
+    else {
+        f->tam--;
+        *v = f->elem[f->com];
+        f->com = (f->com + 1) % TAMFILA;
+    }
+}
+
+int filavazia(struct fila f) {
+    return f.tam == 0;
+}
+```
+
+A função `iniciafila` deixa a fila vazia: o começo na posição 0, o fim "antes" dela
+(em $-1$) e o tamanho 0. A função `inserefila` verifica se há espaço; se houver, avança
+o fim ciclicamente e guarda o valor nessa posição. A função `retirafila` verifica se a
+fila tem algum elemento; se tiver, copia o elemento do começo para a variável apontada
+por `v` e avança o começo ciclicamente. Por fim, `filavazia` informa se a fila está
+vazia.
+
+Como na pilha, retirar um elemento não o apaga do vetor: ele apenas fica fora do
+trecho entre `com` e `fim`. Graças ao incremento cíclico, as posições liberadas no
+início do vetor são reaproveitadas pelas inserções seguintes, e nenhuma operação
+precisa deslocar elementos.
+
+## Aplicação: preenchimento de regiões
+
+O programa desta seção implementa uma aplicação interessante da fila na computação
+gráfica: um algoritmo de preenchimento de regiões (em inglês, *flood fill*), que
+pinta regiões de desenhos representados por matrizes de pontos. Uma **região** é um
+conjunto de pontos conectados entre si e que têm a mesma cor. Dizemos que dois pontos
+$p$ e $q$, de coordenadas $(x, y)$ e $(w, z)$, estão **conectados** (ou são
+**4-vizinhos**) se $|x - w| + |y - z| = 1$, isto é, se um está imediatamente à
+direita, à esquerda, acima ou abaixo do outro, conforme a @fig-vizinhanca.
+
+![A 4-vizinhança: os 4 vizinhos do ponto central $(x, y)$ estão em cinza.](images/vizinhanca.png){#fig-vizinhanca width=25%}
+
+Para colorir uma região R, obtemos um ponto inicial $p$, cuja cor é $c_0$, e uma nova
+cor $c_1$ para a região, e usamos o seguinte algoritmo:
+
+1. coloque $p$ (as suas coordenadas) numa fila $f$, inicialmente vazia;
+2. altere a cor de $p$ para $c_1$;
+3. enquanto a fila $f$ não estiver vazia, faça:
+   a. retire um ponto $p$ da fila $f$;
+   b. para cada ponto $q$ conectado a $p$, faça: se $q$ tem a cor $c_0$, insira $q$
+      na fila $f$ e altere a cor de $q$ para $c_1$.
+
+Cada ponto pintado entra na fila para que, mais tarde, os seus vizinhos também sejam
+examinados. Como a fila atende os pontos na ordem em que foram pintados, a pintura se
+espalha a partir do ponto inicial em "ondas", como uma mancha de tinta. Um ponto
+nunca entra duas vezes na fila, porque ele é pintado com a cor $c_1$ no momento em
+que entra, e daí em diante não tem mais a cor $c_0$.
+
+No programa, a imagem é uma matriz de $20 \times 20$ pontos, guardada num vetor de
+inteiros com a representação linear do @sec-matrizes-linear: o ponto da linha $i$ e
+coluna $j$ está na posição `i*w + j` do vetor, em que `w` é a largura da imagem. Cada
+inteiro é a cor de um ponto, e a função `mostraimagem` desenha a imagem no terminal,
+com um caractere diferente para cada cor. As coordenadas de cada ponto são guardadas
+na fila como dois inteiros consecutivos: primeiro a linha, depois a coluna.
+
+<!-- Revisar: o original incluía `dos.h` (DOS) e tinha `clrscr()` comentado; o include foi removido e a imagem é desenhada no terminal com `printf`, separada por uma linha em branco. Corrigido o valor `1.0` (digitado no lugar de `1,0`) na nona linha da imagem, que deixava o vetor com um elemento a menos. -->
+
+```c
+/*+---------------------------------------------------------+
+  | Aplicacao para a estrutura de FILA                      |
+  |             Colorir regioes graficas                    |
+  +---------------------------------------------------------+*/
+#include <stdio.h>
+
+/*... incluir aqui as rotinas para FILA ...*/
+
+int imagem[20 * 20] =
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+     0,0,0,1,1,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,
+     0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,1,0,0,
+     0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1,0,0,
+     0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,
+     0,0,0,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,0,0,
+     0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,
+     0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+     0,0,0,0,0,1,1,1,1,1,0,0,0,0,1,1,1,1,0,0,
+     0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+     0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+     0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,0,0,0,
+     0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,
+     0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,
+     0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,
+     0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0,
+     0,0,0,0,0,0,0,1,1,1,1,1,1,1,0,0,0,0,0,0,
+     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+
+void mostraimagem(int *img, int w) {
+    int i, j, k;
+    printf("\n");
+    for (i = 0; i < 20; i++) {
+        for (j = 0; j < 20; j++) {
+            k = img[i * w + j];
+            switch (k) {
+                case 0 : printf(" "); break;
+                case 1 : printf("*"); break;
+                case 2 : printf("o"); break;
+                default: printf(".");
+            }
+        }
+        printf("\n");
+    }
+    getchar();
+}
+
+void colorir(int *img, int w, int i, int j, int c1) {
+    struct fila f;
+    int c0;
+    iniciafila(&f);
+    inserefila(&f, i);
+    inserefila(&f, j);
+    c0 = img[i * w + j];
+    img[i * w + j] = c1;
+    while (!filavazia(f)) {
+        retirafila(&f, &i);
+        retirafila(&f, &j);
+        if (img[i * w + j + 1] == c0) {
+            img[i * w + j + 1] = c1;
+            inserefila(&f, i);
+            inserefila(&f, j + 1);
+            mostraimagem(img, w);
+        }
+        if (img[(i + 1) * w + j] == c0) {
+            img[(i + 1) * w + j] = c1;
+            inserefila(&f, i + 1);
+            inserefila(&f, j);
+            mostraimagem(img, w);
+        }
+        if (img[i * w + j - 1] == c0) {
+            img[i * w + j - 1] = c1;
+            inserefila(&f, i);
+            inserefila(&f, j - 1);
+            mostraimagem(img, w);
+        }
+        if (img[(i - 1) * w + j] == c0) {
+            img[(i - 1) * w + j] = c1;
+            inserefila(&f, i - 1);
+            inserefila(&f, j);
+            mostraimagem(img, w);
+        }
+    }
+}
+
+int main(void) {
+    mostraimagem(imagem, 20);
+    colorir(imagem, 20, 4, 4, 4);
+    return 0;
+}
+```
+
+Na imagem, os pontos de cor 0 formam o fundo, desenhado com espaços, e os de cor 1
+formam uma figura, desenhada com asteriscos. O programa principal mostra a imagem e
+pinta com a cor 4 a região que contém o ponto da linha 4 e coluna 4. A função
+`colorir` examina os quatro vizinhos de cada ponto retirado da fila, na ordem: direita,
+baixo, esquerda e cima. A cada ponto pintado, a imagem é mostrada de novo, e o programa
+espera que o usuário tecle Enter (com `getchar`), de modo que se pode acompanhar a
+pintura se espalhando, ponto a ponto. Ao final, todos os asteriscos da figura terão
+sido trocados por pontos (`.`), o caractere usado para a cor 4.
+
+Repare que `colorir` não verifica se os vizinhos estão dentro da imagem. Nesse
+exemplo, isso não causa problemas, porque a figura não encosta nas bordas: há sempre
+uma "moldura" de pontos com a cor 0 em volta dela. Para colorir uma região que toca a
+borda, como o próprio fundo, seria preciso testar os limites antes de acessar cada
+vizinho.
+
+### Uma versão mais compacta
+
+O código da função `colorir` pode ser resumido com uma estrutura simples que guarda os
+**incrementos** necessários para alcançar cada um dos vizinhos de um ponto da imagem:
+somando `inc[x].i` à linha e `inc[x].j` à coluna do ponto, obtemos o vizinho `x`. Os
+quatro testes da versão anterior se tornam uma única repetição:
+
+<!-- Revisar: no original, a variável da coluna do vizinho também se chamava `x`, escondendo o índice da repetição (e usando-o antes de inicializá-lo em `inc[x].j`); os vizinhos passaram a se chamar `ni` e `nj`. Os nomes das funções de fila (`Fila`, `iniciaFila`, `insereNaFila`, `retiraDaFila`) foram trocados pelos usados neste capítulo. -->
+
+```c
+void colorir(int *img, int w, int i, int j, int c1) {
+    struct fila f;
+    int c0;
+    int x;
+    struct { int i, j; } inc[4] = {
+        { 0,  1},  /* vizinho da direita */
+        { 1,  0},  /* vizinho de baixo */
+        { 0, -1},  /* vizinho da esquerda */
+        {-1,  0}   /* vizinho de cima */
+    };
+    iniciafila(&f);
+    inserefila(&f, i);
+    inserefila(&f, j);
+    c0 = img[i * w + j];
+    img[i * w + j] = c1;
+    while (!filavazia(f)) {
+        retirafila(&f, &i);
+        retirafila(&f, &j);
+        for (x = 0; x < 4; x++) {  /* para cada vizinho */
+            int ni = i + inc[x].i;
+            int nj = j + inc[x].j;
+            if (img[ni * w + nj] == c0) {
+                img[ni * w + nj] = c1;
+                inserefila(&f, ni);
+                inserefila(&f, nj);
+                mostraimagem(img, w);
+            }
+        }
+    }
+}
+```
+
+Além de mais curta, essa versão é mais fácil de modificar: para usar a
+**8-vizinhança**, que inclui também os vizinhos nas diagonais, basta acrescentar
+quatro incrementos ao vetor `inc` e trocar o limite da repetição para 8.
+
+## Exercícios
+
+Resolva os exercícios de 1 a 4 sobre a implementação circular descrita neste capítulo.
+Lembre-se de que uma fila é um pacote com quatro objetos: um vetor e três índices. Não
+use variáveis globais.
+
+1. Escreva uma função que devolva o valor do primeiro elemento da fila, sem removê-lo.
+2. Escreva uma função que diga quantos elementos estão na fila.
+3. Se os objetos 1, 2 e 3 entram numa fila, nesta ordem, em que ordem podem sair? E se
+   entrassem numa pilha, intercalando inserções e remoções de todas as formas
+   possíveis?
+4. Uma **fila dupla** (em inglês, *deque*) permite a entrada e a saída de elementos
+   pelas duas extremidades. Implemente uma fila dupla com todas as funções de
+   manipulação.
+5. Imagine um labirinto quadrado de $10 \times 10$. As posições livres são marcadas com
+   0, e as bloqueadas com $-1$. Há uma formiga na posição $(1, 1)$, e a saída está em
+   $(10, 10)$ (essas duas posições são livres). Ajude a formiga a sair do labirinto.
+   Sugestão: faça uma "moldura" de $-1$ em volta do labirinto, que passa a ser uma
+   matriz `L[12][12]`, e use uma fila, como no preenchimento de regiões.
+6. Modifique a função `colorir` para que ela teste se cada vizinho está dentro da
+   imagem antes de acessá-lo, e use-a para pintar o fundo da imagem do exemplo.
+7. Mostre o conteúdo do vetor `elem` e os valores de `com`, `fim` e `tam` de uma fila
+   circular com `TAMFILA` igual a 4 depois de cada uma das operações: inserir 10,
+   inserir 20, inserir 30, retirar, retirar, inserir 40, inserir 50, inserir 60.
+8. No preenchimento de regiões, troque a fila por uma pilha (@sec-pilhas). O
+   algoritmo continua correto? Execute os dois programas e compare a ordem em que os
+   pontos são pintados.

@@ -1,0 +1,50 @@
+$if(has-frontmatter)$
+\frontmatter
+$endif$
+% ------------------------------------------------------------
+% Capa: a frente da capa (160 x 230 mm) ocupa a página inteira,
+% ajustada à largura; o excesso no alto e embaixo é cortado.
+% A capa é gerada por capa-livro-ed/gerar.py.
+% ------------------------------------------------------------
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \node at (current page.center)
+    {\includegraphics[width=\paperwidth]{capa-livro-ed/exportacao/frente-300dpi.png}};
+\end{tikzpicture}
+\end{titlepage}
+% verso da capa, em branco e sem cabeçalho
+\thispagestyle{empty}
+\null
+\newpage
+$if(title)$
+\maketitle
+$if(abstract)$
+\begin{abstract}
+$abstract$
+\end{abstract}
+$endif$
+$endif$
+% ------------------------------------------------------------
+% Dedicatória: página ímpar própria, sem cabeçalho, logo após a
+% folha de rosto. O mesmo texto está em chapters/dedicatoria.qmd (demais formatos):
+% ao alterar um, altere o outro.
+% ------------------------------------------------------------
+\cleardoublepage
+\thispagestyle{empty}
+\vspace*{0.28\textheight}
+\begin{flushright}
+\begin{minipage}{0.72\textwidth}
+\raggedleft\itshape
+Aos meus alunos das diversas disciplinas de Computação, com quem aprendi
+tanto quanto ensinei. Em especial, aos que viram este material nascer em
+sala de aula e acompanharam, turma após turma, cada nova versão das
+apresentações, dos exemplos e dos exercícios. Suas perguntas, dúvidas e
+sugestões estão presentes em cada página deste livro.
+
+\bigskip
+À minha esposa, Regiane, e às minhas filhas, Bibiana e Catarina, que,
+direta ou indiretamente, me dão o apoio necessário para desenvolver este
+e tantos outros trabalhos de ensino, pesquisa e extensão.
+\end{minipage}
+\end{flushright}
+\cleardoublepage

@@ -1,0 +1,308 @@
+# Complexidade de algoritmos {#sec-complexidade}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender por que medimos o custo de um algoritmo pela sua função de complexidade
+- Distinguir melhor caso, pior caso e caso médio
+- Definir e usar as notações $O$, $\Omega$ e $\Theta$
+- Reconhecer as ordens de complexidade mais comuns
+- Entender o que é um limite inferior e um algoritmo ótimo
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados II — complexidade.tex. -->
+
+Para a maioria dos problemas, não basta encontrar um algoritmo que os resolva. Duas
+características importantes de um algoritmo devem ser observadas: o **tempo** necessário
+para a sua execução e o **espaço** de memória que ele ocupa enquanto executa. Os
+capítulos seguintes deste livro apresentam vários algoritmos para um mesmo problema
+(ordenar um vetor, pesquisar uma chave numa árvore), e só podemos escolher entre eles
+se soubermos comparar os seus custos.
+
+O tempo de execução pode ser medido por métodos **empíricos** ou **analíticos**. O
+método empírico considera o tempo de execução propriamente dito: o programa é executado
+e cronometrado. Por isso, o resultado depende do computador usado, do compilador e até
+da carga do sistema no momento da medição. O método analítico tenta determinar uma
+expressão matemática que represente o tempo de execução do algoritmo; assim, ele é
+independente do computador e da linguagem usada na implementação.
+
+Normalmente, determinar a expressão matemática pelo método analítico não é uma tarefa
+simples. Por isso, adotamos duas simplificações no modelo:
+
+- supomos que a quantidade de dados manipulados pelo algoritmo seja suficientemente
+  grande;
+- desconsideramos as constantes aditivas e multiplicativas da expressão matemática.
+
+Para medir o custo de execução de um algoritmo pelo método analítico, é comum definir
+uma **função de custo**, ou **função de complexidade**, $f$, em que $f(n)$ é a medida
+do custo necessário para resolver um problema de tamanho $n$. Se $f(n)$ é a quantidade
+de tempo necessária para resolver o problema de tamanho $n$, $f$ é a função de
+**complexidade de tempo**; se $f(n)$ é a quantidade de memória necessária, $f$ é a
+função de **complexidade de espaço**.
+
+Para entender por que as constantes podem ser desprezadas quando $n$ é grande, suponha
+que, ao analisar um algoritmo de ordenação, concluímos que ele leva $0{,}01n^2 + 10n$
+unidades de tempo para ordenar $n$ valores. A @tbl-complexidade-parcelas mostra o
+valor de cada parcela para vários valores de $n$.
+
+| $n$ | $a = 0{,}01n^2$ | $b = 10n$ | $a + b$ | $\frac{a+b}{n^2}$ |
+|------:|------:|------:|------:|------:|
+| 10 | 1 | 100 | 101 | 1,01 |
+| 50 | 25 | 500 | 525 | 0,21 |
+| 100 | 100 | 1.000 | 1.100 | 0,11 |
+| 500 | 2.500 | 5.000 | 7.500 | 0,03 |
+| 1.000 | 10.000 | 10.000 | 20.000 | 0,02 |
+| 5.000 | 250.000 | 50.000 | 300.000 | 0,01 |
+| 10.000 | 1.000.000 | 100.000 | 1.100.000 | 0,01 |
+| 50.000 | 25.000.000 | 500.000 | 25.500.000 | 0,01 |
+| 100.000 | 100.000.000 | 1.000.000 | 101.000.000 | 0,01 |
+
+: Contribuição de cada parcela da função $0{,}01n^2 + 10n$. {#tbl-complexidade-parcelas}
+
+Observe que, à medida que $n$ cresce, o tempo de ordenação se torna cada vez mais
+proporcional a $n^2$: a razão $\frac{a+b}{n^2}$ se estabiliza em $0{,}01$, e a parcela
+$10n$, que domina para $n$ pequeno, torna-se desprezível. Para valores pequenos de $n$,
+entretanto, o comportamento pode ser consideravelmente diferente.
+
+## Melhor caso, pior caso e caso médio
+
+Precisamos também definir a variável usada na expressão do tempo de execução. Uma ideia
+natural é exprimir o tempo em função da quantidade de dados de entrada. Para alguns
+algoritmos, porém, o custo depende também da entrada particular: um algoritmo de
+ordenação, por exemplo, pode precisar de menos tempo se os dados de entrada já
+estiverem quase ordenados. Temos, então, de considerar três situações:
+
+- **Melhor caso**: corresponde ao menor tempo de execução, entre todas as entradas de
+  tamanho $n$.
+- **Pior caso**: corresponde ao maior tempo de execução, entre todas as entradas de
+  tamanho $n$.
+- **Caso médio**: corresponde à média dos tempos de execução de todas as entradas de
+  tamanho $n$.
+
+Por exemplo, na **busca sequencial** de uma chave num arquivo de $n$ registros,
+contando o número de registros consultados, temos:
+
+- melhor caso: $f(n) = 1$ (a chave está no primeiro registro);
+- pior caso: $f(n) = n$ (a chave está no último registro, ou não está no arquivo);
+- caso médio: $f(n) = \frac{n+1}{2}$ (supondo que a chave esteja no arquivo e que todas
+  as posições sejam igualmente prováveis).
+
+## Passos e operação dominante
+
+Para determinar a função de custo de um algoritmo, primeiro o dividimos em unidades
+básicas de execução, denominadas **passos**. Cada passo representa um conjunto de
+operações básicas com tempo de execução constante. A operação básica de maior
+frequência é chamada de **operação dominante**. Assim, o tempo de execução do algoritmo
+pode ser interpretado como o número de execuções da operação dominante, que pode ser
+uma atribuição ou uma comparação, por exemplo.
+
+Considere o seguinte trecho, que inverte uma sequência $S$ de $n$ elementos:
+
+```c
+for (i = 0; i < n / 2; i++) {
+    temp = S[i];
+    S[i] = S[n - i - 1];
+    S[n - i - 1] = temp;
+}
+```
+
+Cada passo corresponde à troca de posição de dois elementos da sequência, isto é, a
+três atribuições. O número de passos é, portanto, igual ao número de execuções do
+bloco do `for`, que é $\lfloor n/2 \rfloor$, para $n > 1$, em que $\lfloor x \rfloor$
+representa o valor de $x$ arredondado para baixo.
+
+## Notações O, Ômega e Theta
+
+Ao ver uma expressão como $n + 10$ ou $n^2 + 1$, a maioria das pessoas pensa
+automaticamente em valores pequenos de $n$, próximos de 0. A análise de algoritmos faz
+exatamente o contrário: ignora os valores pequenos e se concentra nos valores enormes de
+$n$. Para valores enormes de $n$, as funções $n^2$, $\frac{3}{2}n^2$, $9999n^2$,
+$\frac{n^2}{1000}$, $n^2 + 100n$ etc. crescem todas com a mesma velocidade e, portanto,
+são todas "equivalentes". Esse tipo de matemática, interessado somente em valores
+enormes de $n$, é chamado de **assintótico**. Nele, as funções são classificadas em
+**ordens**, e todas as funções de uma mesma ordem são "equivalentes". As cinco funções
+acima, por exemplo, pertencem à mesma ordem.
+
+### Ordem O
+
+Antes de definir o conceito de ordem, convém restringir a atenção às funções
+**assintoticamente não negativas**, ou seja, às funções $f$ tais que $f(n) \geq 0$
+para todo $n$ suficientemente grande. Mais explicitamente: $f$ é assintoticamente não
+negativa se existe $n_0$ tal que $f(n) \geq 0$ para todo $n$ maior que $n_0$. Agora
+podemos definir a ordem $O$.
+
+::: {#def-ordem-o}
+## Ordem O
+Dadas as funções assintoticamente não negativas $f$ e $g$, dizemos que $f$ está na
+ordem $O$ de $g$, e escrevemos $f = O(g)$, se $0 \leq f(n) \leq c \cdot g(n)$ para
+algum $c$ positivo e para todo $n$ suficientemente grande. Em outras palavras, existem
+um número positivo $c$ e um número $n_0$ tais que $f(n) \leq c \cdot g(n)$ para todo
+$n$ maior que $n_0$.
+:::
+
+Por exemplo, suponha que $f(n) = \frac{3}{2}n^2 + \frac{7}{2}n - 4$ e que
+$g(n) = n^2$. A @tbl-complexidade-fg sugere que $f(n) \leq 2g(n)$ para $n \geq 6$ e,
+portanto, que $f(n) = O(g(n))$, com $c = 2$ e $n_0 = 5$.
+
+| $n$ | $f(n)$ | $g(n)$ | $2g(n)$ |
+|:---:|:---:|:---:|:---:|
+| 0 | $-4$ | 0 | 0 |
+| 1 | 1 | 1 | 2 |
+| 2 | 9 | 4 | 8 |
+| 3 | 20 | 9 | 18 |
+| 4 | 34 | 16 | 32 |
+| 5 | 51 | 25 | 50 |
+| 6 | 71 | 36 | 72 |
+| 7 | 94 | 49 | 98 |
+| 8 | 120 | 64 | 128 |
+
+: Valores de $f(n) = \frac{3}{2}n^2 + \frac{7}{2}n - 4$ e de $g(n) = n^2$. {#tbl-complexidade-fg}
+
+É fácil confirmar que $f(n) = O(g(n))$ com um cálculo mais grosseiro: como $n \leq n^2$
+para $n \geq 1$, temos $f(n) \leq 2n^2 + 4n^2 = 6n^2 = 6g(n)$ para todo $n \geq 1$.
+Não importa que a constante $c = 6$ seja maior que a necessária: a definição exige
+apenas que alguma constante exista.
+
+A @tbl-complexidade-ordens resume as ordens de complexidade mais comuns, da menor para
+a maior.
+
+| Função | Descrição |
+|:---|:---|
+| $f(n) = O(1)$ | *Complexidade constante*: o tempo do algoritmo independe de $n$. |
+| $f(n) = O(\log n)$ | *Complexidade logarítmica*: ocorre tipicamente em algoritmos que resolvem um problema transformando-o em problemas menores, como a busca binária. |
+| $f(n) = O(n)$ | *Complexidade linear*: um pequeno trabalho é realizado sobre cada elemento da entrada. |
+| $f(n) = O(n \log n)$ | Ocorre tipicamente em algoritmos que quebram um problema em problemas menores, resolvem cada um deles independentemente e depois juntam as soluções. |
+| $f(n) = O(n^2)$ | *Complexidade quadrática*: ocorre quando os itens de dados são processados aos pares, muitas vezes numa repetição dentro de outra. |
+| $f(n) = O(n^3)$ | *Complexidade cúbica*: algoritmos desse tipo só são úteis para resolver problemas pequenos. |
+| $f(n) = O(2^n)$ | *Complexidade exponencial*: ocorre na solução de problemas quando se usa força bruta. |
+
+: Ordens de complexidade mais comuns. {#tbl-complexidade-ordens}
+
+#### Operações com a notação O
+
+As seguintes propriedades facilitam o cálculo com a notação $O$:
+
+$$
+\begin{aligned}
+f(n) &= O(f(n)) \\
+c \cdot O(f(n)) &= O(f(n)), \quad c \text{ constante} \\
+O(f(n)) + O(f(n)) &= O(f(n)) \\
+O(O(f(n))) &= O(f(n)) \\
+O(f(n)) + O(g(n)) &= O(\max(f(n), g(n))) \\
+O(f(n)) \cdot O(g(n)) &= O(f(n) \cdot g(n)) \\
+f(n) \cdot O(g(n)) &= O(f(n) \cdot g(n))
+\end{aligned}
+$$
+
+A regra da soma é usada para trechos executados em sequência. Suponha três trechos de
+um algoritmo, cujos tempos de execução são $O(n)$, $O(n^2)$ e $O(n \log n)$. O tempo de
+execução dos dois primeiros trechos é $O(\max(n, n^2))$, que é $O(n^2)$. O tempo de
+execução dos três trechos é $O(\max(n^2, n \log n))$, que também é $O(n^2)$. Já a regra
+do produto é usada para repetições: um trecho de custo $O(n)$ executado dentro de uma
+repetição de $n$ iterações custa $O(n) \cdot O(n) = O(n^2)$.
+
+### Ordem Ômega
+
+A expressão "$f = O(g)$" tem o mesmo sabor de "$f \leq g$". Agora precisamos de um
+conceito com o sabor de "$f \geq g$".
+
+::: {#def-ordem-omega}
+## Ordem Ômega
+Dadas as funções assintoticamente não negativas $f$ e $g$, dizemos que $f$ está na
+ordem $\Omega$ de $g$, e escrevemos $f = \Omega(g)$, se $f(n) \geq c \cdot g(n) \geq 0$
+para algum $c$ positivo e para todo $n$ suficientemente grande. Em outras palavras,
+existem um número positivo $c$ e um número $n_0$ tais que $f(n) \geq c \cdot g(n)$
+para todo $n$ maior que $n_0$.
+:::
+
+Por exemplo, se $f(n) \geq \frac{g(n)}{100000}$ para todo $n \geq 888$, então
+$f = \Omega(g)$, com $c = \frac{1}{100000}$ e $n_0 = 888$. Qual é a relação entre $O$ e
+$\Omega$? Não é difícil verificar que $f = O(g)$ se, e somente se, $g = \Omega(f)$:
+basta dividir a desigualdade $f(n) \leq c \cdot g(n)$ por $c$.
+
+### Ordem Theta
+
+Além dos conceitos com o sabor de "$f \leq g$" e de "$f \geq g$", precisamos de um com
+o sabor de "$f = g$".
+
+::: {#def-ordem-theta}
+## Ordem Theta
+Dizemos que $f$ e $g$ estão na mesma ordem $\Theta$, e escrevemos $f = \Theta(g)$, se
+$f = O(g)$ e $f = \Omega(g)$. Trocando em miúdos, $f = \Theta(g)$ significa que
+$c_1 \cdot g(n) \leq f(n) \leq c_2 \cdot g(n)$ para algum $c_1$ positivo, algum $c_2$
+positivo e para todo $n$ suficientemente grande.
+:::
+
+Por exemplo, as funções $n^2$, $\frac{3}{2}n^2$, $9999n^2$, $\frac{n^2}{1000}$ e
+$n^2 + 100n$ pertencem todas à ordem $\Theta(n^2)$. A função
+$f(n) = \frac{3}{2}n^2 + \frac{7}{2}n - 4$ da @tbl-complexidade-fg também está em
+$\Theta(n^2)$, pois $n^2 \leq f(n) \leq 6n^2$ para todo $n \geq 2$.
+
+## Algoritmos ótimos
+
+A noção de complexidade está relacionada a um algoritmo específico. Uma questão mais
+abrangente é determinar o algoritmo que melhor resolve um determinado problema.
+
+::: {#def-algoritmo-otimo}
+## Limite inferior e algoritmo ótimo
+Seja $P$ um problema. Um **limite inferior** para $P$ é uma função $i$ tal que a
+complexidade de pior caso de qualquer algoritmo que resolva $P$ é $\Omega(i)$, isto é,
+todo algoritmo que resolve $P$ executa pelo menos $\Omega(i)$ passos. Se existir um
+algoritmo $A$ cuja complexidade de pior caso seja $O(i)$, então $A$ é denominado
+**algoritmo ótimo** para $P$.
+:::
+
+Intuitivamente, um algoritmo ótimo é aquele que apresenta a menor complexidade entre
+todos os algoritmos possíveis para resolver o mesmo problema. Assim como a notação $O$
+é usada para exprimir complexidades de algoritmos, a notação $\Omega$ é usada para
+exprimir limites inferiores de problemas. Infelizmente, o cálculo de limites
+inferiores, de modo geral, não é uma tarefa simples; por isso, determinar se um
+algoritmo é ótimo também não é um problema simples.
+
+Considere a seguinte função em C, que encontra o maior elemento de um vetor de inteiros:
+
+```c
+int MAX(int *A, int n) {
+    int i, temp = A[0];
+    for (i = 1; i < n; i++)
+        if (temp < A[i])
+            temp = A[i];
+    return temp;
+}
+```
+
+Seja $f$ a função de complexidade tal que $f(n)$ é o número de comparações entre os
+elementos de $A$, quando $A$ contém $n$ elementos. Cada iteração do `for` faz uma
+comparação, logo $f(n) = n - 1$, para $n > 0$.
+
+Podemos provar que esse algoritmo é ótimo. Para ter certeza de que um elemento é o
+maior, é preciso mostrar, por meio de comparações, que cada um dos outros $n - 1$
+elementos é menor do que algum outro elemento. Cada comparação pode "eliminar" no
+máximo um candidato a maior; logo, $n - 1$ comparações são necessárias, e o limite
+inferior do problema é $n - 1$, exatamente o custo da função `MAX`.
+
+## Exercícios
+
+1. Explique a diferença entre os métodos empírico e analítico para medir o tempo de
+   execução de um algoritmo. Por que o método analítico é independente do computador?
+2. Na busca sequencial, mostre como se chega ao custo do caso médio
+   $f(n) = \frac{n+1}{2}$, supondo que a chave procurada esteja no arquivo e que todas
+   as posições sejam igualmente prováveis.
+3. Usando a @def-ordem-o, mostre que $3n^2 + 10n + 5 = O(n^2)$, indicando valores para
+   $c$ e $n_0$. Mostre também que $3n^2 + 10n + 5 \neq O(n)$.
+4. Mostre que $f = O(g)$ se, e somente se, $g = \Omega(f)$.
+5. Mostre que $\frac{n^2}{1000} = \Theta(n^2)$ e que $n^2 + 100n = \Theta(n^2)$.
+6. Determine o número de comparações entre elementos feitas pelo trecho abaixo, em
+   função de $n$, e dê a sua ordem de complexidade:
+
+   ```c
+   for (i = 0; i < n - 1; i++)
+       for (j = i + 1; j < n; j++)
+           if (v[j] < v[i])
+               cont++;
+   ```
+
+7. Um algoritmo tem três trechos executados em sequência, com custos $O(n \log n)$,
+   $O(n)$ e $O(\log n)$. Qual é a complexidade do algoritmo? E se o segundo trecho
+   estivesse dentro de uma repetição de $n$ iterações?
+8. Escreva uma função que encontre o menor e o maior elemento de um vetor. Quantas
+   comparações ela faz? Tente fazer uma versão que use menos que $2(n - 1)$
+   comparações, comparando os elementos aos pares.

@@ -1,0 +1,88 @@
+project:
+  type: book
+
+lang: pt-BR
+
+# Na folha de rosto e no site aparece só o ano da publicação.
+date-format: "YYYY"
+
+# O Quarto escreve "Appendix A" no título dos apêndices (HTML e DOCX)
+# mesmo com lang: pt-BR.
+crossref:
+  appendix-title: "Apêndice"
+
+licence: "CC BY-NC-SA 4.0"
+
+number-depth: 2
+
+filters:
+  - dedicatoria.lua
+
+syntax-highlighting: github
+
+book:
+  title: "Estruturas de Dados"
+  subtitle: "Fundamentos, árvores balanceadas e pesquisa, com implementações em C"
+  site-url: https://luizedsilva.github.io/livro-ed/
+  repo-url: https://github.com/luizedsilva/livro-ed
+  repo-actions: [source, issue]
+  author: "Luiz Eduardo da Silva"
+  date: today
+  cover-image: capa-livro-ed/exportacao/ebook-capa-1600x2300.jpg
+  cover-image-alt: "Capa do livro Estruturas de Dados, de Luiz Eduardo da Silva"
+  chapters:
+    - index.qmd               # prefácio (página inicial do site)
+    - chapters/dedicatoria.qmd
+    # ---------- Estrutura de Dados I ----------
+    - part: "Fundamentos"
+      chapters:
+        - chapters/1-tipos-dados.qmd
+        - chapters/2-matrizes.qmd
+    - part: "Estruturas lineares"
+      chapters:
+        - chapters/3-pilhas.qmd
+        - chapters/4-filas.qmd
+        - chapters/5-recursao.qmd
+        - chapters/6-listas.qmd
+    - part: "Árvores"
+      chapters:
+        - chapters/7-arvores.qmd
+    # ---------- Estrutura de Dados II ----------
+    - part: "Análise de algoritmos e ordenação"
+      chapters:
+        - chapters/8-complexidade.qmd
+        - chapters/9-ordenacao-pesquisa.qmd
+    - part: "Árvores balanceadas"
+      chapters:
+        - chapters/10-arvore-sbb.qmd
+        - chapters/11-arvore-avl.qmd
+        - chapters/12-arvore-rubro-negra.qmd
+        - chapters/13-arvore-splay.qmd
+    - part: "Pesquisa digital, em disco e por espalhamento"
+      chapters:
+        - chapters/14-arvore-digital.qmd
+        - chapters/15-arvore-b.qmd
+        - chapters/16-espalhamento.qmd
+    - chapters/referencias.qmd
+  appendices:
+    - chapters/sobre-o-autor.qmd
+
+bibliography: chapters/referencias.bib
+csl: abnt.csl
+
+format:
+  html:
+    theme:
+      - cosmo
+    css: styles.css
+    code-copy: true
+
+  pdf:
+    documentclass: book
+    geometry: "paperwidth=17cm,paperheight=24cm,margin=2cm"
+    include-in-header: include-in-header.tex
+    template-partials:
+      - before-body.tex
+
+  epub:
+    css: styles.css

@@ -1,0 +1,447 @@
+# Árvores AVL {#sec-avl}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender o objetivo das árvores de busca balanceadas
+- Definir a propriedade de balanceamento da árvore AVL e o fator de balanceamento
+- Aplicar as rotações direita, esquerda, esquerda-direita e direita-esquerda
+- Implementar a inserção numa árvore AVL em Java
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados II — arvoreAVL.tex. -->
+
+O objetivo principal das árvores de busca modificadas (AVL, SBB, rubro-negra etc.) é
+implementar algum mecanismo que torne a operação de consulta de um valor na árvore a
+mais barata possível, computacionalmente falando. Numa árvore binária de busca comum
+(@sec-arvores), o custo da busca é proporcional à altura da árvore, que, no pior caso,
+pode chegar a $n$.
+
+Para garantir um tempo de busca menor, usam-se algoritmos que mantêm a altura da árvore
+próxima de $\log n$, de forma que uma operação de busca custe em torno de $\log n$
+comparações (@sec-complexidade). Uma árvore que mantém essa propriedade em todas as
+suas subárvores é chamada de árvore **balanceada**. Os algoritmos devem ser os mais
+eficientes possíveis, de modo que, depois de uma operação que altera a árvore num ponto
+específico, como uma inserção ou uma remoção, a propriedade de balanceamento possa ser
+restabelecida rapidamente.
+
+No @sec-sbb, vimos uma forma de balanceamento, a árvore SBB. Neste capítulo, estudamos
+a primeira árvore balanceada proposta na literatura, a árvore AVL [@szwarcfiter1994].
+
+## Árvore AVL
+
+Os matemáticos russos Adel'son-Vel'skii e Landis propuseram, em 1962, uma árvore que
+implementa esse conceito de balanceamento, chamada **árvore AVL** em referência às
+iniciais dos seus autores.
+
+::: {#def-arvore-avl}
+## Árvore AVL
+Uma árvore binária de busca $T$ é uma **árvore AVL** se, para qualquer nó $v$ de $T$,
+a diferença entre as alturas das subárvores esquerda e direita de $v$, denotadas
+respectivamente por $h_E(v)$ e $h_D(v)$, não ultrapassa uma unidade, isto é,
+$$
+|h_E(v) - h_D(v)| \leq 1.
+$$
+:::
+
+Os nós de $T$ que satisfazem essa propriedade são chamados de **regulados**. Um nó de
+$T$ que não a satisfaz é chamado de **desregulado** e, nesse caso, alguma transformação
+deve ser feita, a partir desse nó, para restabelecer a propriedade de balanceamento da
+árvore AVL. Pode-se mostrar que a altura de uma árvore AVL com $n$ nós é $O(\log n)$.
+
+## Inclusão em árvore AVL
+
+Para que uma árvore AVL $T$ se mantenha balanceada, é necessário verificar, após a
+inserção ou a remoção de um nó, se todos os nós continuam regulados. Se algum nó $p$
+se tornou desregulado, é necessário fazer uma transformação para tornar a árvore $T$
+novamente balanceada. Essa verificação não precisa ser feita em todos os nós da árvore,
+somente nos nós do caminho da inserção ou da remoção, pois são os únicos cujas
+subárvores mudaram.
+
+As transformações usadas são as **rotações** indicadas na @fig-avl-operacoes,
+denominadas, respectivamente, **rotação direita**, **rotação esquerda**, **rotação
+esquerda-direita** e **rotação direita-esquerda**. As subárvores rotuladas com os
+números 1, 2, 3 e 4 podem ser vazias ou não.
+
+![Rotações da árvore AVL: a) rotação direita; b) rotação esquerda; c) rotação esquerda-direita; d) rotação direita-esquerda.](images/AVL-operacoes.png){#fig-avl-operacoes width=80%}
+
+Na rotação direita (@fig-avl-operacoes a), o filho esquerdo $E$ do nó $A$ sobe e passa
+a ser a raiz da subárvore; $A$ desce para a direita de $E$, e a subárvore 2, que estava
+à direita de $E$, passa a ser a subárvore esquerda de $A$. A rotação esquerda é
+simétrica. As rotações duplas são compostas de duas rotações simples: na
+esquerda-direita, faz-se primeiro uma rotação esquerda no filho $E$ e, depois, uma
+rotação direita em $A$; o resultado é que o neto $D$ sobe dois níveis e se torna a raiz
+da subárvore, com $E$ e $A$ como filhos. A direita-esquerda é simétrica. Em todos os
+casos, a ordem das chaves é preservada, isto é, o percurso em ordem da subárvore não
+muda.
+
+Considere a inclusão de um nó $z$ numa árvore AVL $T$. Essa inclusão pode desbalancear
+a árvore ou não. Se todos os nós de $T$ continuarem regulados após a inclusão de $z$,
+não é necessário fazer nenhuma transformação.
+
+![Uma situação de inclusão na árvore AVL: $y$ é o nó desregulado mais próximo do nó inserido $z$.](images/inclusaoAVL.png){#fig-inclusaoavl width=40%}
+
+Se, por outro lado, a árvore ficar desbalanceada, existe um nó $y$, o nó desregulado
+mais próximo das folhas no caminho da inserção de $z$, conforme ilustrado na
+@fig-inclusaoavl. Nele, $h_E(y) - h_D(y) = 2$ ou $h_E(y) - h_D(y) = -2$. É necessário,
+então, fazer uma das rotações em $y$ para recuperar a propriedade de balanceamento da
+árvore AVL. A rotação devolve à subárvore de raiz $y$ a mesma altura que ela tinha
+antes da inserção; por isso, na inclusão, uma única rotação (simples ou dupla) é
+suficiente para balancear toda a árvore.
+
+### Fator de balanceamento
+
+Calcular as alturas das subárvores esquerda e direita de um nó é computacionalmente
+caro, pois implica percorrer o caminho mais profundo da subárvore, uma operação de
+complexidade linear no número de nós da subárvore.
+
+Então, em vez de calcular as alturas, mantemos em cada nó um campo chamado **fator de
+balanceamento**,
+$$
+fb(v) = h_E(v) - h_D(v),
+$$
+que é atualizado toda vez que um nó é inserido na árvore ou removido dela. Para
+verificar se um nó está regulado, basta consultar o campo $fb$: o nó $v$ está regulado
+se $fb(v) \in \{-1, 0, 1\}$.
+
+A atualização de $fb(v)$, após a inclusão de um novo nó $z$ à esquerda ou à direita de
+$v$ que altere a altura da subárvore correspondente, deve considerar as seguintes
+situações:
+
+- $fb(v) = 0$:
+  - se $z$ foi inserido à esquerda de $v$, então $fb(v) \leftarrow 1$;
+  - se $z$ foi inserido à direita de $v$, então $fb(v) \leftarrow -1$.
+- $fb(v) = -1$:
+  - se $z$ foi inserido à esquerda de $v$, então $fb(v) \leftarrow 0$;
+  - se $z$ foi inserido à direita de $v$, então $fb(v) \leftarrow -2$, e uma rotação
+    esquerda ou direita-esquerda deve ser feita para regular o nó $v$.
+- $fb(v) = 1$:
+  - se $z$ foi inserido à esquerda de $v$, então $fb(v) \leftarrow 2$, e uma rotação
+    direita ou esquerda-direita deve ser feita para regular o nó $v$;
+  - se $z$ foi inserido à direita de $v$, então $fb(v) \leftarrow 0$.
+
+Quando $fb(v)$ passa de 0 para 1 ou para $-1$, a altura da subárvore de raiz $v$
+aumentou, e a atualização precisa continuar no pai de $v$. Quando $fb(v)$ passa a ser 0,
+ou depois de uma rotação, a altura da subárvore de $v$ não mudou, e os nós acima de $v$
+não precisam ser alterados.
+
+### Ajuste do fator de balanceamento nas rotações
+
+As rotações também alteram o fator de balanceamento dos nós envolvidos, conforme
+ilustrado na @fig-fb-direita, na @fig-fb-esquerda, na @fig-fb-esquerdadireita e na
+@fig-fb-direitaesquerda.
+
+![Fator de balanceamento na rotação direita.](images/fb-direita.png){#fig-fb-direita width=80%}
+
+![Fator de balanceamento na rotação esquerda.](images/fb-esquerda.png){#fig-fb-esquerda width=80%}
+
+![Fator de balanceamento na rotação esquerda-direita: a) inserção na subárvore direita do neto $D$; b) inserção na subárvore esquerda de $D$.](images/fb-esquerdadireita.png){#fig-fb-esquerdadireita width=80%}
+
+![Fator de balanceamento na rotação direita-esquerda.](images/fb-direitaesquerda.png){#fig-fb-direitaesquerda width=80%}
+
+Nas rotações simples, depois da rotação, os dois nós envolvidos ficam com fator de
+balanceamento 0. Nas rotações duplas, o novo valor depende do fator do neto ($D$ na
+@fig-fb-esquerdadireita) logo após a inserção:
+
+- se $fb(D) = -1$ (inserção à direita de $D$), então $E$ fica com $fb = 1$ e $A$ com
+  $fb = 0$;
+- se $fb(D) = 1$ (inserção à esquerda de $D$), então $E$ fica com $fb = 0$ e $A$ com
+  $fb = -1$;
+- se $fb(D) = 0$ (o próprio $D$ é o nó inserido), então $E$ e $A$ ficam com $fb = 0$.
+
+Em todos os casos, a nova raiz $D$ fica com $fb = 0$. A rotação direita-esquerda é
+simétrica.
+
+### Exemplo de inserção
+
+A @fig-exemplo-avl mostra a inserção, em sequência, dos valores de 1 a 8 numa árvore
+AVL inicialmente vazia. O número ao lado de cada nó é o seu fator de balanceamento.
+
+::: {#fig-exemplo-avl layout-ncol=2}
+![Inserção de 1.](images/AVL-1.png){#fig-avl-1}
+
+![Inserção de 2.](images/AVL-2.png){#fig-avl-2}
+
+![Inserção de 3 (rotação esquerda em 1).](images/AVL-3.png){#fig-avl-3}
+
+![Inserção de 4.](images/AVL-4.png){#fig-avl-4}
+
+![Inserção de 5 (rotação esquerda em 3).](images/AVL-5.png){#fig-avl-5}
+
+![Inserção de 6 (rotação esquerda em 2).](images/AVL-6.png){#fig-avl-6}
+
+![Inserção de 7 (rotação esquerda em 5).](images/AVL-7.png){#fig-avl-7}
+
+![Inserção de 8.](images/AVL-8.png){#fig-avl-8}
+
+Inserção, em sequência, dos valores 1, 2, 3, 4, 5, 6, 7 e 8 numa árvore AVL.
+:::
+
+Na @fig-avl-2, a inserção de 2 à direita de 1 faz $fb(1) = -1$. Ao inserir 3, o nó 1
+passaria a ter $fb = -2$; como o seu filho direito 2 tem $fb = -1$ (os dois
+desequilíbrios estão "para o mesmo lado"), uma rotação esquerda em 1 resolve, e 2 passa
+a ser a raiz (@fig-avl-3). A inserção de 4 apenas atualiza os fatores de 3 e de 2
+(@fig-avl-4). A de 5 desregula o nó 3, corrigido por uma rotação esquerda
+(@fig-avl-5). A de 6 desregula a raiz 2, cujo filho direito, 4, tem $fb = -1$: outra
+rotação esquerda, e 4 passa a ser a raiz (@fig-avl-6). A inserção de 7 desregula o nó 5,
+corrigido por mais uma rotação esquerda (@fig-avl-7), e a de 8 apenas atualiza os
+fatores do caminho (@fig-avl-8). Observe que, mesmo com as chaves chegando em ordem
+crescente, a pior situação para uma árvore binária de busca comum, a árvore continua
+com altura logarítmica.
+
+### Implementação
+
+A implementação a seguir, em Java, guarda chaves do tipo `String`. A classe `No` tem
+os campos `info` (a chave), `fb` (o fator de balanceamento) e as subárvores `esq` e
+`dir`.
+
+```java
+class No {
+    String info;
+    int fb;  // fator de balanceamento (esquerda-direita)
+    No esq;  // subarvore esquerda
+    No dir;  // subarvore direita
+
+    public No(String info) {
+        this.info = info;
+        fb = 0;
+        esq = null;
+        dir = null;
+    }
+}
+```
+
+Os quatro métodos de rotação recebem o nó desregulado `A`, reorganizam os apontadores
+como na @fig-avl-operacoes e devolvem a nova raiz da subárvore. Nas rotações simples, o
+fator de `A` passa a ser 0 (o da nova raiz é zerado pelo método `insereNo`). Nas
+rotações duplas, os fatores são ajustados de acordo com o fator do neto, como descrito
+na seção anterior.
+
+```java
+class AvlTexto {
+    No raiz;
+    boolean altera;
+
+    public AvlTexto() {
+        raiz = null;
+    }
+
+    public No rotacaoDir(No A) {
+        System.out.println("Rotacao Direita");
+        No E = A.esq;
+        A.esq = E.dir;
+        E.dir = A;
+        A.fb = 0;
+        return E;
+    }
+
+    public No rotacaoEsq(No A) {
+        System.out.println("Rotacao Esquerda");
+        No D = A.dir;
+        A.dir = D.esq;
+        D.esq = A;
+        A.fb = 0;
+        return D;
+    }
+
+    public No rotacaoEsqDir(No A) {
+        System.out.println("Rotacao Esquerda Direita");
+        No E = A.esq;
+        No D = E.dir;
+        E.dir = D.esq;
+        D.esq = E;
+        A.esq = D.dir;
+        D.dir = A;
+        A.fb = (D.fb == 1) ? -1 : 0;
+        E.fb = (D.fb == -1) ? 1 : 0;
+        D.fb = 0;
+        return D;
+    }
+
+    public No rotacaoDirEsq(No A) {
+        System.out.println("Rotacao Direita Esquerda");
+        No D = A.dir;
+        No E = D.esq;
+        D.esq = E.dir;
+        E.dir = D;
+        A.dir = E.esq;
+        E.esq = A;
+        A.fb = (E.fb == -1) ? 1 : 0;
+        D.fb = (E.fb == 1) ? -1 : 0;
+        E.fb = 0;
+        return E;
+    }
+```
+
+O método recursivo `insereNo` desce pela árvore como na inserção numa árvore binária de
+busca. O atributo `altera` indica se a altura da subárvore em que o nó foi inserido
+aumentou: ele é verdadeiro logo após a criação do novo nó e, na volta da recursão, cada
+nó do caminho atualiza o seu fator de balanceamento conforme as regras vistas. Quando o
+fator passa a ser 0 ou quando é feita uma rotação, a altura da subárvore volta a ser a
+de antes da inserção, e `altera` passa a ser falso, de modo que os nós acima não são
+mais modificados. Para decidir entre a rotação simples e a dupla, o método consulta o
+fator do filho: se ele tem o mesmo sinal que o do nó desregulado, basta a rotação
+simples; caso contrário, é preciso a dupla. Chaves duplicadas não são inseridas.
+
+```java
+    public No insereNo(No raiz, String info) {
+        if (raiz == null) {
+            raiz = new No(info);
+            altera = true;
+        } else if (info.compareTo(raiz.info) < 0) {
+            raiz.esq = insereNo(raiz.esq, info);
+            if (altera) {
+                switch (raiz.fb) {
+                    case -1:
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                    case 0:
+                        raiz.fb = 1;
+                        break;
+                    case 1:
+                        if (raiz.esq.fb == 1) {
+                            raiz = rotacaoDir(raiz);
+                        } else {
+                            raiz = rotacaoEsqDir(raiz);
+                        }
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                }
+            }
+        } else if (info.compareTo(raiz.info) > 0) {
+            raiz.dir = insereNo(raiz.dir, info);
+            if (altera) {
+                switch (raiz.fb) {
+                    case 1:
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                    case 0:
+                        raiz.fb = -1;
+                        break;
+                    case -1:
+                        if (raiz.dir.fb == -1) {
+                            raiz = rotacaoEsq(raiz);
+                        } else {
+                            raiz = rotacaoDirEsq(raiz);
+                        }
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                }
+            }
+        } else {
+            System.out.println("Chave duplicada");
+            altera = false;
+        }
+        return raiz;
+    }
+```
+
+Os demais métodos fazem os percursos em pré-ordem, em ordem e em pós-ordem
+(@sec-arvores), e o método `mostra` escreve a árvore "deitada", com a raiz à esquerda,
+a subárvore direita em cima e o fator de balanceamento ao lado de cada chave. O método
+`insere` é o ponto de entrada da inserção, a partir da raiz.
+
+```java
+    public void mostraPreOrdem(No n) {
+        if (n != null) {
+            System.out.println(n.info);
+            mostraPreOrdem(n.esq);
+            mostraPreOrdem(n.dir);
+        }
+    }
+
+    public void mostraEmOrdem(No n) {
+        if (n != null) {
+            mostraEmOrdem(n.esq);
+            System.out.println(n.info);
+            mostraEmOrdem(n.dir);
+        }
+    }
+
+    public void mostraPosOrdem(No n) {
+        if (n != null) {
+            mostraPosOrdem(n.esq);
+            mostraPosOrdem(n.dir);
+            System.out.println(n.info);
+        }
+    }
+
+    public void mostra(No n, int nivel) {
+        if (n != null) {
+            mostra(n.dir, nivel + 1);
+            for (int i = 0; i < nivel; i++)
+                System.out.print("  ");
+            System.out.println(n.info + " " + n.fb);
+            mostra(n.esq, nivel + 1);
+        }
+    }
+
+    public void mostra() {
+        mostra(raiz, 0);
+    }
+
+    public void insere(String s) {
+        altera = true;
+        raiz = insereNo(raiz, s);
+    }
+
+    public static void main(String args[]) {
+        AvlTexto A = new AvlTexto();
+        A.insere("a");
+        A.insere("b");
+        A.insere("c");
+        A.insere("d");
+        A.insere("e");
+        A.mostra();
+    }
+}
+```
+
+O programa insere as chaves de "a" a "e", em ordem, e escreve:
+
+```text
+Rotacao Esquerda
+Rotacao Esquerda
+    e 0
+  d 0
+    c 0
+b -1
+  a 0
+```
+
+As duas rotações esquerdas acontecem na inserção de "c" (no nó "a") e na de "e" (no nó
+"c"), exatamente como nas inserções de 3 e de 5 da @fig-exemplo-avl.
+
+## Exclusão em árvore AVL
+
+A operação de exclusão de nós numa árvore AVL também pode ser feita em $O(\log n)$
+passos. Basicamente, após a exclusão do nó desejado, como numa árvore binária de busca
+comum, verifica-se se algum nó do caminho até a raiz ficou desregulado, usando os
+mesmos fatores de balanceamento e as mesmas rotações da inclusão. Ao contrário da
+inserção, porém, uma única rotação não basta necessariamente para regular a árvore na
+exclusão: a rotação pode diminuir a altura da subárvore e desregular um nó mais acima,
+de modo que podem ser necessárias rotações em vários nós do caminho até a raiz.
+
+## Exercícios
+
+1. Para cada árvore da @fig-exemplo-avl, calcule a altura das subárvores esquerda e
+   direita de cada nó e confira os fatores de balanceamento mostrados.
+2. Insira, numa árvore AVL inicialmente vazia, as chaves 50, 40, 30, 45, 47, 20, 10 e
+   46, desenhando a árvore e os fatores de balanceamento após cada inserção e indicando
+   as rotações feitas.
+3. Mostre, com um exemplo, uma inserção que exija uma rotação esquerda-direita e outra
+   que exija uma rotação direita-esquerda.
+4. Explique por que, na inclusão, depois de uma rotação, não é preciso atualizar os
+   fatores de balanceamento dos nós acima do nó rotacionado.
+5. Seja $N(h)$ o menor número de nós de uma árvore AVL de altura $h$. Mostre que
+   $N(h) = N(h-1) + N(h-2) + 1$ e use esse fato para concluir que a altura de uma
+   árvore AVL com $n$ nós é $O(\log n)$.
+6. Acrescente à classe `AvlTexto` um método que calcule a altura de cada nó e confira se
+   o campo `fb` de todos os nós está correto.
+7. Altere o método `main` para inserir as chaves de 1 a 8 como `String` e compare a
+   saída com a @fig-avl-8. Por que é preciso cuidado com chaves como "10", comparadas
+   como texto?
+8. Implemente a exclusão numa árvore AVL e mostre uma situação em que ela exige
+   rotações em dois nós diferentes.

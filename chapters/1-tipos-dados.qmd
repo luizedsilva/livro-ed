@@ -1,0 +1,243 @@
+# Abstração e tipos de dados {#sec-tipos-dados}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender o que são estruturas de dados e tipos abstratos de dados
+- Distinguir a abstração procedural da abstração de dados
+- Conhecer os tipos de dados primitivos das linguagens de programação
+- Usar os mecanismos de construção de tipos: vetor, registro e referência
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados I — introducao.tex e tipodados.tex. -->
+
+Para resolver um problema com o auxílio de um computador, é preciso elaborar um
+algoritmo. Um **algoritmo** é um processo sistemático para a resolução de um problema:
+ele computa uma **saída**, o resultado do problema, a partir de uma **entrada**, as
+informações inicialmente conhecidas e que permitem encontrar a solução
+[@knuth1997; @szwarcfiter1994].
+
+Durante a computação, o algoritmo manipula dados gerados a partir da sua entrada. Esses
+dados são uma representação abstrata de uma parte do problema real, e a escolha dessa
+representação é uma tarefa difícil, que pode determinar a qualidade do algoritmo.
+Quando os dados são manipulados de forma homogênea, eles constituem um **tipo
+abstrato de dados** (TAD): um **modelo matemático** acompanhado de um **conjunto de
+operações** definidas sobre esse modelo.
+
+Um algoritmo é projetado em termos de tipos abstratos de dados. Para implementá-lo
+numa linguagem de programação, é preciso encontrar uma forma de representar esses
+tipos na linguagem, usando os tipos e as operações que o computador oferece. A
+representação do modelo matemático emprega uma **estrutura de dados**, o assunto
+deste livro.
+
+Ao longo dos capítulos, apresentaremos técnicas para a implementação de estruturas de
+dados e algumas estruturas clássicas, como a pilha (@sec-pilhas), a fila
+(@sec-filas), a lista (@sec-listas) e a árvore binária (@sec-arvores), com algumas das
+suas aplicações. Neste primeiro capítulo, revemos a noção de tipo de dados e os
+mecanismos que as linguagens oferecem para construir tipos novos.
+
+## Tipos de dados
+
+A noção de **tipo de dados** está presente na maioria das linguagens de programação.
+Ao declarar o tipo de uma variável, delimitamos o **conjunto de valores** que ela pode
+assumir e o **conjunto de operações** que podemos efetuar com ela.
+
+A especificação de um tipo de dados deve definir os objetos que constituem o tipo e
+as operações aplicáveis a eles e, possivelmente, estabelecer uma forma de
+representação para esses objetos.
+
+De modo geral, uma linguagem de programação oferece alguns tipos de dados básicos
+predefinidos, que chamaremos de **primitivos**, e certos mecanismos para criar outros
+tipos, que chamaremos de **mecanismos de construção de tipos** [@veloso1986].
+
+## Abstração
+
+**Abstração** é uma técnica usada para gerenciar a complexidade de um problema. Por
+meio da abstração, podemos **esconder detalhes** de um problema e, assim, lidar
+gradativamente com problemas complexos. A abstração pode ser **procedural** ou **de
+dados**.
+
+### Abstração procedural
+
+A abstração procedural é muito usada na programação estruturada e na orientada a
+objetos. A ideia é separar **o que** um procedimento deve fazer de **como** esse
+procedimento é implementado. Dessa forma, quem implementa e quem usa o procedimento
+podem ser pessoas diferentes.
+
+Por exemplo, podemos usar um procedimento `ordena(vetor)` sem nos preocuparmos com a
+sua implementação, isto é, com qual algoritmo é usado para ordenar o vetor passado
+como parâmetro. Basta saber que, depois da chamada, o vetor estará ordenado.
+
+### Abstração de dados
+
+Na abstração de dados, a ideia é esconder os detalhes de como o dado é representado e
+armazenado na memória. Os dados de um problema são especificados por meio das
+operações que podem ser realizadas sobre eles.
+
+Por exemplo, na linguagem C, usamos normalmente dados do tipo literal (*string*) e
+real (`float`) sem nos preocuparmos com a sua representação na memória do computador.
+Sabemos somar dois valores `float` ou copiar uma *string*, mas não precisamos saber
+como os bits de cada um estão organizados.
+
+As estruturas de dados dos próximos capítulos seguem essa mesma ideia: uma pilha, por
+exemplo, é definida pelas suas operações (empilhar, desempilhar, consultar o topo), e
+o programa que a usa não precisa saber se ela foi implementada com um vetor ou com
+alocação dinâmica.
+
+## Tipos de dados primitivos
+
+São basicamente cinco os tipos primitivos encontrados nas principais linguagens de
+programação: inteiro, real, lógico, caractere e literal.
+
+### Tipo inteiro
+
+Os valores possíveis para uma variável do tipo inteiro são os números inteiros
+(negativos, zero ou positivos). As operações permitidas com variáveis desse tipo são:
+soma, subtração, multiplicação, divisão inteira e resto da divisão.
+
+### Tipo real
+
+Os valores das variáveis reais são os números racionais, isto é, números normalmente
+representados por uma parte inteira e uma parte fracionária. As operações possíveis
+com variáveis desse tipo são: soma, subtração, multiplicação e divisão.
+
+### Tipo lógico
+
+O tipo lógico tem exatamente dois valores: **verdadeiro** e **falso**. As operações
+sobre valores lógicos são: **e** (conjunção), **ou** (disjunção) e **não** (negação).
+
+### Tipo caractere
+
+As variáveis do tipo caractere armazenam os chamados **caracteres alfanuméricos**: os
+dígitos (0–9), as letras (A–Z) e alguns sinais especiais (espaço em branco, sinais de
+pontuação etc.). Não há operações aritméticas sobre o tipo caractere: são permitidas
+apenas as comparações de igualdade e de diferença.
+
+### Tipo literal
+
+O tipo literal é considerado primitivo em algumas linguagens; em outras, ele é
+construído como uma sequência (cadeia) de caracteres. É o caso da linguagem C, em que
+um literal é um vetor de caracteres terminado pelo caractere nulo, `'\0'`.
+
+## Mecanismos de construção de tipos
+
+Além dos tipos básicos, as linguagens oferecem mecanismos para construir novos tipos.
+Os principais mecanismos são o **vetor**, o **registro** e a **referência**.
+
+### Vetor
+
+O construtor de tipo **vetor** compõe numa mesma estrutura elementos **do mesmo
+tipo**, referenciados individualmente por meio de um **índice**. Para acessar um
+elemento particular do vetor, é preciso informar o nome do vetor e o índice em que o
+elemento se encontra. A declaração a seguir cria um vetor de 8 elementos do tipo
+`float`, ilustrado na @fig-vetor:
+
+```c
+float vetor[8];
+```
+
+![Um vetor de 8 elementos.](images/vetor.png){#fig-vetor width=50%}
+
+A figura numera as posições de 1 a 8, mas, na linguagem C, os índices começam em 0: os
+elementos do vetor são `vetor[0]`, `vetor[1]`, …, `vetor[7]`. Assim, para atribuir
+(guardar) o valor 23,5 no **terceiro** elemento do vetor, usamos o índice 2:
+
+```c
+vetor[2] = 23.5;
+```
+
+De forma geral, a atribuição a um elemento de um vetor tem a forma:
+
+```text
+<nome-vetor>[<indice>] = <valor>;
+```
+
+### Registro
+
+O construtor de tipo **registro** compõe numa mesma estrutura elementos de **tipos
+diferentes**, chamados **campos**. Um campo particular do registro é determinado pelo
+nome do registro, seguido do operador ponto (`.`) e do nome do campo. A @fig-registro
+ilustra um registro com dois campos, `nro` e `salario`, declarado em C da seguinte
+forma:
+
+```c
+struct {
+    int nro;
+    float salario;
+} registro;
+```
+
+![Um registro com os campos `nro` e `salario`.](images/registro.png){#fig-registro width=30%}
+
+Para atribuir o valor 13 ao campo `nro` desse registro, usamos a seguinte expressão de
+acesso:
+
+```c
+registro.nro = 13;
+```
+
+De forma geral:
+
+```text
+<nome-registro>.<nome-campo> = <valor>;
+```
+
+Os dois construtores podem ser combinados: um vetor de registros, por exemplo, guarda
+os dados de vários funcionários, e `func[3].salario` é o salário do quarto deles.
+
+### Referência (ponteiro)
+
+Com o construtor **referência**, também chamado **ponteiro**, uma estrutura pode ser
+criada **durante a execução** do programa. É o que chamamos de **alocação dinâmica
+de memória**. Quando declaramos uma referência a uma estrutura, a estrutura ainda não
+existe: ela só passa a existir quando usamos a operação primitiva de **alocação** de
+memória (`malloc` em C, `new` em Pascal). O espaço de memória alocado deixa de existir
+quando usamos a operação primitiva de **liberação** de memória (`free` em C, `dispose`
+em Pascal).
+
+A declaração a seguir cria uma referência `ref` para um registro com os campos
+`letra` e `numero`:
+
+```c
+struct info {
+    char letra;
+    int numero;
+} *ref;
+```
+
+Para usar a variável `ref`, é preciso alocar espaço de memória para a estrutura
+apontada por ela. Na linguagem C, essa operação é feita com a função de biblioteca
+`malloc`, declarada em `stdlib.h`, que recebe o número de bytes a alocar (obtido com
+`sizeof`) e devolve o endereço da área alocada:
+
+```c
+ref = malloc(sizeof(struct info));
+```
+
+Podemos atribuir o valor `'a'` ao campo `letra` da estrutura apontada por `ref` com o
+operador seta (`->`):
+
+```c
+ref->letra = 'a';
+```
+
+A expressão `ref->letra` é uma forma abreviada de `(*ref).letra`: o campo `letra` do
+registro apontado por `ref`. Quando a estrutura não for mais necessária, o espaço é
+devolvido com `free(ref)`. A alocação dinâmica é a base das listas encadeadas do
+@sec-listas e das árvores do @sec-arvores.
+
+## Exercícios
+
+1. Explique a diferença entre um tipo abstrato de dados e uma estrutura de dados. Dê um
+   exemplo de um tipo abstrato de dados e de duas estruturas de dados diferentes que
+   poderiam representá-lo.
+2. Dê um exemplo de abstração procedural e um de abstração de dados, diferentes dos
+   apresentados no capítulo.
+3. Para cada um dos tipos primitivos (inteiro, real, lógico, caractere e literal),
+   indique o tipo correspondente na linguagem C e as operações que a linguagem oferece
+   sobre ele.
+4. Declare em C um registro para guardar os dados de um aluno (matrícula, nome e três
+   notas, estas num vetor) e um vetor de 40 desses registros. Escreva a expressão que
+   dá acesso à segunda nota do décimo aluno.
+5. Escreva um programa em C que aloque dinamicamente um registro `struct info`, leia
+   valores para os seus campos, mostre-os na tela e libere a memória alocada.
+6. Na declaração `float vetor[8];`, quantos bytes são reservados na memória, supondo que
+   um `float` ocupa 4 bytes? Confira a sua resposta com `sizeof(vetor)`.

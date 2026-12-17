@@ -1,0 +1,828 @@
+# Espalhamento (*hashing*) {#sec-espalhamento}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender o espalhamento como partição de um conjunto de chaves em classes
+- Conhecer a tabela de espalhamento e as formas de tratar colisões
+- Construir funções de espalhamento para chaves numéricas e alfanuméricas
+- Implementar tabelas de espalhamento com encadeamento externo (em C) e com endereço
+  aberto (em Java)
+- Conhecer o algoritmo MD5, uma função de espalhamento criptográfica
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados II — espalhamento.tex. -->
+
+Nos capítulos anteriores, a pesquisa de uma chave sempre foi feita por meio de
+**comparações**: numa árvore balanceada, como a árvore AVL (@sec-avl) ou a árvore B
+(@sec-arvore-b), cada comparação descarta uma parte das chaves, e uma pesquisa custa
+$O(\log n)$ comparações. O **espalhamento** (em inglês, *hashing*) segue outro
+caminho: em vez de comparar a chave procurada com outras chaves, ele **calcula**, a
+partir da própria chave, a posição da tabela onde ela deve estar. Se esse cálculo for
+bem feito, a pesquisa, a inserção e a remoção levam, em média, um tempo constante,
+independente do número de chaves armazenadas.
+
+::: {.callout-important title="Espalhamento não é a operação *splay*"}
+O termo *espalhamento* também aparece, em algumas traduções, associado às árvores
+*splay*, estudadas no @sec-splay, cuja operação de reorganização (*splay*) às vezes é
+chamada de "espalhamento". São assuntos sem relação: neste capítulo, espalhamento é
+sempre a tradução de *hashing*, isto é, o uso de uma função que transforma a chave
+num endereço de uma tabela.
+:::
+
+## Fundamentos
+
+Seja $P$ o conjunto que contém todos os elementos de um determinado universo,
+possivelmente infinito; por exemplo, o conjunto de todos os números inteiros
+positivos, ou de todos os nomes de pessoas.
+
+::: {#def-espalhamento}
+## Espalhamento
+Chamamos de **espalhamento** (ou *hashing*) o particionamento do conjunto $P$ em um
+número finito de classes $P_1, P_2, \ldots, P_n$, com $n \geq 1$, tal que:
+
+- a união de todas as $n$ classes resulta no próprio conjunto $P$, isto é,
+  $P_1 \cup P_2 \cup \cdots \cup P_n = P$;
+- a interseção de quaisquer duas classes distintas é vazia, isto é,
+  $P_i \cap P_j = \emptyset$ para $i \neq j$. Em outras palavras, nenhum elemento
+  pertence a mais de uma classe de espalhamento.
+:::
+
+A correspondência entre os elementos do conjunto $P$ e as $n$ classes de espalhamento
+sugere a existência de uma **função de espalhamento** (ou **função *hash***) $h$. Se
+$k$ é um elemento de $P$, o seu **valor de espalhamento** $h(k)$ determina a classe à
+qual ele pertence.
+
+Algumas definições ajudam a avaliar a qualidade de um espalhamento:
+
+- Se, num certo espalhamento, a diferença absoluta entre as cardinalidades (o número
+  de elementos) de quaisquer duas classes for no máximo 1, dizemos que a **função de
+  espalhamento é ótima**: ela distribui os elementos da forma mais uniforme possível.
+- Dizemos que um **espalhamento é perfeito** se ele particiona o conjunto $P$ em $|P|$
+  classes distintas, cada uma contendo um único elemento de $P$.
+- Se um espalhamento não é perfeito, existe pelo menos uma classe com mais de um
+  elemento, isto é, existem duas chaves distintas para as quais a função de
+  espalhamento devolve a mesma classe. Essas chaves são denominadas **chaves
+  sinônimas**.
+
+## Tabela de espalhamento
+
+A **tabela de espalhamento** (*hash table*) é a estrutura de dados que implementa o
+espalhamento no computador. Ela pode ser representada por um vetor em que cada
+posição, denominada **encaixe** (*slot* ou *bucket*), mantém uma classe da partição.
+O número de encaixes da tabela deve coincidir com o número de classes geradas pela
+função de espalhamento: o valor $h(k)$ é, então, o índice do encaixe da chave $k$.
+
+Admitindo a existência de elementos sinônimos em $P$, pode ocorrer uma **colisão**:
+precisamos armazenar dois elementos diferentes na mesma posição da tabela. Há duas
+formas principais de resolver esse problema:
+
+- **espalhamento interno** (ou **de endereço aberto**): todos os elementos ficam no
+  próprio vetor. Quando o encaixe calculado já está ocupado, procura-se uma próxima
+  posição vazia na tabela para guardar o elemento;
+- **espalhamento externo**: cada encaixe guarda uma estrutura encadeada (uma lista,
+  uma árvore etc.), e os elementos sinônimos são armazenados nessa estrutura, fora do
+  vetor. Por isso o método também é chamado de **encadeamento externo**.
+
+## Função de espalhamento
+
+Uma função de espalhamento ideal é aquela que mapeia $n$ chaves em exatamente $n$
+endereços, sem a ocorrência de colisões. Infelizmente, tais funções são muito
+difíceis de construir, e só são possíveis quando o conjunto de chaves é conhecido de
+antemão. Na prática, devemos nos contentar com funções de espalhamento que
+distribuam bem as chaves pelos encaixes e que, combinadas com um bom tratamento das
+colisões, deem resultados satisfatórios. Uma boa função de espalhamento deve ser
+**rápida de calcular** e **espalhar as chaves de modo uniforme** pela tabela.
+Vejamos algumas delas.
+
+### O método da divisão inteira {#sec-espalhamento-divisao}
+
+O **método da divisão** consiste em realizar a divisão inteira da chave pelo número
+de encaixes $N$ e tomar o resto, que é um número entre $0$ e $N - 1$:
+$$
+h(k) = k \bmod N.
+$$
+
+Para entender como ele funciona, vamos usá-lo para espalhar as chaves numéricas 54,
+21, 15, 46, 7, 33, 78, 9, 14, 62 e 95 numa tabela com $N = 5$ encaixes. Considere a
+seguinte função:
+
+```c
+int h(int ch) {
+    return ch % 5;
+}
+```
+
+Os valores de espalhamento gerados pela função são:
+$h(54) = 4$, $h(21) = 1$, $h(15) = 0$, $h(46) = 1$, $h(7) = 2$, $h(33) = 3$,
+$h(78) = 3$, $h(9) = 4$, $h(14) = 4$, $h(62) = 2$ e $h(95) = 0$. Agrupando as chaves
+pelo encaixe, obtemos as classes da @tbl-espalhamento-divisao.
+
+| Encaixe | Classe              | Cardinalidade |
+|:-------:|:--------------------|:-------------:|
+| 0       | $\{15, 95\}$        | 2             |
+| 1       | $\{21, 46\}$        | 2             |
+| 2       | $\{7, 62\}$         | 2             |
+| 3       | $\{33, 78\}$        | 2             |
+| 4       | $\{54, 9, 14\}$     | 3             |
+
+: Espalhamento das chaves pelo método da divisão, com $N = 5$. {#tbl-espalhamento-divisao}
+
+Para este conjunto de chaves, a diferença entre as cardinalidades de quaisquer duas
+classes é no máximo 1; então, de acordo com as definições da seção anterior, a função
+é ótima para ele. As chaves de uma mesma classe, como 54, 9 e 14, são sinônimas.
+
+Na prática, o método da divisão funciona melhor quando $N$ é um **número primo** não
+muito próximo de uma potência de 2. Se $N$ fosse, por exemplo, 10 ou 100, o encaixe
+dependeria apenas dos últimos dígitos da chave, e conjuntos de chaves com os mesmos
+finais se concentrariam em poucos encaixes.
+
+#### Programa exemplo em C com encadeamento externo
+
+O programa a seguir implementa uma tabela de espalhamento com encadeamento externo.
+A tabela tem `MAX = 8` encaixes, e cada encaixe é uma lista encadeada ordenada, com um
+ponteiro para o começo (`com`) e um contador de elementos (`tamanho`), como as listas
+do @sec-listas. As funções são:
+
+- `inserelista`: insere a chave `ch` na lista `L`, mantendo-a em ordem crescente;
+- `h`: a função de espalhamento, pelo método da divisão, com $N = 8$;
+- `iniciatabhash`: deixa todas as listas da tabela vazias;
+- `inseretabhash`: calcula o encaixe da chave com `h` e a insere na lista desse
+  encaixe;
+- `mostratabhash`: mostra o conteúdo de cada encaixe, na forma `P0={...}`.
+
+<!-- Revisar: no original, o vetor Tabela e os laços usavam o número 8 escrito
+diretamente; passaram a usar a constante MAX, que estava definida mas não era usada.
+O main ganhou o tipo int e return 0; o getchar() final (para segurar a janela do
+console) e o #include <string.h>, não usado, foram retirados. -->
+
+```c
+/*+--------------------------------------------------------------+
+  | Implementacao de Tabela Hash                                 |
+  | Por Luiz Eduardo da Silva                                    |
+  +--------------------------------------------------------------+*/
+#include <stdio.h>
+#include <stdlib.h>
+
+#define MAX 8
+
+struct no {
+    int chave;
+    struct no *prox;
+};
+
+struct lista {
+    struct no *com;
+    int tamanho;
+};
+
+struct lista Tabela[MAX];
+
+void inserelista(struct lista *L, int ch) {
+    struct no *aux, *ant, *p;
+    p = (struct no *) malloc(sizeof(struct no));
+    if (!p)
+        printf("\nLISTA CHEIA");
+    else {
+        ant = NULL;
+        aux = L->com;
+        L->tamanho++;
+        while (aux != NULL && aux->chave < ch) {
+            ant = aux;
+            aux = aux->prox;
+        }
+        aux = p;
+        aux->chave = ch;
+        if (!ant) {
+            aux->prox = L->com;
+            L->com = aux;
+        } else {
+            aux->prox = ant->prox;
+            ant->prox = aux;
+        }
+    }
+}
+
+int h(int ch) {
+    return ch % MAX;
+}
+
+void iniciatabhash(struct lista *T) {
+    int i;
+    for (i = 0; i < MAX; i++) {
+        T[i].tamanho = 0;
+        T[i].com = NULL;
+    }
+}
+
+void inseretabhash(struct lista *T, int ch) {
+    inserelista(&T[h(ch)], ch);
+}
+
+void mostratabhash(struct lista *T) {
+    struct no *aux;
+    int i;
+    for (i = 0; i < MAX; i++) {
+        aux = T[i].com;
+        printf("P%d={", i);
+        while (aux) {
+            printf("%d", aux->chave);
+            if (aux->prox)
+                printf(",");
+            aux = aux->prox;
+        }
+        printf("}\n");
+    }
+}
+
+int main(void) {
+    iniciatabhash(Tabela);
+    inseretabhash(Tabela, 15);
+    inseretabhash(Tabela, 5);
+    inseretabhash(Tabela, 6);
+    inseretabhash(Tabela, 14);
+    mostratabhash(Tabela);
+    return 0;
+}
+```
+
+O programa insere as chaves 15, 5, 6 e 14. Como $h(15) = 7$, $h(5) = 5$, $h(6) = 6$ e
+$h(14) = 6$, as chaves 6 e 14 são sinônimas e ficam na mesma lista, em ordem. A
+saída é:
+
+```text
+P0={}
+P1={}
+P2={}
+P3={}
+P4={}
+P5={5}
+P6={6,14}
+P7={15}
+```
+
+Para pesquisar uma chave nessa tabela, basta calcular o seu encaixe e percorrer
+apenas a lista correspondente. Se as $n$ chaves estiverem bem espalhadas pelos $N$
+encaixes, cada lista terá cerca de $n/N$ elementos, e esse é o custo médio de uma
+pesquisa.
+
+### Transformação de chaves alfanuméricas
+
+O método da divisão inteira não pode ser usado diretamente quando as chaves são
+alfanuméricas, como nomes de pessoas. Nesse caso, as chaves alfanuméricas devem antes
+ser transformadas em números.
+
+Uma alternativa para essa transformação consiste em usar o valor numérico, no código
+ASCII, de cada caractere da chave e somar todos esses valores. Assim, a função
+abaixo soma os códigos dos caracteres e espalha o resultado em 7 encaixes, numerados
+de 1 a 7:
+
+<!-- Revisar: no original, a variavel soma nao era inicializada e a funcao devolvia
+soma % 7 (valores de 0 a 6), mas os resultados mostrados (THAIS = 7 etc.) e o calculo
+"377 mod 7 + 1 = 7" correspondem a soma % 7 + 1; a funcao foi corrigida para isso.
+O cast (unsigned) foi trocado por (unsigned char), para que caracteres acentuados
+nao gerem valores enormes. -->
+
+```c
+int hstr(char *s) {
+    int i, soma = 0;
+    for (i = 0; s[i]; i++)
+        soma = soma + (unsigned char) s[i];
+    return soma % 7 + 1;
+}
+```
+
+O resultado da execução dessa função para algumas entradas é:
+
+```text
+hstr("THAIS") = 7
+hstr("EDU")   = 6
+hstr("BIA")   = 2
+hstr("NEUSA") = 3
+```
+
+Esses valores podem ser conferidos com os códigos ASCII das letras maiúsculas, na
+@tbl-ascii.
+
+| A  | B  | C  | D  | E  | F  | G  | H  | I  | J  | K  | L  | M  |
+|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 |
+
+| N  | O  | P  | Q  | R  | S  | T  | U  | V  | W  | X  | Y  | Z  |
+|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 |
+
+: Códigos ASCII das letras maiúsculas. {#tbl-ascii}
+
+Por exemplo, para a chave THAIS:
+$$
+\mathrm{THAIS} = 84 + 72 + 65 + 73 + 83 = 377, \qquad
+377 \bmod 7 + 1 = 6 + 1 = 7.
+$$
+Da mesma forma, $\mathrm{EDU} = 69 + 68 + 85 = 222$, e $222 \bmod 7 + 1 = 6$.
+
+Desse modo, podemos definir o encaixe onde será armazenada a chave alfanumérica na
+tabela de espalhamento. Um problema ocorre, porém, quando as chaves são formadas por
+**permutações dos mesmos caracteres**: como a soma não depende da ordem das parcelas,
+temos `hstr("ABC") = hstr("BCA") = hstr("CBA")`, e todas essas chaves colidem.
+
+Para evitar esse problema, podemos dar a cada caractere um **peso** diferente,
+dependendo da sua posição na cadeia. Na função a seguir, o caractere da posição $i$
+(contando a partir de 0) é multiplicado por $i + 1$:
+
+<!-- Revisar: no original, a variavel soma nao era inicializada e o peso era escrito
+(I + 1), com I maiusculo (variavel inexistente); corrigido para (i + 1). -->
+
+```c
+int hstr(char *s) {
+    int i, soma = 0;
+    for (i = 0; s[i]; i++)
+        soma = soma + (unsigned char) s[i] * (i + 1);
+    return soma;
+}
+```
+
+Essa função apenas transforma a cadeia num número; para obter o encaixe, aplica-se a
+ele o método da divisão. Agora as permutações produzem valores diferentes: para ABC,
+$65 \cdot 1 + 66 \cdot 2 + 67 \cdot 3 = 398$; para BCA, $66 + 2 \cdot 67 + 3 \cdot 65
+= 395$; e para CBA, $67 + 2 \cdot 66 + 3 \cdot 65 = 394$.
+
+### A função `hashCode` do Java
+
+Na linguagem Java, todo objeto possui o método `hashCode`, que devolve um valor
+inteiro de 32 bits (`int`) usado pelas tabelas de espalhamento da biblioteca padrão,
+como `HashMap` e `HashSet`. Para uma cadeia de caracteres `s` de comprimento $n$, a
+classe `String` calcula esse valor pela fórmula
+$$
+h(s) = \sum_{i=0}^{n-1} s[i] \cdot 31^{n-1-i}
+     = s[0] \cdot 31^{n-1} + s[1] \cdot 31^{n-2} + \cdots + s[n-1],
+$$
+em que $s[i]$ é o código do $i$-ésimo caractere e as operações são feitas com
+aritmética de 32 bits (os resultados que ultrapassam esse limite "dão a volta" e
+podem ficar negativos). Como na função com pesos da seção anterior, cada caractere
+tem um peso que depende da sua posição, agora uma potência de 31. Por exemplo,
+$$
+h(\mathrm{EDU}) = 69 \cdot 31^2 + 68 \cdot 31 + 85 = 66309 + 2108 + 85 = 68502.
+$$
+
+A soma pode ser calculada sem potências, pelo esquema de Horner: começando com
+$\mathit{soma} = 0$, faz-se $\mathit{soma} \leftarrow 31 \cdot \mathit{soma} + s[i]$
+para cada caractere, da esquerda para a direita.
+
+#### Programa exemplo em Java com espalhamento interno
+
+O programa a seguir implementa uma tabela de espalhamento com **endereço aberto**
+(espalhamento interno) para chaves do tipo `String`. As colisões são tratadas por
+**tentativa linear** (*linear probing*): se o encaixe $h(k)$ está ocupado, tenta-se o
+encaixe seguinte, $(h(k) + 1) \bmod N$, depois $(h(k) + 2) \bmod N$, e assim por
+diante, dando a volta no vetor.
+
+Cada posição do vetor `tabela` contém uma chave ou uma de duas marcas especiais:
+`VAZIO` (`""`), para um encaixe que nunca foi ocupado, e `RETIRADO` (`"."`), para um
+encaixe cuja chave foi removida. A distinção é importante: a pesquisa precisa
+**continuar** quando encontra um encaixe `RETIRADO`, pois a chave procurada pode ter
+sido colocada adiante dele antes da remoção, mas pode **parar** num encaixe `VAZIO`.
+Já a inserção pode reaproveitar tanto os encaixes vazios quanto os retirados.
+
+Os métodos da classe `TabelaHash` são:
+
+- `h`: calcula o valor de espalhamento da chave como o `hashCode` do Java e o
+  converte num encaixe; para fins didáticos, mostra também o valor calculado pelo
+  próprio `hashCode`, que deve ser igual;
+- `pesquisa`: devolve a posição da chave na tabela ou, se ela não estiver lá, o
+  tamanho da tabela (uma posição inválida);
+- `insere`: procura, a partir do encaixe inicial, um encaixe vazio ou retirado para
+  a chave, avisando se ela já estiver cadastrada ou se a tabela estiver cheia;
+- `retira`: marca como `RETIRADO` o encaixe da chave;
+- `mostra`: mostra o conteúdo da tabela;
+- `valido`: indica se um índice é uma posição válida da tabela.
+
+<!-- Revisar: no original, h calculava a soma com Math.pow(31, ...) em ponto
+flutuante, o que satura o resultado em Integer.MAX_VALUE para nomes a partir de 7
+letras (todos esses nomes caiam no mesmo encaixe) e nao reproduz o hashCode do Java.
+O calculo foi trocado pelo esquema de Horner com aritmetica int, que coincide com
+String.hashCode(), e o encaixe passou a ser Math.abs(soma % tabela.length), pois a
+soma pode ficar negativa. Nos laços de pesquisa e insere, o teste i < tabela.length
+passou para o inicio da condicao (o original o fazia por ultimo). Foi acrescentado
+import java.util.Scanner, e as duas classes publicas devem ficar em arquivos
+separados (TabelaHash.java e HashEnderecoAberto.java). -->
+
+```java
+public class TabelaHash {
+
+    String tabela[];
+    final String VAZIO = "";
+    final String RETIRADO = ".";
+
+    public TabelaHash(int tamanho) {
+        tabela = new String[tamanho];
+        for (int i = 0; i < tamanho; i++) {
+            tabela[i] = VAZIO;
+        }
+    }
+
+    public int h(String chave) {
+        int soma = 0;
+        for (int i = 0; i < chave.length(); i++) {
+            soma = 31 * soma + chave.charAt(i);
+        }
+        int pos = Math.abs(soma % tabela.length);
+        System.out.println("HASHCODE");
+        System.out.println("Soma = " + soma + " pos = " + pos);
+        System.out.println("Hashcode java = " + chave.hashCode());
+        return pos;
+    }
+
+    public int pesquisa(String chave) {
+        int i, inicial;
+        inicial = h(chave);
+        i = 0;
+        while (i < tabela.length
+                && tabela[(inicial + i) % tabela.length].compareTo(VAZIO) != 0
+                && tabela[(inicial + i) % tabela.length].compareTo(chave) != 0) {
+            i++;
+        }
+        if (i < tabela.length
+                && tabela[(inicial + i) % tabela.length].compareTo(chave) == 0) {
+            return (inicial + i) % tabela.length;
+        } else {
+            return tabela.length;
+        }
+    }
+
+    public void insere(String chave) {
+        int i, inicial;
+        inicial = h(chave);
+        System.out.println("Posicao inicial = " + inicial);
+        i = 0;
+        while (i < tabela.length
+                && tabela[(inicial + i) % tabela.length].compareTo(VAZIO) != 0
+                && tabela[(inicial + i) % tabela.length].compareTo(RETIRADO) != 0
+                && tabela[(inicial + i) % tabela.length].compareTo(chave) != 0) {
+            i++;
+        }
+        if (i < tabela.length) {
+            if (tabela[(inicial + i) % tabela.length].compareTo(chave) == 0) {
+                System.out.println("Chave ja cadastrada!");
+            } else {
+                tabela[(inicial + i) % tabela.length] = chave;
+            }
+        } else {
+            System.out.println("Tabela cheia!");
+        }
+        mostra();
+    }
+
+    public void retira(String chave) {
+        int i = pesquisa(chave);
+        if (i != tabela.length) {
+            tabela[i] = RETIRADO;
+        } else {
+            System.out.println("Chave nao encontrada!");
+        }
+        mostra();
+    }
+
+    public void mostra() {
+        System.out.println("\nTABELA");
+        System.out.printf("%3s\t%-20s\n", "#", "Chave");
+        System.out.println("------------------------------");
+        for (int i = 0; i < tabela.length; i++) {
+            System.out.printf("%3d\t%-20s\n", i, tabela[i]);
+        }
+        System.out.println("");
+    }
+
+    boolean valido(int i) {
+        return i >= 0 && i < tabela.length;
+    }
+}
+```
+
+A expressão `(inicial + i) % tabela.length` é a tentativa linear: ela dá o encaixe
+inicial mais `i` posições, voltando ao começo do vetor depois da última posição. A
+variável `i` conta as tentativas; depois de `tabela.length` tentativas, todos os
+encaixes já foram examinados.
+
+A inserção tem uma limitação: ela para no primeiro encaixe `RETIRADO` que encontra,
+sem verificar se a chave já existe mais adiante. Se uma chave for inserida, outra
+chave anterior a ela no mesmo "caminho" de tentativas for removida, e a primeira for
+inserida de novo, ela ficará duplicada. Uma versão mais cuidadosa pesquisaria a chave
+antes de inserir.
+
+A classe `HashEnderecoAberto` contém o programa principal. Ele cria uma tabela de 10
+encaixes e lê repetidamente uma opção, (I)nsere, (R)etira ou (B)usca, seguida de um
+nome, até que a opção F (fim) seja digitada.
+
+```java
+import java.util.Scanner;
+
+public class HashEnderecoAberto {
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        TabelaHash tabhash = new TabelaHash(10);
+        String chave;
+        String opcao;
+
+        System.out.println("Tabela Hash com Endereco Aberto");
+        System.out.println("-------------------------------");
+        System.out.println("Opcoes: (I)nsere, (R)etira, (B)usca, (F)im!\n");
+        System.out.print("Digite a opcao:");
+        opcao = scanner.next();
+        while (opcao.compareTo("F") != 0) {
+            System.out.print("Digite um nome: ");
+            chave = scanner.next();
+            if (opcao.compareTo("I") == 0) {
+                System.out.println("INSERCAO");
+                tabhash.insere(chave);
+            }
+            if (opcao.compareTo("R") == 0) {
+                System.out.println("REMOCAO");
+                tabhash.retira(chave);
+            }
+            if (opcao.compareTo("B") == 0) {
+                System.out.println("PESQUISA");
+                int i = tabhash.pesquisa(chave);
+                if (tabhash.valido(i)) {
+                    System.out.println("Chave encontrada na posicao " + i);
+                } else {
+                    System.out.println("Chave nao encontrada");
+                }
+            }
+            System.out.print("Digite a opcao:");
+            opcao = scanner.next();
+        }
+    }
+}
+```
+
+Por exemplo, inserindo os nomes THAIS, EDU, BIA, NEUSA e ALEXANDRE, a tabela fica
+como na @tbl-hash-exemplo. O nome EDU, cujo `hashCode` é 68502, vai para o encaixe
+$68502 \bmod 10 = 2$, e BIA (`hashCode` 65754) vai para o encaixe 4. Se EDU for
+removido em seguida, o encaixe 2 passa a conter a marca `RETIRADO` (`.`), e uma busca
+por EDU responde "Chave nao encontrada".
+
+| Encaixe | 0     | 1 | 2   | 3 | 4   | 5 | 6         | 7     | 8 | 9 |
+|:-------:|:-----:|:-:|:---:|:-:|:---:|:-:|:---------:|:-----:|:-:|:-:|
+| Chave   | NEUSA |   | EDU |   | BIA |   | ALEXANDRE | THAIS |   |   |
+
+: Tabela com 10 encaixes depois da inserção de cinco nomes. {#tbl-hash-exemplo}
+
+## O algoritmo MD5
+
+As funções vistas até aqui servem para distribuir chaves numa tabela. Existe uma
+outra família de funções de espalhamento, as **funções de espalhamento
+criptográficas**, que transformam uma mensagem de tamanho qualquer (um texto, um
+arquivo) num valor de tamanho fixo, chamado **resumo** ou **síntese da mensagem**
+(*message digest*), que funciona como uma "impressão digital" da mensagem. Elas são
+usadas, por exemplo, para verificar se um arquivo baixado da internet não foi
+alterado, para armazenar senhas e em assinaturas digitais.
+
+O **MD5** (*Message Digest 5*) é um algoritmo desse tipo, criado por Ronald Rivest e
+descrito no documento RFC 1321, de 1992. Ele recebe uma mensagem de comprimento
+arbitrário e produz um resumo de 128 bits. A ideia é que seja computacionalmente
+inviável encontrar duas mensagens com o mesmo resumo, ou encontrar uma mensagem que
+tenha um resumo previamente escolhido.
+
+O MD5 opera sobre **palavras** de 32 bits e calcula o resumo em cinco passos:
+
+1. **Acréscimo de bits de preenchimento**: a mensagem é estendida até que o seu
+   comprimento em bits seja congruente a 448 módulo 512, isto é, até faltarem
+   exatamente 64 bits para um múltiplo de 512. O preenchimento é um bit 1 seguido de
+   bits 0, e é sempre feito, mesmo que a mensagem já tenha o comprimento desejado.
+2. **Acréscimo do comprimento**: uma representação de 64 bits do comprimento
+   original da mensagem é acrescentada ao final. A mensagem passa a ter um número de
+   bits múltiplo de 512, ou seja, é formada por blocos de 16 palavras de 32 bits.
+3. **Inicialização do *buffer***: quatro registradores de 32 bits, $A$, $B$, $C$ e
+   $D$, recebem valores iniciais fixos (em hexadecimal, `67452301`, `EFCDAB89`,
+   `98BADCFE` e `10325476`).
+4. **Processamento da mensagem em blocos de 16 palavras**: cada bloco passa por
+   quatro **rodadas** de 16 operações cada uma. Cada rodada usa uma função auxiliar
+   que combina três palavras bit a bit:
+   $$
+   \begin{aligned}
+   F(X, Y, Z) &= (X \land Y) \lor (\neg X \land Z), \\
+   G(X, Y, Z) &= (X \land Z) \lor (Y \land \neg Z), \\
+   H(X, Y, Z) &= X \oplus Y \oplus Z, \\
+   I(X, Y, Z) &= Y \oplus (X \lor \neg Z).
+   \end{aligned}
+   $$
+   Cada operação tem a forma $a \leftarrow b + ((a + f(b, c, d) + X[k] + T[i])
+   \lll s)$, em que $f$ é a função da rodada, $X[k]$ é uma palavra do bloco,
+   $\lll s$ é a rotação circular de $s$ bits para a esquerda, e $T[i]$ é uma
+   constante igual à parte inteira de $2^{32} \cdot |\mathrm{sen}(i)|$, com $i$ em
+   radianos, para $i = 1, \ldots, 64$. As somas são feitas módulo $2^{32}$. Ao fim
+   do bloco, os valores de $A$, $B$, $C$ e $D$ anteriores ao bloco são somados aos
+   novos valores.
+5. **Saída**: o resumo é a concatenação de $A$, $B$, $C$ e $D$, começando pelo byte
+   menos significativo de $A$ e terminando pelo byte mais significativo de $D$.
+
+A implementação em Java a seguir segue esses passos. Os valores iniciais dos
+registradores ficam em `INIT_A` a `INIT_D`, os deslocamentos de cada rodada em
+`SHIFT_AMTS`, e a tabela de constantes $T$ é calculada com a função seno no bloco
+`static`. O método `computeMD5` faz o preenchimento (passos 1 e 2) e processa os
+blocos (passos 3 a 5): o `switch` escolhe, conforme a rodada (`div16`), a função
+auxiliar e a ordem em que as palavras do bloco são usadas. O método `toHexString`
+converte o resumo em texto hexadecimal, e `main` calcula o resumo de algumas cadeias
+de teste.
+
+<!-- Revisar: no original, o comentário inicial do programa continha a cópia
+integral, em inglês, do documento RFC 1321; ele foi substituído pelo resumo dos
+passos do algoritmo, no texto acima, e por uma referência à RFC no comentário. O
+código Java não foi alterado. -->
+
+```java
+/*
+MD5 - Message Digest (Sintese de Mensagem) - versao 5
+RFC 1321 - Descreve o algoritmo (R. Rivest, abril de 1992)
+Implementacao em JAVA
+*/
+
+package md5;
+
+class MD5
+{
+
+  private static final int INIT_A = 0x67452301;
+  private static final int INIT_B = (int)0xEFCDAB89L;
+  private static final int INIT_C = (int)0x98BADCFEL;
+  private static final int INIT_D = 0x10325476;
+
+  private static final int[] SHIFT_AMTS = {
+    7, 12, 17, 22,
+    5,  9, 14, 20,
+    4, 11, 16, 23,
+    6, 10, 15, 21
+  };
+
+  private static final int[] TABLE_T = new int[64];
+  static
+  {
+    for (int i = 0; i < 64; i++)
+      TABLE_T[i] = (int)(long)((1L << 32) * Math.abs(Math.sin(i + 1)));
+  }
+
+  public static byte[] computeMD5(byte[] message)
+  {
+    int messageLenBytes = message.length;
+    int numBlocks = ((messageLenBytes + 8) >>> 6) + 1;
+    int totalLen = numBlocks << 6;
+    byte[] paddingBytes = new byte[totalLen - messageLenBytes];
+    paddingBytes[0] = (byte)0x80;
+
+    long messageLenBits = (long)messageLenBytes << 3;
+    for (int i = 0; i < 8; i++)
+    {
+      paddingBytes[paddingBytes.length - 8 + i] = (byte)messageLenBits;
+      messageLenBits >>>= 8;
+    }
+
+    int a = INIT_A;
+    int b = INIT_B;
+    int c = INIT_C;
+    int d = INIT_D;
+    int[] buffer = new int[16];
+    for (int i = 0; i < numBlocks; i ++)
+    {
+      int index = i << 6;
+      for (int j = 0; j < 64; j++, index++)
+        buffer[j >>> 2] = ((int)((index < messageLenBytes) ? message[index] :
+        paddingBytes[index - messageLenBytes]) << 24) | (buffer[j >>> 2] >>> 8);
+      int originalA = a;
+      int originalB = b;
+      int originalC = c;
+      int originalD = d;
+      for (int j = 0; j < 64; j++)
+      {
+        int div16 = j >>> 4;
+        int f = 0;
+        int bufferIndex = j;
+        switch (div16)
+        {
+          case 0:
+            f = (b & c) | (~b & d);
+            break;
+
+          case 1:
+            f = (b & d) | (c & ~d);
+            bufferIndex = (bufferIndex * 5 + 1) & 0x0F;
+            break;
+
+          case 2:
+            f = b ^ c ^ d;
+            bufferIndex = (bufferIndex * 3 + 5) & 0x0F;
+            break;
+
+          case 3:
+            f = c ^ (b | ~d);
+            bufferIndex = (bufferIndex * 7) & 0x0F;
+            break;
+        }
+        int temp = b + Integer.rotateLeft(a + f + buffer[bufferIndex] +
+                TABLE_T[j], SHIFT_AMTS[(div16 << 2) | (j & 3)]);
+        a = d;
+        d = c;
+        c = b;
+        b = temp;
+      }
+
+      a += originalA;
+      b += originalB;
+      c += originalC;
+      d += originalD;
+    }
+
+    byte[] md5 = new byte[16];
+    int count = 0;
+    for (int i = 0; i < 4; i++)
+    {
+      int n = (i == 0) ? a : ((i == 1) ? b : ((i == 2) ? c : d));
+      for (int j = 0; j < 4; j++)
+      {
+        md5[count++] = (byte)n;
+        n >>>= 8;
+      }
+    }
+    return md5;
+  }
+
+  public static String toHexString(byte[] b)
+  {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < b.length; i++)
+    {
+      sb.append(String.format("%02X", b[i] & 0xFF));
+    }
+    return sb.toString();
+  }
+
+  public static void main(String[] args)
+  {
+    String[] testStrings = { "", "a", "abc", "acb", "message digest",
+        "abcdefghijklmnopqrstuvwxyz",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "123456789012345678901234567890123456789012345678" };
+    for (String s : testStrings)
+      System.out.println("0x" + toHexString(computeMD5(s.getBytes())) + " <== \"" +
+       s + "\"");
+    return;
+  }
+
+}
+```
+
+Como o arquivo declara o pacote `md5`, ele deve ficar num diretório `md5`; o
+programa é compilado com `javac md5/MD5.java` e executado com `java md5.MD5`. A saída
+é:
+
+```text
+0xD41D8CD98F00B204E9800998ECF8427E <== ""
+0x0CC175B9C0F1B6A831C399E269772661 <== "a"
+0x900150983CD24FB0D6963F7D28E17F72 <== "abc"
+0x5FF832D9BCA8241D653279756F3CCD11 <== "acb"
+0xF96B697D7CB7938D525A2F31AAF161D0 <== "message digest"
+0xC3FCD3D76192E4007DFB496CCA67E13B <== "abcdefghijklmnopqrstuvwxyz"
+0xD174AB98D277D9F5A5611C2C9F419D9F <== "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+0x77EBE25F33FF32C9C1886C7384E6B6AE <== "123456789012345678901234567890123456789012345678"
+```
+
+Observe as cadeias "abc" e "acb": elas diferem apenas pela troca de duas letras, mas
+os resumos são completamente diferentes. Essa propriedade, chamada **efeito
+avalanche**, é desejável em qualquer função de espalhamento criptográfica, e resolve
+de forma radical o problema das permutações visto na função `hstr`.
+
+::: {.callout-warning title="MD5 não é mais seguro"}
+Desde 2004 são conhecidos métodos eficientes para produzir duas mensagens diferentes
+com o mesmo resumo MD5. Por isso, o MD5 não deve ser usado em aplicações de
+segurança, como assinaturas digitais ou armazenamento de senhas; nesses casos,
+usam-se funções mais recentes, como as da família SHA-2 (por exemplo, SHA-256). O
+MD5 ainda é útil para detectar alterações acidentais em arquivos e como exemplo
+didático. Em Java, a biblioteca padrão oferece essas funções pela classe
+`java.security.MessageDigest`.
+:::
+
+## Exercícios
+
+1. Espalhe as chaves 54, 21, 15, 46, 7, 33, 78, 9, 14, 62 e 95 numa tabela com
+   $N = 7$ encaixes, usando o método da divisão. A função é ótima para esse conjunto
+   de chaves? Quais chaves são sinônimas?
+2. Explique a diferença entre espalhamento interno (endereço aberto) e espalhamento
+   externo. Em qual deles a tabela pode ficar cheia?
+3. Altere o programa em C com encadeamento externo para incluir as funções de
+   pesquisa e de remoção de uma chave, e para mostrar, ao lado de cada encaixe, o
+   tamanho da sua lista.
+4. Calcule, à mão, os valores da primeira e da segunda versão de `hstr` para as
+   chaves ROMA e AMOR. Em qual versão elas colidem?
+5. Calcule o `hashCode` do Java para as cadeias "BIA" e "ANA", usando a fórmula e o
+   esquema de Horner. Confira com o programa em Java.
+6. Na classe `TabelaHash`, por que a remoção marca o encaixe como `RETIRADO`, em vez
+   de simplesmente deixá-lo `VAZIO`? Dê um exemplo em que deixar o encaixe vazio
+   faria a pesquisa falhar.
+7. Corrija o método `insere` da classe `TabelaHash` para que ele não permita chaves
+   duplicadas mesmo quando houver encaixes `RETIRADO` no caminho de tentativas.
+8. Modifique a classe `TabelaHash` para usar **tentativa quadrática**, em que a
+   $i$-ésima tentativa examina o encaixe $(h(k) + i^2) \bmod N$. Compare o
+   comportamento com o da tentativa linear quando muitas chaves caem no mesmo
+   encaixe.
+9. Escreva um programa em Java que calcule o resumo MD5 de uma cadeia usando a
+   classe `java.security.MessageDigest` e compare o resultado com o da classe `MD5`
+   deste capítulo.

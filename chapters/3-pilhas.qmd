@@ -1,0 +1,337 @@
+# Pilhas {#sec-pilhas}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender a política de acesso *LIFO* e as operações primitivas de uma pilha
+- Implementar uma pilha em C usando um vetor
+- Usar a pilha na conversão de números para a base binária
+- Avaliar expressões em notação posfixa com o auxílio de uma pilha
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados I — pilha.tex. -->
+
+Pense numa pilha de pratos na pia: o prato que vai para a pilha é colocado em cima dos
+outros, e o prato que sai é sempre o de cima. Não se tira um prato do meio da pilha sem
+antes remover os que estão sobre ele. Essa forma de organizar objetos aparece com
+frequência na computação, e a estrutura de dados correspondente é uma das mais simples
+e mais úteis que estudaremos.
+
+Uma **pilha** (em inglês, *stack*) é um armazém de dados que só aceita a remoção do
+último elemento e só aceita a inserção depois do último elemento. Portanto, o último a
+entrar é o primeiro a sair: é a política *Last-In-First-Out*, ou simplesmente **LIFO**.
+A pilha é uma estrutura de dados **dinâmica**: ela aumenta e diminui, de maneira
+imprevisível, durante a execução do programa. A única extremidade da pilha, por onde
+os dados são inseridos e removidos, é chamada **topo** da pilha.
+
+A @fig-pilha ilustra as duas operações: à esquerda, o valor 2 é inserido no topo de uma
+pilha que contém 3, 4 e 1; à direita, ele é o primeiro a ser removido.
+
+![Operações de inserção (à esquerda) e remoção (à direita) numa pilha.](images/pilha.png){#fig-pilha width=40%}
+
+### Operações primitivas
+
+As operações primitivas de uma pilha são:
+
+1. **inicializar** a pilha, deixando-a vazia;
+2. **empilhar** (inserir) um valor no topo da pilha;
+3. **desempilhar** (retirar) o valor do topo da pilha;
+4. **consultar** o topo da pilha, sem remover o valor.
+
+Também é útil uma operação que verifique se a pilha está vazia, já que não se pode
+desempilhar de uma pilha vazia.
+
+## Implementação de pilha com vetor {#sec-pilhas-vetor}
+
+A implementação mais simples guarda os elementos da pilha num vetor, `pilha`, e usa uma
+variável inteira, `topo`, com o índice do elemento do topo. A pilha vazia é indicada
+por `topo` igual a $-1$. Nesta primeira versão, o vetor e o topo são variáveis
+globais:
+
+<!-- Revisar: o teste de pilha cheia era `topo >= MAX`, que permitia escrever em pilha[MAX]; corrigido para `topo >= MAX - 1`. `desempilha` não devolvia valor quando a pilha estava vazia; acrescentado `return 0`. -->
+
+```c
+#include <stdio.h>
+
+#define MAX 100
+int pilha[MAX], topo;
+
+void iniciapilha(void) {
+    topo = -1;
+}
+
+int pilhavazia(void) {
+    return topo == -1;
+}
+
+void empilha(int i) {
+    if (topo >= MAX - 1)
+        printf("\nPILHA CHEIA!\n");
+    else
+        pilha[++topo] = i;
+}
+
+int desempilha(void) {
+    if (topo < 0) {
+        printf("\nPILHA VAZIA!\n");
+        return 0;
+    }
+    return pilha[topo--];
+}
+```
+
+Vejamos o que faz cada função:
+
+- `iniciapilha` torna a pilha vazia, fazendo `topo` valer $-1$;
+- `pilhavazia` devolve verdadeiro (1) se a pilha está vazia, e falso (0) caso
+  contrário;
+- `empilha` verifica se ainda há espaço no vetor; se houver, incrementa `topo` e guarda
+  o valor nessa posição. A expressão `pilha[++topo] = i` faz as duas coisas: primeiro
+  incrementa `topo`, depois usa o novo valor como índice;
+- `desempilha` verifica se a pilha está vazia; se não estiver, devolve o elemento do
+  topo e decrementa `topo`. Em `pilha[topo--]`, o valor usado como índice é o de antes
+  do decremento.
+
+Repare que desempilhar não apaga o valor do vetor: ele apenas deixa de fazer parte da
+pilha, porque está acima do topo, e será sobrescrito no próximo empilhamento.
+
+## Aplicação: conversão de base numérica
+
+A pilha anterior pode ser usada no algoritmo que converte um número da base decimal
+para a base binária. A conversão é feita por uma sequência de divisões por 2, tomando
+os restos. Para o número 14:
+
+- $14 / 2 = 7$, resto 0;
+- $7 / 2 = 3$, resto 1;
+- $3 / 2 = 1$, resto 1;
+- $1 / 2 = 0$, resto 1.
+
+O correspondente binário de 14 é a sequência dos restos lida **do último para o
+primeiro**: 1110. Para recuperar os restos na ordem inversa àquela em que foram
+obtidos, usamos a pilha: cada resto é empilhado assim que é calculado, e, ao final,
+desempilhar todos os restos os devolve na ordem desejada.
+
+```c
+//... incluir aqui as declaracoes e funcoes de pilha
+int main(void) {
+    int num;
+    printf("\nDigite um numero: ");
+    scanf("%d", &num);
+    iniciapilha();
+    while (num) {
+        empilha(num % 2);
+        num /= 2;
+    }
+    printf("\nCorrespondente Binario: ");
+    while (!pilhavazia())
+        printf("%d", desempilha());
+    printf("\n");
+    return 0;
+}
+```
+
+É claro que o número de bits (0s e 1s) do correspondente binário não pode ser maior que
+o tamanho da pilha; caso contrário, a mensagem `PILHA CHEIA!` será mostrada durante a
+execução do programa. Esse é um problema das estruturas baseadas em vetores e matrizes,
+que será tratado com o uso de alocação dinâmica de memória no @sec-listas.
+
+## Outra implementação
+
+A implementação anterior tem um inconveniente: todas as operações são específicas para
+as variáveis globais que representam a pilha, `topo` e `pilha`. Se um programa precisar
+de duas pilhas, será preciso duplicar todas as funções.
+
+Uma implementação melhor reúne o vetor e o topo num registro, o tipo `pilha`, e passa a
+pilha como **parâmetro** para as operações. As funções que alteram a pilha
+(`iniciapilha`, `empilha` e `desempilha`) recebem o seu endereço (`pilha *p`), enquanto
+as que apenas a consultam (`pilhavazia` e `pilhacheia`) podem recebê-la por valor:
+
+<!-- Revisar: `desempilha` não devolvia valor quando a pilha estava vazia; acrescentado `return 0`. Removido `fflush(stdin)`, cujo comportamento não é definido pelo padrão C, e `main` passou a ser `int main(void)`. -->
+
+```c
+#include <stdio.h>
+
+#define MAX 20
+
+typedef struct {
+    int topo;
+    int itens[MAX];
+} pilha;
+
+void iniciapilha(pilha *p) {
+    p->topo = -1;
+}
+
+int pilhavazia(pilha p) {
+    return p.topo == -1;
+}
+
+int pilhacheia(pilha p) {
+    return p.topo == MAX - 1;
+}
+
+void empilha(pilha *p, int v) {
+    if (pilhacheia(*p))
+        puts("Pilha Cheia");
+    else
+        p->itens[++p->topo] = v;
+}
+
+int desempilha(pilha *p) {
+    if (pilhavazia(*p)) {
+        puts("Pilha Vazia");
+        return 0;
+    }
+    return p->itens[p->topo--];
+}
+
+int main(void) {
+    int num;
+    pilha P;
+    scanf("%d", &num);
+    iniciapilha(&P);
+    while (num) {
+        empilha(&P, num % 2);
+        num = num / 2;
+    }
+    while (!pilhavazia(P))
+        printf("%d", desempilha(&P));
+    printf("\n");
+    return 0;
+}
+```
+
+O programa principal é o mesmo da conversão de base, agora com a pilha `P` declarada
+como variável local e passada para cada operação. Com esse tipo, um programa pode
+declarar quantas pilhas quiser, como `pilha P1, P2;`, e usar as mesmas funções para
+todas.
+
+## Outra aplicação: avaliação de expressões
+
+Uma aplicação importante da pilha é a **avaliação de expressões**. Estamos
+acostumados com expressões na forma **infixa**, em que a operação fica entre os seus
+operandos: para representar a soma das variáveis A e B, escrevemos `A + B`. Apesar de
+natural, essa notação não é a mais simples quando se considera o problema de
+**avaliar** (calcular o valor de) uma expressão.
+
+Tomemos como exemplo a expressão `A + B * C`. Não está escrito explicitamente, mas
+todos sabemos que a multiplicação deve ser feita antes da soma. Outro problema acontece
+quando se usam parênteses para alterar a precedência das operações, como em
+`A * (B + C)`: aqui a soma deve ser feita antes da multiplicação.
+
+Há outra notação para expressões, a notação **posfixa**, também chamada **notação
+polonesa reversa** (NPR). Nela, a operação vem logo **depois** dos seus operandos,
+como mostra a @tbl-posfixa.
+
+| Infixa        | Posfixa   |
+|:-------------:|:---------:|
+| `A + B * C`   | `ABC*+`   |
+| `A * (B + C)` | `ABC+*`   |
+| `A * B + C`   | `AB*C+`   |
+
+: Expressões nas notações infixa e posfixa. {#tbl-posfixa}
+
+Nessa notação, não são necessários parênteses para representar a ordem das operações.
+Outra característica importante é que a avaliação de uma expressão em notação
+polonesa reversa é mais simples. Considere as variáveis A = 2, B = 3 e C = 4. Para
+avaliar a expressão `AB*C+`, podemos usar o seguinte algoritmo, baseado numa pilha:
+
+1. Tome uma pilha P vazia.
+2. Para cada símbolo S da expressão, faça:
+   a. se S é um operando, empilhe o valor do operando;
+   b. se S é uma operação OP, então:
+      i. desempilhe de P o último operando, X;
+      ii. desempilhe de P o penúltimo operando, Y;
+      iii. empilhe em P o resultado de Y OP X.
+3. Ao final, o valor que restar na pilha é o resultado da avaliação da expressão.
+
+A @tbl-avalia-npr mostra o conteúdo da pilha depois de cada símbolo da expressão
+`AB*C+`, com o topo à direita.
+
+| Símbolo | Ação                                     | Pilha   |
+|:-------:|------------------------------------------|---------|
+| `A`     | empilha 2                                | 2       |
+| `B`     | empilha 3                                | 2 3     |
+| `*`     | desempilha 3 e 2; empilha $2 \cdot 3$    | 6       |
+| `C`     | empilha 4                                | 6 4     |
+| `+`     | desempilha 4 e 6; empilha $6 + 4$        | 10      |
+
+: Avaliação da expressão `AB*C+` com A = 2, B = 3 e C = 4. {#tbl-avalia-npr}
+
+Ao final, resta na pilha o valor 10, que é o resultado de $2 \cdot 3 + 4$. Note a
+ordem dos operandos no passo 2b: o primeiro valor desempilhado é o operando da
+**direita**. Isso não faz diferença na soma e na multiplicação, mas faz na subtração e
+na divisão.
+
+### Implementação
+
+A função `avalia` a seguir implementa o algoritmo com a pilha da seção anterior. Para
+simplificar, cada operando é um único dígito, que é convertido no valor numérico
+correspondente pela expressão `expr[i] - '0'`; a função `isdigit`, da biblioteca
+`ctype.h`, verifica se um caractere é um dígito.
+
+```c
+#include <stdio.h>
+#include <ctype.h>
+
+/*... incluir aqui as rotinas para PILHA ...*/
+
+int avalia(char *expr)
+{
+    int i;
+    pilha P;
+    iniciapilha(&P);
+    for (i = 0; expr[i]; i++) {
+        if (isdigit(expr[i]))
+            empilha(&P, (int) (expr[i] - '0'));
+        else {
+            int op1, op2;
+            op1 = desempilha(&P);
+            op2 = desempilha(&P);
+            switch (expr[i]) {
+                case '+': empilha(&P, op2 + op1); break;
+                case '-': empilha(&P, op2 - op1); break;
+                case '*': empilha(&P, op2 * op1); break;
+                case '/': empilha(&P, op2 / op1); break;
+            }
+        }
+    }
+    return desempilha(&P);
+}
+
+int main(void)
+{
+    printf("%d\n", avalia("84/3*"));
+    return 0;
+}
+```
+
+Nessa implementação simplificada, os operandos são representados por dígitos; assim,
+`84/3*` é o mesmo que `8 / 4 * 3` na notação infixa. A avaliação empilha 8 e 4, divide
+8 por 4, empilha o resultado 2, empilha 3 e multiplica, deixando 6 na pilha, que é o
+valor mostrado pelo programa.
+
+Veremos no @sec-recursao que a pilha também é a estrutura que as linguagens de
+programação usam, internamente, para executar chamadas de funções, inclusive as
+chamadas recursivas.
+
+## Exercícios
+
+1. Escreva um algoritmo para inverter a ordem das letras de cada palavra de um texto
+   (*string*), preservando a ordem das palavras. Por exemplo, dado o texto
+   `ESTE EXERCICIO E FACIL`, a saída deve ser `ETSE OICICREXE E LICAF`. Use uma pilha de
+   letras.
+2. Uma alternativa para organizar os dados de uma pilha é usar um vetor
+   $M[0..n]$, em que $M[0]$ guarda o índice do topo e $M[1], M[2], \ldots, M[n]$
+   guardam os elementos da pilha.
+   a. Implemente a rotina que insere um elemento nessa pilha.
+   b. Que restrição existe quanto ao tipo dos elementos que essa pilha pode conter?
+3. Escreva a função `int consultatopo(pilha p)`, que devolve o valor do topo da pilha
+   sem removê-lo, completando as operações primitivas da segunda implementação.
+4. Modifique o programa de conversão de base para converter um número decimal para
+   qualquer base entre 2 e 16, usando as letras `A` a `F` para os dígitos de 10 a 15.
+5. Escreva uma função que verifique se os parênteses, colchetes e chaves de uma
+   expressão estão balanceados. Por exemplo, `{a*(b+c)}` está balanceada, mas `(a+b]`
+   e `(a+b))` não estão. Use uma pilha de caracteres.
+6. Converta para a notação posfixa as expressões `(A + B) * (C - D)` e
+   `A - B / C + D`, e avalie-as à mão, com uma pilha, para A = 8, B = 4, C = 2 e D = 1.
+7. Modifique a função `avalia` para que ela detecte expressões mal formadas, como
+   `84+*` (falta operando) e `843+` (sobra operando), e mostre uma mensagem de erro.

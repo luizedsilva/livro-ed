@@ -1,0 +1,376 @@
+# Árvores SBB {#sec-sbb}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender a árvore SBB como uma árvore 2-3 representada por uma árvore binária
+- Conhecer as duas propriedades que caracterizam uma árvore SBB
+- Aplicar as transformações Direita-Direita, Direita-Esquerda, Esquerda-Esquerda e
+  Esquerda-Direita
+- Implementar a inserção numa árvore SBB em Java
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados II — arvoreSBB.tex. -->
+
+No @sec-arvores, estudamos as árvores binárias de busca. Nelas, o custo de uma busca é
+proporcional à altura da árvore, que depende da ordem em que as chaves foram
+inseridas: se as chaves chegarem em ordem crescente, por exemplo, a árvore degenera
+numa lista, e a busca passa a custar $O(n)$ comparações (@sec-complexidade). Este e os
+próximos capítulos apresentam árvores de busca que se reorganizam a cada inserção para
+manter a altura próxima de $\log n$.
+
+As **árvores B**, que veremos no @sec-arvore-b, são estruturas apropriadas para a
+memória secundária. Um caso especial de árvore B, apropriado para a memória primária, é
+a **árvore 2-3**, na qual cada nó tem duas ou três subárvores. As árvores 2-3 podem ser
+vistas como árvores binárias: um nó com três subárvores (e duas chaves) é representado
+por dois nós binários ligados por um apontador "horizontal".
+
+Representada como árvore binária, porém, a árvore 2-3 produz uma assimetria: os
+apontadores da esquerda têm de ser verticais, enquanto os da direita podem ser
+verticais ou horizontais. Para resolver esse problema de assimetria, existe a **árvore
+B binária simétrica**, ou **árvore SBB** (*Symmetric Binary B-tree*) [@ziviani1999].
+
+::: {#def-arvore-sbb}
+## Árvore SBB
+Uma **árvore SBB** é uma árvore binária de busca cujos apontadores esquerdo e direito
+podem ser de dois tipos, **verticais** ou **horizontais**, tal que:
+
+1. todos os caminhos da raiz até cada nó externo (folha) têm o mesmo número de
+   apontadores verticais; e
+2. não podem existir dois apontadores horizontais sucessivos.
+:::
+
+Um apontador horizontal liga dois nós que, na árvore 2-3 equivalente, formariam um único
+nó. A primeira propriedade garante que a árvore seja perfeitamente balanceada quando se
+contam apenas os apontadores verticais; a segunda garante que o número de apontadores
+horizontais num caminho não ultrapasse o de verticais. Assim, o caminho mais longo da
+raiz até uma folha tem no máximo o dobro do tamanho do mais curto, e a altura da árvore
+é $O(\log n)$.
+
+## Transformações para manutenção da propriedade SBB
+
+Para manter as propriedades da árvore SBB, é necessário executar algumas
+transformações na inserção e na remoção. Um novo nó é sempre inserido como folha e
+ligado ao seu pai por um apontador horizontal; isso preserva a primeira propriedade,
+mas pode criar dois apontadores horizontais sucessivos, violando a segunda. As
+transformações que restabelecem as propriedades da árvore SBB são:
+**Direita-Direita** (@fig-sbb-dd), **Direita-Esquerda** (@fig-sbb-de),
+**Esquerda-Esquerda** (@fig-sbb-ee) e **Esquerda-Direita** (@fig-sbb-ed).
+
+![Transformação Direita-Direita da árvore SBB.](images/SBB-DD.png){#fig-sbb-dd width=90%}
+
+![Transformação Direita-Esquerda da árvore SBB.](images/SBB-DE.png){#fig-sbb-de width=90%}
+
+![Transformação Esquerda-Esquerda da árvore SBB.](images/SBB-EE.png){#fig-sbb-ee width=90%}
+
+![Transformação Esquerda-Direita da árvore SBB.](images/SBB-ED.png){#fig-sbb-ed width=90%}
+
+O nome de cada transformação indica a direção dos dois apontadores horizontais
+sucessivos. Na Direita-Direita, por exemplo, o nó $A$ aponta horizontalmente para a
+direita para $B$, que aponta horizontalmente para a direita para $C$. Nos quatro casos,
+os três nós envolvidos são reorganizados de modo que o nó com a chave do meio, $B$,
+passe a ser a raiz da subárvore, com $A$ e $C$ como seus filhos, ligados por apontadores
+verticais. As subárvores $1$ e $2$ são redistribuídas de modo a manter a ordem das
+chaves.
+
+## Exemplo de inserção
+
+A @fig-exemplo-sbb apresenta uma sequência de inserções numa árvore SBB, com os valores
+de 1 a 8, em ordem crescente. Nas figuras, os nós ligados por um apontador horizontal
+estão desenhados lado a lado, no mesmo nível.
+
+::: {#fig-exemplo-sbb layout-ncol=2}
+![Inserção de 1.](images/SBB-1.png){#fig-sbb-1}
+
+![Inserção de 2.](images/SBB-2.png){#fig-sbb-2}
+
+![Inserção de 3 (transformação Direita-Direita).](images/SBB-3.png){#fig-sbb-3}
+
+![Inserção de 4.](images/SBB-4.png){#fig-sbb-4}
+
+![Inserção de 5 (transformação Direita-Direita).](images/SBB-5.png){#fig-sbb-5}
+
+![Inserção de 6.](images/SBB-6.png){#fig-sbb-6}
+
+![Inserção de 7 (duas transformações Direita-Direita).](images/SBB-7.png){#fig-sbb-7}
+
+![Inserção de 8.](images/SBB-8.png){#fig-sbb-8}
+
+Inserção, em sequência, dos valores 1, 2, 3, 4, 5, 6, 7 e 8 numa árvore SBB.
+:::
+
+Na @fig-sbb-1, é apresentada a árvore após a inserção do valor 1. Na @fig-sbb-2, a
+árvore após a inserção do valor 2, que fica à direita de 1 (por ser maior), ligado por
+um apontador horizontal. Na @fig-sbb-3, o resultado após a inserção do valor 3: como 3
+seria ligado horizontalmente a 2, que já está ligado horizontalmente a 1, surgem dois
+apontadores horizontais sucessivos para a direita, e é executada uma transformação
+Direita-Direita para restabelecer as propriedades da árvore SBB. O nó 2 sobe e passa a
+ser a raiz, com 1 e 3 como filhos.
+
+A inserção de 4 (@fig-sbb-4) apenas liga 4 horizontalmente a 3. A inserção de 5
+(@fig-sbb-5) cria novamente dois horizontais sucessivos (3, 4, 5); a transformação
+Direita-Direita faz 4 subir, e 4 passa a estar ligado horizontalmente a 2, como num nó
+de três subárvores de uma árvore 2-3. A inserção de 6 (@fig-sbb-6) liga 6
+horizontalmente a 5. Com a inserção de 7 (@fig-sbb-7), a transformação Direita-Direita
+em 5, 6 e 7 faz 6 subir e ligar-se horizontalmente a 4; mas 4 já estava ligado
+horizontalmente a 2, e uma nova transformação Direita-Direita é feita na raiz, que passa
+a ser o nó 4. Por fim, 8 é ligado horizontalmente a 7 (@fig-sbb-8). Observe que todos
+os caminhos da raiz até as folhas têm o mesmo número de apontadores verticais.
+
+## Implementação
+
+A implementação a seguir, em Java, representa cada nó pela classe `No`, com a chave
+`info`, os apontadores `esq` e `dir` e a inclinação de cada apontador, `incE` e `incD`,
+que vale `'V'` (vertical) ou `'H'` (horizontal).
+
+Os métodos `dd`, `de`, `ee` e `ed` implementam as quatro transformações da seção
+anterior: cada um recebe a raiz da subárvore com os dois apontadores horizontais
+sucessivos, reorganiza os três nós envolvidos, torna verticais os apontadores
+corrigidos e devolve a nova raiz da subárvore, o nó $B$ das figuras. O método `incPai`
+torna horizontal o apontador do pai para o filho indicado.
+
+O método recursivo `insereSBB` desce pela árvore, como na inserção numa árvore binária
+de busca, e cria o novo nó como folha, ligado ao pai por um apontador horizontal. Na
+volta da recursão, cada nó verifica se o apontador para o filho por onde a inserção
+passou é horizontal e se o filho, por sua vez, tem um apontador horizontal; nesse caso,
+há dois horizontais sucessivos, e a transformação correspondente é aplicada. Depois da
+transformação, a nova raiz da subárvore fica ligada ao pai por um apontador horizontal,
+o que pode exigir outra transformação mais acima. O atributo `fim` indica que a árvore
+já está ajustada: quando o apontador para o filho é vertical, nenhuma transformação
+pode ser necessária nos níveis acima, e `fim` passa a ser verdadeiro.
+
+<!-- Revisar: no original, incPai decidia o lado comparando pai.esq == filho; mas,
+     quando incPai é chamado, pai.esq ainda não aponta para o novo filho (a atribuição
+     só acontece no retorno de insereSBB), de modo que o apontador direito do pai era
+     sempre marcado como horizontal. Com inserções à esquerda a árvore deixava de ser
+     SBB. Corrigido para decidir o lado comparando as chaves (filho.info < pai.info).
+     Também foi acrescentada a inserção de 8 no main, como na figura do exemplo, e os
+     comentários "colocar aqui o teste..." foram trocados por descrições. -->
+```java
+/*---------------------------------------------------------
+ Implementacao da Arvore SBB
+ Por Luiz Eduardo da Silva
+ ---------------------------------------------------------*/
+package sbbTexto;
+
+class No {
+
+    public No(int info) {
+        this.info = info;
+        this.esq = null;
+        this.dir = null;
+        this.incD = 'V';
+        this.incE = 'V';
+    }
+    int info;
+    No esq, dir;
+    char incE, incD;
+}
+
+public class SBB {
+
+    public SBB() {
+        fim = false;
+        raiz = null;
+    }
+
+    private No dd(No A) {
+        No B = A.dir;
+        No C = B.dir;
+        A.dir = B.esq;
+        A.incD = 'V';
+        B.esq = A;
+        B.incD = 'V';
+        return B;
+    }
+
+    private No de(No A) {
+        No C = A.dir;
+        No B = C.esq;
+        A.dir = B.esq;
+        A.incD = 'V';
+        B.esq = A;
+        C.esq = B.dir;
+        C.incE = 'V';
+        B.dir = C;
+        return B;
+    }
+
+    private No ee(No C) {
+        No B = C.esq;
+        No A = B.esq;
+        C.esq = B.dir;
+        C.incE = 'V';
+        B.dir = C;
+        B.incE = 'V';
+        return B;
+    }
+
+    private No ed(No C) {
+        No A = C.esq;
+        No B = A.dir;
+        C.esq = B.dir;
+        C.incE = 'V';
+        B.dir = C;
+        A.dir = B.esq;
+        A.incD = 'V';
+        B.esq = A;
+        return B;
+    }
+
+    private void incPai(No pai, No filho) {
+        if (pai != null) {
+            if (filho.info < pai.info) {
+                pai.incE = 'H';
+            } else {
+                pai.incD = 'H';
+            }
+        }
+    }
+
+    private No insereSBB(No pai, No filho, int info) {
+        if (null == filho) {
+            filho = new No(info);
+            incPai(pai, filho);
+            this.fim = false;
+        } else if (info < filho.info) {
+            filho.esq = insereSBB(filho, filho.esq, info);
+            /* teste e transformacao da arvore */
+            if (!this.fim) {
+                if (filho.incE == 'H') {
+                    if (filho.esq.incE == 'H') {
+                        filho = this.ee(filho);
+                        incPai(pai, filho);
+                    } else if (filho.esq.incD == 'H') {
+                        filho = this.ed(filho);
+                        incPai(pai, filho);
+                    }
+                } else {
+                    this.fim = true;
+                }
+            }
+        } else {
+            filho.dir = insereSBB(filho, filho.dir, info);
+            /* teste e transformacao da arvore */
+            if (!this.fim) {
+                if (filho.incD == 'H') {
+                    if (filho.dir.incD == 'H') {
+                        filho = this.dd(filho);
+                        incPai(pai, filho);
+                    } else if (filho.dir.incE == 'H') {
+                        filho = this.de(filho);
+                        incPai(pai, filho);
+                    }
+                } else {
+                    this.fim = true;
+                }
+            }
+        }
+        return filho;
+    }
+
+    private No busca(No T, int info) {
+        while (null != T) {
+            if (info == T.info) {
+                return T;
+            }
+            if (info < T.info) {
+                T = T.esq;
+            } else {
+                T = T.dir;
+            }
+        }
+        return null;
+    }
+
+    private void mostra(No T, int nivel) {
+        if (null != T) {
+            mostra(T.dir, nivel + 1);
+            for (int i = 0; i < nivel; i++) {
+                System.out.print("     ");
+            }
+            System.out.println("" + T.info);
+            mostra(T.esq, nivel + 1);
+        }
+    }
+
+    private void emOrdem(No T) {
+        if (null != T) {
+            emOrdem(T.esq);
+            System.out.println("" + T.info);
+            emOrdem(T.dir);
+        }
+    }
+
+    private void ordem() {
+        emOrdem(raiz);
+    }
+
+    private void display() {
+        mostra(raiz, 0);
+    }
+
+    private void ins(int info) {
+        raiz = this.insereSBB(null, raiz, info);
+    }
+
+    public static void main(String[] args) {
+
+        SBB arv = new SBB();
+
+        arv.ins(1);
+        arv.ins(2);
+        arv.ins(3);
+        arv.ins(4);
+        arv.ins(5);
+        arv.ins(6);
+        arv.ins(7);
+        arv.ins(8);
+
+        arv.display();
+        arv.ordem();
+    }
+
+    boolean fim;
+    No raiz;
+}
+```
+
+Observe que o método `incPai` decide qual apontador do pai deve ficar horizontal
+comparando as chaves, e não os apontadores: quando ele é chamado, o pai ainda aponta
+para o filho antigo, pois a atribuição `filho.esq = insereSBB(...)` (ou
+`filho.dir = ...`) só acontece no retorno da chamada. Como a árvore é de busca, o filho
+está à esquerda do pai exatamente quando a sua chave é menor que a do pai.
+
+Os métodos `busca`, `mostra` e `emOrdem` são os mesmos de uma árvore binária de busca
+comum (@sec-arvores): a busca não precisa considerar a inclinação dos apontadores. O
+método `mostra` escreve a árvore "deitada", com a raiz à esquerda e a subárvore direita
+em cima. Para as inserções de 1 a 8, o programa escreve:
+
+```text
+               8
+          7
+     6
+          5
+4
+          3
+     2
+          1
+```
+
+seguido das chaves em ordem crescente, produzidas pelo percurso em ordem.
+
+## Exercícios
+
+1. Desenhe a árvore 2-3 equivalente à árvore SBB da @fig-sbb-8.
+2. Mostre que, numa árvore SBB com $k$ apontadores verticais em cada caminho da raiz até
+   uma folha, a altura é no máximo $2k$. O que isso implica para o custo da busca?
+3. Insira, numa árvore SBB inicialmente vazia, as chaves 8, 7, 6, 5, 4, 3, 2 e 1,
+   desenhando a árvore após cada inserção e indicando as transformações aplicadas.
+4. Insira, numa árvore SBB inicialmente vazia, as chaves 10, 20, 15, 5, 8, 30 e 25.
+   Quais transformações Direita-Esquerda e Esquerda-Direita aparecem?
+5. Acrescente à classe `SBB` um método que verifique se a árvore satisfaz as duas
+   propriedades da @def-arvore-sbb, devolvendo o número de apontadores verticais de
+   cada caminho, ou indicando um erro.
+6. Explique por que, na volta da recursão de `insereSBB`, é possível parar de procurar
+   transformações (`fim = true`) quando o apontador para o filho é vertical.
+7. Compare a altura de uma árvore binária de busca comum e de uma árvore SBB após a
+   inserção das chaves de 1 a 1000 em ordem crescente.
