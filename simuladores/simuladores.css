@@ -186,3 +186,20 @@
 .avl-fb { font: 600 11px var(--bs-font-monospace, monospace); fill: #6b7280; dominant-baseline: middle; }
 .avl-fb.inclinado { fill: #3d5c8a; }
 .avl-fb.desregulado { fill: #b03030; font-size: 13px; }
+
+/* ---------- árvore rubro-negra (rn.js) ---------- */
+.rn-no text { text-anchor: middle; dominant-baseline: central; font: 600 13px system-ui, sans-serif; fill: #fff; }
+.rn-no circle, .rn-no rect { stroke-width: 2; }
+.rn-no.vermelho circle { fill: #d9534f; stroke: #9b2c2a; }
+.rn-no.preto rect { fill: #2f3640; stroke: #11151a; }
+.rn-no.caminho circle, .rn-no.caminho rect { stroke: #e3a531; stroke-width: 3; }
+.rn-no.atual circle, .rn-no.atual rect { stroke: #f5b84a; stroke-width: 4.5; }
+.rn-no.novo circle, .rn-no.novo rect,
+.rn-no.achado circle, .rn-no.achado rect { stroke: #2e9d44; stroke-width: 4.5; }
+.rn-no.mudou circle, .rn-no.mudou rect { stroke: #f5b84a; stroke-width: 4.5; stroke-dasharray: 5 3; }
+.rn-no.remover circle, .rn-no.remover rect { stroke: #6a4c93; stroke-width: 4.5; stroke-dasharray: 4 3; }
+.rn-no.sucessor circle, .rn-no.sucessor rect { stroke: #8e6cc4; stroke-width: 4.5; }
+.rn-aresta-nil { stroke: #9aa4b1; stroke-width: 1; }
+.rn-nil { fill: #2f3640; }
+.rn-nil.marcado { fill: #f5b84a; stroke: #a8650a; stroke-width: 1.5; }
+.rn-svg .rn-rotulo { font: italic 600 12px var(--bs-font-monospace, monospace); fill: #a8650a; text-anchor: middle; }

@@ -9,9 +9,10 @@
 --   :::
 --
 -- Atributos:
---   tipo       "abb" (árvore binária de busca), "pilha", "fila" (fila circular)
---              , "lista" (lista ordenada encadeada),
---              "sbb" (inserção na árvore SBB) ou "avl" (inserção na árvore AVL)
+--   tipo       "abb" (árvore binária de busca), "pilha", "fila" (fila circular),
+--              "lista" (lista ordenada encadeada),
+--              "sbb" (inserção na árvore SBB), "avl" (inserção na árvore AVL)
+--              ou "rn" (árvore rubro-negra: inserção e remoção)
 --   modo       lista: "ponteiros" (padrão, malloc/free) ou "vetor" (com/dispo)
 --   preparo    lista: operações feitas sem animação, antes do roteiro
 --   tamanho    pilha e fila: tamanho do vetor (MAX ou TAMFILA)
@@ -22,6 +23,7 @@
 --              fila:  inserir, retirar, iniciar
 --              lista: inserir, retirar, iniciar (valores são nomes)
 --              sbb, avl: inserir, buscar, limpar
+--              rn:    inserir, remover, buscar, limpar
 --   controles  "roteiro" (padrão: só os botões de reprodução) ou "completo"
 --              (o leitor também digita valores e escolhe as operações)
 --
@@ -48,7 +50,7 @@ local function carrega(tipo)
     quarto.doc.include_text("in-header",
       '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
   end
-  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl") and not carregados["sim-base"] then
+  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn") and not carregados["sim-base"] then
     carregados["sim-base"] = true
     quarto.doc.include_text("in-header",
       '<script src="' .. dir .. 'sim-base.js" defer></script>')

@@ -168,6 +168,14 @@ Observe que o caso 1 pode se repetir, subindo pela árvore, no máximo $O(\lg n)
 e que os casos 2 e 3 fazem no máximo duas rotações e encerram a reestruturação. Assim,
 a inserção numa árvore rubro-negra custa $O(\lg n)$.
 
+::: {.simulador tipo="rn" valores="11 2 14 1 7 15 5 8" roteiro="inserir 4"}
+**Os três casos numa só inserção.** O 4 entra como filho de 5, vermelho como o pai:
+o tio, 8, é vermelho (caso 1), e o problema sobe para 7. O pai de 7, o 2, também é
+vermelho, mas o tio, 14, é preto; como 7 é filho direito, uma rotação à esquerda em 2
+leva ao caso 3, que termina com uma rotação à direita em 11. Nós vermelhos são
+redondos, pretos são quadrados, e os quadradinhos são as folhas NIL.
+:::
+
 ## Remoção
 
 A remoção de um nó também pode violar as propriedades da árvore. Ela começa como numa
@@ -198,6 +206,25 @@ Esses casos estão desenhados nos comentários do método `reestruturaRemove`, n
 implementação a seguir. Como na inserção, somente o caso 2 pode se repetir, subindo
 pela árvore, e os demais fazem no máximo três rotações; logo, a remoção também custa
 $O(\lg n)$.
+
+::: {.simulador tipo="rn" valores="50 30 20 60 70 40 80" roteiro="remover 20; remover 30"}
+**Os quatro casos da remoção.** A remoção de 20, uma folha preta, deixa o preto extra
+em x = NIL, cujo irmão, 60, é vermelho (caso 1); depois da rotação, o novo irmão tem o
+filho esquerdo vermelho (caso 3), o que leva ao caso 4. Na remoção de 30, o irmão de
+x e os filhos dele são pretos (caso 2), e o preto extra sobe para o pai, que é
+vermelho e só precisa ser pintado de preto.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira e remova as chaves que quiser e acompanhe os casos da
+reestruturação; abaixo do desenho, a altura de pretos da raiz confirma a propriedade 5.
+Use-o também para conferir as respostas dos exercícios 2 e 3.
+:::
+
+::: {.simulador tipo="rn" controles="completo"}
+**Experimente.** Digite uma ou mais chaves e use Inserir (ou Enter), Remover e Buscar.
+Limpar esvazia a árvore.
+:::
 
 ## Árvores rubro-negras e árvores SBB
 
