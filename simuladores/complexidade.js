@@ -92,8 +92,8 @@
 
   // ==================================================== funções e gráficos
   const PARES = {
-    livro: { f: (n) => 1.5 * n * n + 3.5 * n - 4, g: (n) => n * n, ft: "f(n) = 3/2 n² + 7/2 n − 4", gt: "g(n) = n²", N: 10, passo: 1 },
-    parcelas: { f: (n) => 0.01 * n * n + 10 * n, g: (n) => n * n, ft: "f(n) = 0,01 n² + 10 n", gt: "g(n) = n²", N: 2000, passo: 100 },
+    livro: { f: (n) => 2 * n * n + 6 * n + 4, g: (n) => n * n, ft: "f(n) = 2n² + 6n + 4", gt: "g(n) = n²", N: 10, passo: 1 },
+    parcelas: { f: (n) => 2 * n * n + 100 * n + 1000, g: (n) => n * n, ft: "f(n) = 2n² + 100n + 1000", gt: "g(n) = n²", N: 2000, passo: 100 },
   };
   const ORDENS = [
     { nome: "1", f: () => 1, cor: "o0" },

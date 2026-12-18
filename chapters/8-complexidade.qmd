@@ -38,29 +38,34 @@ de tempo necessária para resolver o problema de tamanho $n$, $f$ é a função 
 **complexidade de tempo**; se $f(n)$ é a quantidade de memória necessária, $f$ é a
 função de **complexidade de espaço**.
 
-Para entender por que as constantes podem ser desprezadas quando $n$ é grande, suponha
-que, ao analisar um algoritmo de ordenação, concluímos que ele leva $0{,}01n^2 + 10n$
-unidades de tempo para ordenar $n$ valores. A @tbl-complexidade-parcelas mostra o
-valor de cada parcela para vários valores de $n$.
+Para entender por que as constantes e os termos de menor ordem podem ser desprezados
+quando $n$ é grande, suponha que, ao analisar um algoritmo de busca de pares
+repetidos numa lista, concluímos que ele executa $2n^2 + 100n + 1000$ operações para
+uma lista de $n$ elementos: $2n^2$ comparações entre os pares, $100n$ operações de
+leitura e preparação de cada elemento e $1000$ operações fixas de inicialização. A
+@tbl-complexidade-parcelas mostra quanto do total se deve ao termo quadrático.
 
-| $n$ | $a = 0{,}01n^2$ | $b = 10n$ | $a + b$ | $\frac{a+b}{n^2}$ |
+| $n$ | $2n^2$ | $100n + 1000$ | $f(n)$ | parte de $2n^2$ em $f(n)$ |
 |------:|------:|------:|------:|------:|
-| 10 | 1 | 100 | 101 | 1,01 |
-| 50 | 25 | 500 | 525 | 0,21 |
-| 100 | 100 | 1.000 | 1.100 | 0,11 |
-| 500 | 2.500 | 5.000 | 7.500 | 0,03 |
-| 1.000 | 10.000 | 10.000 | 20.000 | 0,02 |
-| 5.000 | 250.000 | 50.000 | 300.000 | 0,01 |
-| 10.000 | 1.000.000 | 100.000 | 1.100.000 | 0,01 |
-| 50.000 | 25.000.000 | 500.000 | 25.500.000 | 0,01 |
-| 100.000 | 100.000.000 | 1.000.000 | 101.000.000 | 0,01 |
+| 1 | 2 | 1.100 | 1.102 | 0,2% |
+| 10 | 200 | 2.000 | 2.200 | 9,1% |
+| 50 | 5.000 | 6.000 | 11.000 | 45,5% |
+| 100 | 20.000 | 11.000 | 31.000 | 64,5% |
+| 500 | 500.000 | 51.000 | 551.000 | 90,7% |
+| 1.000 | 2.000.000 | 101.000 | 2.101.000 | 95,2% |
+| 10.000 | 200.000.000 | 1.001.000 | 201.001.000 | 99,5% |
+| 100.000 | 20.000.000.000 | 10.001.000 | 20.010.001.000 | 99,95% |
 
-: Contribuição de cada parcela da função $0{,}01n^2 + 10n$. {#tbl-complexidade-parcelas}
+: Contribuição de cada parte da função $f(n) = 2n^2 + 100n + 1000$. {#tbl-complexidade-parcelas}
 
-Observe que, à medida que $n$ cresce, o tempo de ordenação se torna cada vez mais
-proporcional a $n^2$: a razão $\frac{a+b}{n^2}$ se estabiliza em $0{,}01$, e a parcela
-$10n$, que domina para $n$ pequeno, torna-se desprezível. Para valores pequenos de $n$,
-entretanto, o comportamento pode ser consideravelmente diferente.
+Para listas pequenas, o termo quadrático é quase irrelevante: com $n = 10$, a leitura
+e a inicialização respondem por mais de 90% das operações. A partir de $n = 100$, a
+situação se inverte, e com $n = 10.000$ o termo $2n^2$ já responde por mais de 99% do
+total. Para $n$ grande, portanto, o custo do algoritmo é praticamente proporcional a
+$n^2$, e as demais parcelas, e mesmo a constante 2, pouco informam sobre como ele se
+comporta quando a lista dobra de tamanho: o custo fica cerca de quatro vezes maior.
+Para valores pequenos de $n$, entretanto, o comportamento pode ser consideravelmente
+diferente.
 
 ## Melhor caso, pior caso e caso médio
 
@@ -149,34 +154,36 @@ um número positivo $c$ e um número $n_0$ tais que $f(n) \leq c \cdot g(n)$ par
 $n$ maior que $n_0$.
 :::
 
-Por exemplo, suponha que $f(n) = \frac{3}{2}n^2 + \frac{7}{2}n - 4$ e que
-$g(n) = n^2$. A @tbl-complexidade-fg sugere que $f(n) \leq 2g(n)$ para $n \geq 6$ e,
-portanto, que $f(n) = O(g(n))$, com $c = 2$ e $n_0 = 5$.
+Por exemplo, suponha que $f(n) = 2n^2 + 6n + 4$ e que $g(n) = n^2$. A
+@tbl-complexidade-fg sugere que $f(n) \leq 3g(n)$ para $n \geq 7$ e, portanto, que
+$f(n) = O(g(n))$, com $c = 3$ e $n_0 = 6$. Para $n$ pequeno, as parcelas $6n$ e $4$
+pesam mais que a diferença entre $3n^2$ e $2n^2$, e a desigualdade não vale.
 
-| $n$ | $f(n)$ | $g(n)$ | $2g(n)$ |
+| $n$ | $f(n)$ | $g(n)$ | $3g(n)$ |
 |:---:|:---:|:---:|:---:|
-| 0 | $-4$ | 0 | 0 |
-| 1 | 1 | 1 | 2 |
-| 2 | 9 | 4 | 8 |
-| 3 | 20 | 9 | 18 |
-| 4 | 34 | 16 | 32 |
-| 5 | 51 | 25 | 50 |
-| 6 | 71 | 36 | 72 |
-| 7 | 94 | 49 | 98 |
-| 8 | 120 | 64 | 128 |
+| 0 | 4 | 0 | 0 |
+| 1 | 12 | 1 | 3 |
+| 2 | 24 | 4 | 12 |
+| 3 | 40 | 9 | 27 |
+| 4 | 60 | 16 | 48 |
+| 5 | 84 | 25 | 75 |
+| 6 | 112 | 36 | 108 |
+| 7 | 144 | 49 | 147 |
+| 8 | 180 | 64 | 192 |
+| 9 | 220 | 81 | 243 |
 
-: Valores de $f(n) = \frac{3}{2}n^2 + \frac{7}{2}n - 4$ e de $g(n) = n^2$. {#tbl-complexidade-fg}
+: Valores de $f(n) = 2n^2 + 6n + 4$ e de $g(n) = n^2$. {#tbl-complexidade-fg}
 
 É fácil confirmar que $f(n) = O(g(n))$ com um cálculo mais grosseiro: como $n \leq n^2$
-para $n \geq 1$, temos $f(n) \leq 2n^2 + 4n^2 = 6n^2 = 6g(n)$ para todo $n \geq 1$.
-Não importa que a constante $c = 6$ seja maior que a necessária: a definição exige
-apenas que alguma constante exista.
+e $1 \leq n^2$ para $n \geq 1$, temos $f(n) \leq 2n^2 + 6n^2 + 4n^2 = 12n^2 = 12g(n)$
+para todo $n \geq 1$. Não importa que a constante $c = 12$ seja maior que a necessária:
+a definição exige apenas que alguma constante exista.
 
-::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="O" k="2" controles="completo"}
-**A @tbl-complexidade-fg, linha a linha.** Os pontos de $f(n)$ e de $2g(n)$ são
-desenhados para cada $n$, e o trecho em que $f(n) \leq 2g(n)$ passa a valer fica
+::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="O" k="3" controles="completo"}
+**A @tbl-complexidade-fg, linha a linha.** Os pontos de $f(n)$ e de $3g(n)$ são
+desenhados para cada $n$, e o trecho em que $f(n) \leq 3g(n)$ passa a valer fica
 destacado. Mude a constante $c$, ou a relação (O, Ômega ou Theta), e clique em
-Verificar; há também o exemplo $0{,}01n^2 + 10n$ do início do capítulo.
+Verificar; há também o exemplo $2n^2 + 100n + 1000$ do início do capítulo.
 :::
 
 A @tbl-complexidade-ordens resume as ordens de complexidade mais comuns, da menor para
@@ -257,11 +264,11 @@ positivo e para todo $n$ suficientemente grande.
 
 Por exemplo, as funções $n^2$, $\frac{3}{2}n^2$, $9999n^2$, $\frac{n^2}{1000}$ e
 $n^2 + 100n$ pertencem todas à ordem $\Theta(n^2)$. A função
-$f(n) = \frac{3}{2}n^2 + \frac{7}{2}n - 4$ da @tbl-complexidade-fg também está em
-$\Theta(n^2)$, pois $n^2 \leq f(n) \leq 6n^2$ para todo $n \geq 2$.
+$f(n) = 2n^2 + 6n + 4$ da @tbl-complexidade-fg também está em $\Theta(n^2)$, pois
+$2n^2 \leq f(n) \leq 12n^2$ para todo $n \geq 1$.
 
-::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="theta" k="1 6"}
-**As duas desigualdades de $\Theta$, $n^2 \leq f(n) \leq 6n^2$, verificadas $n$ a
+::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="theta" k="2 12"}
+**As duas desigualdades de $\Theta$, $2n^2 \leq f(n) \leq 12n^2$, verificadas $n$ a
 $n$.**
 :::
 

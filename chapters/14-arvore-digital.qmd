@@ -45,23 +45,24 @@ A condição 1 implica que, se o $j$-ésimo filho de um nó existir, ele corresp
 dígito $d_j$; portanto, o próprio dígito não precisa ser guardado na árvore, pois ele
 é dado pela posição do filho.
 
-Como exemplo, seja o alfabeto de $S$ formado pelos dígitos $\{e, r, s\}$; logo,
-$m = 3$, e a ordem alfabética dos dígitos é $e < r < s$. Considere o conjunto
+Como exemplo, seja o alfabeto de $S$ formado pelos dígitos $\{a, o, r\}$; logo,
+$m = 3$, e a ordem alfabética dos dígitos é $a < o < r$. Considere o conjunto de
+palavras
 
 $$
-S = \{\mathit{erre}, \mathit{erres}, \mathit{es}, \mathit{esse}, \mathit{esses},
-\mathit{se}, \mathit{ser}, \mathit{serre}, \mathit{re}, \mathit{res}, \mathit{rese},
-\mathit{reses}, \mathit{serres}, \mathit{seres}\}.
+S = \{\mathit{a}, \mathit{ar}, \mathit{ara}, \mathit{arar}, \mathit{arara},
+\mathit{aro}, \mathit{ora}, \mathit{orar}, \mathit{oro}, \mathit{rara},
+\mathit{raro}\}.
 $$
 
 A árvore digital definida por esse conjunto de chaves está na @fig-arvoredigital.
 
-![Árvore digital do conjunto de chaves $S$, com o alfabeto $\{e, r, s\}$. Os nós marcados com `*` correspondem a chaves de $S$.](images/arvoredigital.png){#fig-arvoredigital width=55% fig-alt="Árvore ternária cuja raiz tem três ramos, rotulados e, r e s. Cada caminho da raiz até um nó soletra um prefixo de alguma chave, e os nós em que termina uma chave estão marcados com asterisco; por exemplo, o caminho r, e, s termina num nó marcado, que corresponde à chave res."}
+![Árvore digital do conjunto de chaves $S$, com o alfabeto $\{a, o, r\}$. Os nós marcados com `*` correspondem a chaves de $S$.](images/arvoredigital.png){#fig-arvoredigital width=55% fig-alt="Árvore ternária cuja raiz tem três ramos, rotulados a, o e r. Cada caminho da raiz até um nó soletra um prefixo de alguma chave, e os nós em que termina uma chave estão marcados com asterisco; por exemplo, o caminho a, r, a, r, a, o mais longo, termina num nó marcado, que corresponde à chave arara, e passa pelos nós marcados de a, ar, ara e arar. Já os nós de o, or, ra e rar não são marcados."}
 
 Alguns nós da árvore contêm a informação de uma chave reconhecida (neste exemplo,
 marcados com `*`). Esses nós, chamados de **nós terminais**, podem, por exemplo, conter
 um ponteiro para o registro da chave. Note que uma chave pode ser prefixo de outra,
-como *es* e *esse*: por isso um nó terminal pode ter filhos. A árvore digital é,
+como *ar* e *arara*: por isso um nó terminal pode ter filhos. A árvore digital é,
 portanto, uma árvore de ponteiros.
 
 ### Pesquisa
@@ -72,10 +73,10 @@ seguindo, a cada passo, o ramo do próximo dígito. Se ao final desse caminho
 encontra-se um nó terminal, a chave é reconhecida. Se o caminho não existe (falta o
 ramo de algum dígito) ou termina num nó que não é terminal, a chave não é reconhecida.
 
-Por exemplo, para pesquisar *res* na @fig-arvoredigital, seguimos os ramos $r$, $e$ e
-$s$ e chegamos a um nó marcado: a chave está em $S$. Já a pesquisa de *ess* segue os
-ramos $e$, $s$ e $s$ e termina num nó não marcado: *ess* é apenas prefixo de chaves de
-$S$, e não uma chave. Observe que o número de passos da pesquisa depende apenas do
+Por exemplo, para pesquisar *orar* na @fig-arvoredigital, seguimos os ramos $o$, $r$,
+$a$ e $r$ e chegamos a um nó marcado: a chave está em $S$. Já a pesquisa de *rar*
+segue os ramos $r$, $a$ e $r$ e termina num nó não marcado: *rar* é apenas prefixo de
+chaves de $S$, e não uma chave. Observe que o número de passos da pesquisa depende apenas do
 número de dígitos da chave procurada, e não do número de chaves guardadas na árvore.
 
 ### Inclusão
@@ -90,10 +91,10 @@ nós correspondentes aos $k - p$ dígitos restantes, $d(p+1), \ldots, d(k)$, e m
 último deles como terminal. Se a chave inteira já existe como prefixo ($p = k$), basta
 marcar o nó $w$ como terminal.
 
-::: {.simulador tipo="digital" modo="palavras" valores="erre esse re res se ser" roteiro="inserir es erres; buscar res ess"}
-**Inclusão e pesquisa.** A chave *es* já existe como prefixo de *esse*: basta marcar o
-nó como terminal. A chave *erres* acrescenta um só nó, abaixo de *erre*. Depois, a
-pesquisa de *res* termina num nó terminal, e a de *ess*, num nó que não é terminal.
+::: {.simulador tipo="digital" modo="palavras" valores="arar aro ora oro rara raro" roteiro="inserir ar arara; buscar ora rar"}
+**Inclusão e pesquisa.** A chave *ar* já existe como prefixo de *arar*: basta marcar o
+nó como terminal. A chave *arara* acrescenta um só nó, abaixo de *arar*. Depois, a
+pesquisa de *ora* termina num nó terminal, e a de *rar*, num nó que não é terminal.
 Os filhos de cada nó aparecem na ordem do alfabeto, e os terminais, marcados com `*`.
 :::
 
@@ -677,8 +678,8 @@ Enter) e Buscar. Limpar esvazia a árvore.
 2. Implemente uma estrutura de dados e a rotina para buscar uma chave numa árvore
    digital $m$-ária já construída, em que cada nó tem um vetor de $m$ ponteiros, um
    para cada dígito do alfabeto.
-3. Na @fig-arvoredigital, quantos nós são visitados na pesquisa da chave *serres*? E na
-   pesquisa de *sess*, que não pertence a $S$?
+3. Na @fig-arvoredigital, quantos nós são visitados na pesquisa da chave *arara*? E na
+   pesquisa de *orro*, que não pertence a $S$?
 4. Insira, na *trie* da @fig-trie2, as chaves A = 010001 e S = 101011, desenhando a
    árvore após cada inserção.
 5. Insira as mesmas chaves do exercício anterior na árvore PATRICIA da @fig-patricia3.
