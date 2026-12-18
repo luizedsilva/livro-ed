@@ -85,6 +85,12 @@ contando o número de registros consultados, temos:
 - caso médio: $f(n) = \frac{n+1}{2}$ (supondo que a chave esteja no arquivo e que todas
   as posições sejam igualmente prováveis).
 
+::: {.simulador tipo="complexidade" modo="busca" valores="15 8 23 4 42 16 9 31" roteiro="15; 16; 50" controles="completo"}
+**A busca sequencial num arquivo de 8 registros.** A chave 15 está no primeiro
+registro (melhor caso), a 16 no meio, e a 50 não está no arquivo (pior caso). Digite
+outro vetor ou outra chave e clique em Buscar.
+:::
+
 ## Passos e operação dominante
 
 Para determinar a função de custo de um algoritmo, primeiro o dividimos em unidades
@@ -108,6 +114,11 @@ Cada passo corresponde à troca de posição de dois elementos da sequência, is
 três atribuições. O número de passos é, portanto, igual ao número de execuções do
 bloco do `for`, que é $\lfloor n/2 \rfloor$, para $n > 1$, em que $\lfloor x \rfloor$
 representa o valor de $x$ arredondado para baixo.
+
+::: {.simulador tipo="complexidade" modo="inverte" valores="10 20 30 40 50 60 70" controles="completo"}
+**O trecho invertendo uma sequência de 7 elementos, em $\lfloor 7/2 \rfloor = 3$
+passos.** Experimente com um número par de elementos.
+:::
 
 ## Notações O, Ômega e Theta
 
@@ -161,6 +172,13 @@ para $n \geq 1$, temos $f(n) \leq 2n^2 + 4n^2 = 6n^2 = 6g(n)$ para todo $n \geq 
 Não importa que a constante $c = 6$ seja maior que a necessária: a definição exige
 apenas que alguma constante exista.
 
+::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="O" k="2" controles="completo"}
+**A @tbl-complexidade-fg, linha a linha.** Os pontos de $f(n)$ e de $2g(n)$ são
+desenhados para cada $n$, e o trecho em que $f(n) \leq 2g(n)$ passa a valer fica
+destacado. Mude a constante $c$, ou a relação (O, Ômega ou Theta), e clique em
+Verificar; há também o exemplo $0{,}01n^2 + 10n$ do início do capítulo.
+:::
+
 A @tbl-complexidade-ordens resume as ordens de complexidade mais comuns, da menor para
 a maior.
 
@@ -175,6 +193,12 @@ a maior.
 | $f(n) = O(2^n)$ | *Complexidade exponencial*: ocorre na solução de problemas quando se usa força bruta. |
 
 : Ordens de complexidade mais comuns. {#tbl-complexidade-ordens}
+
+::: {.simulador tipo="complexidade" modo="crescimento" tamanho="20" controles="completo"}
+**As ordens da @tbl-complexidade-ordens, para $n$ de 1 a 20.** Com o eixo vertical em
+escala logarítmica, todas cabem no gráfico; troque para a escala linear e veja as
+ordens menores "sumirem" perto do eixo horizontal.
+:::
 
 #### Operações com a notação O
 
@@ -236,6 +260,11 @@ $n^2 + 100n$ pertencem todas à ordem $\Theta(n^2)$. A função
 $f(n) = \frac{3}{2}n^2 + \frac{7}{2}n - 4$ da @tbl-complexidade-fg também está em
 $\Theta(n^2)$, pois $n^2 \leq f(n) \leq 6n^2$ para todo $n \geq 2$.
 
+::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="theta" k="1 6"}
+**As duas desigualdades de $\Theta$, $n^2 \leq f(n) \leq 6n^2$, verificadas $n$ a
+$n$.**
+:::
+
 ## Algoritmos ótimos
 
 A noção de complexidade está relacionada a um algoritmo específico. Uma questão mais
@@ -278,6 +307,12 @@ maior, é preciso mostrar, por meio de comparações, que cada um dos outros $n 
 elementos é menor do que algum outro elemento. Cada comparação pode "eliminar" no
 máximo um candidato a maior; logo, $n - 1$ comparações são necessárias, e o limite
 inferior do problema é $n - 1$, exatamente o custo da função `MAX`.
+
+::: {.simulador tipo="complexidade" modo="max" valores="12 35 7 48 23 51 16" controles="completo"}
+**A função `MAX` num vetor de 7 elementos: $7 - 1 = 6$ comparações**, qualquer que
+seja a ordem dos valores. Experimente com um vetor em ordem crescente e com um em
+ordem decrescente.
+:::
 
 ## Exercícios
 
