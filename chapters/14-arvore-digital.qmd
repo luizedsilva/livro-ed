@@ -90,6 +90,13 @@ nós correspondentes aos $k - p$ dígitos restantes, $d(p+1), \ldots, d(k)$, e m
 último deles como terminal. Se a chave inteira já existe como prefixo ($p = k$), basta
 marcar o nó $w$ como terminal.
 
+::: {.simulador tipo="digital" modo="palavras" valores="erre esse re res se ser" roteiro="inserir es erres; buscar res ess"}
+**Inclusão e pesquisa.** A chave *es* já existe como prefixo de *esse*: basta marcar o
+nó como terminal. A chave *erres* acrescenta um só nó, abaixo de *erre*. Depois, a
+pesquisa de *res* termina num nó terminal, e a de *ess*, num nó que não é terminal.
+Os filhos de cada nó aparecem na ordem do alfabeto, e os terminais, marcados com `*`.
+:::
+
 ## Árvore digital binária (*trie*)
 
 Se consideramos a chave como uma sequência de bits ($m = 2$), temos um caso particular
@@ -133,10 +140,17 @@ A árvore da @fig-trie2 apresenta o resultado da inserção das chaves W = 11011
 K = 100010. Observe que a inserção da chave W determina a criação de um novo nó
 externo, visto que a pesquisa termina num nó externo vazio (nenhuma chave começa com
 11). Já a inserção da chave K termina num nó externo não vazio, o da chave J; como J =
-100001 e K = 100010 só diferem no quinto bit, novos nós internos, para o terceiro, o
-quarto e o quinto bits, são incluídos na árvore.
+100001 e K = 100010 só diferem no quinto bit, novos nós internos, que testam o quarto e
+o quinto bits, são incluídos na árvore no lugar de J.
 
 ![*Trie* após a inserção das chaves W = 110110 e K = 100010.](images/trie2.png){#fig-trie2 width=55%}
+
+::: {.simulador tipo="digital" modo="trie" valores="B C H J Q" roteiro="buscar H; inserir W K"}
+**A *trie* das figuras.** A árvore começa com as chaves B, C, H, J e Q. A pesquisa de
+H testa três bits. Na inserção de W, o ramo 1 do segundo bit está vazio; na de K, a
+pesquisa chega a J, e são criados nós internos até o quinto bit, o primeiro em que
+J e K diferem. No alto, os bits da chave em uso, numerados de 1 a 6.
+:::
 
 ## Implementação da árvore digital
 
@@ -347,6 +361,22 @@ Na árvore construída por esse programa, as palavras "luiz" e "lucas" compartil
 nós do prefixo "lu", e "joao" e "jose", os do prefixo "jo"; as demais palavras começam
 por letras diferentes e ocupam, cada uma, um ramo próprio a partir da raiz.
 
+::: {.simulador tipo="digital" modo="palavras" valores="luiz lucas eduardo pedro antonio carlos joao jose" roteiro="listar; buscar pedro"}
+**A árvore do programa principal.** As oito palavras já foram inseridas; o roteiro
+faz `obtemPalavras`, que percorre a árvore e acrescenta à lista cada palavra
+terminada num nó marcado, e `contemPalavra("pedro")`.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira e pesquise as palavras que quiser e use Listar para
+obter a lista em ordem alfabética. Ele também serve para conferir o exercício 1.
+:::
+
+::: {.simulador tipo="digital" modo="palavras" controles="completo"}
+**Experimente.** Digite uma ou mais palavras e use Inserir (ou Enter), Buscar e
+Listar. Limpar esvazia a árvore.
+:::
+
 ## Árvore PATRICIA
 
 Uma variação da árvore digital binária é a **árvore PATRICIA**, cujo nome é a sigla de
@@ -392,6 +422,12 @@ que testa o bit 2, deve ser inserido entre os nós de índice 1 e 3, conforme a
 subárvore que já existia, cujas chaves têm todas o segundo bit 0, fica à esquerda.
 
 ![Árvore PATRICIA após a inserção da chave W = 110110.](images/patricia3.png){#fig-patricia3 width=40%}
+
+::: {.simulador tipo="digital" modo="patricia" valores="B C H J Q" roteiro="inserir K W"}
+**As inserções de K e W, passo a passo.** Cada nó interno mostra o índice do bit que
+testa. Em cada inserção, a descida chega a um nó externo, as duas chaves são
+comparadas bit a bit, e `insereEntre` desce de novo até o lugar do novo nó interno.
+:::
 
 Numa árvore PATRICIA, todo nó interno tem exatamente dois filhos. Por isso, uma árvore
 PATRICIA com $n$ chaves tem exatamente $n - 1$ nós internos, qualquer que seja o
@@ -606,6 +642,24 @@ códigos da @tbl-chaves-trie. Por isso, a árvore impressa pelo programa não é
 Com os códigos ASCII, Q é a única chave com o segundo bit igual a 1; por isso, a raiz
 testa o bit 2. Entre as demais, o bit 3 separa B e C (bit 0) de H e J (bit 1); o bit 5
 separa H de J; e o bit 6 separa B de C.
+
+::: {.content-visible when-format="html"}
+Nos simuladores a seguir, insira e pesquise chaves de 6 bits numa *trie* e numa árvore
+PATRICIA. Uma chave pode ser uma letra da @tbl-chaves-trie (ou A = 010001 e
+S = 101011, dos exercícios), uma sequência de 6 bits ou um nome seguido dos bits, como
+`K=100010`. Insira as mesmas chaves nos dois e compare o número de nós internos;
+use-os também para conferir os exercícios 4, 5 e 8.
+:::
+
+::: {.simulador tipo="digital" modo="trie" controles="completo"}
+**Experimente com a *trie*.** Digite uma ou mais chaves e use Inserir (ou Enter) e
+Buscar. Limpar esvazia a árvore.
+:::
+
+::: {.simulador tipo="digital" modo="patricia" controles="completo"}
+**Experimente com a árvore PATRICIA.** Digite uma ou mais chaves e use Inserir (ou
+Enter) e Buscar. Limpar esvazia a árvore.
+:::
 
 ## Exercícios
 

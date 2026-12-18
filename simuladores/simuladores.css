@@ -209,3 +209,21 @@
 .splay-svg .splay-cab { font: 700 13px var(--bs-font-monospace, monospace); fill: #57606a; text-anchor: middle; }
 .splay-svg .splay-vazia { font: italic 12px system-ui, sans-serif; fill: #9aa4b1; text-anchor: middle; }
 .abb-no.mudou circle { fill: #f5b84a; stroke: #a8650a; stroke-width: 2.6; }
+
+/* ---------- árvores digitais (digital.js) ---------- */
+.abb-no.dig-ext rect { fill: #e8eef7; stroke: #4a6fa5; stroke-width: 1.8; }
+.abb-no.dig-ext.caminho rect { fill: #fff3d6; stroke: #c98a1a; }
+.abb-no.dig-ext.atual rect   { fill: #f5b84a; stroke: #a8650a; stroke-width: 3; }
+.abb-no.dig-ext.achado rect, .abb-no.dig-ext.novo rect { fill: #9fd9a8; stroke: #2e7d3a; stroke-width: 2.6; }
+.abb-no.dig-ext.remover rect { fill: #f4a6a6; stroke: #b03030; stroke-width: 2.6; }
+.abb-no.dig-fim circle { stroke-width: 2.6; }
+.abb-no.dig-fim text { font-size: 20px; }
+.dig-svg .dig-ramo { font: 600 12px var(--bs-font-monospace, monospace); fill: #57606a; text-anchor: middle; }
+.dig-svg .dig-ind  { font: 9px var(--bs-font-monospace, monospace); fill: #8a94a3; text-anchor: middle; }
+.dig-svg .dig-nome { font: 700 12px var(--bs-font-monospace, monospace); fill: #333; text-anchor: end; dominant-baseline: middle; }
+.dig-cel rect { fill: #fff; stroke: #b9c3d0; }
+.dig-cel text { font: 13px var(--bs-font-monospace, monospace); fill: #333; text-anchor: middle; dominant-baseline: middle; }
+.dig-cel.feito rect  { fill: #eef1f5; }
+.dig-cel.feito text  { fill: #8a94a3; }
+.dig-cel.atual rect  { fill: #f5b84a; stroke: #a8650a; }
+.dig-cel.difere rect { fill: #f4a6a6; stroke: #b03030; }
