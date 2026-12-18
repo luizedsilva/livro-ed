@@ -283,7 +283,8 @@
       let codigoSaida;
       try {
         codigoSaida = await rodaWasi(this.cc, arqs, {
-          args: ["/usr/bin/cc", "-o", "/home/a.wasm", "/home/" + nome],
+          // pilha de 1 MB (o padrão do xcc, 8 KB, não comporta vetores locais grandes)
+          args: ["/usr/bin/cc", "--stack-size=1048576", "-o", "/home/a.wasm", "/home/" + nome],
           saida: msg, erro: msg,
         });
       } catch (e) {

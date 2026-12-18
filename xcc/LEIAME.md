@@ -47,3 +47,16 @@ sh xcc/ferramentas/gerar.sh
 ```
 
 Precisa de git, gcc, make e python3. O commit do xcc está fixado no script.
+
+O script aplica três correções à biblioteca do xcc (os arquivos `.patch` em
+`ferramentas/`), achadas comparando a saída dos programas do livro com a do gcc:
+
+- `scanf-eof.patch`: `scanf("%s")` no fim da entrada devolvia 1 sem terminar a
+  cadeia, e o programa entrava em laço;
+- `printf-largura.patch`: `printf("%5d", -1)` escrevia `-   1` em vez de `   -1`,
+  e `%5c` ignorava a largura;
+- `puts-vazio.patch`: `puts("")` não escrevia a quebra de linha.
+
+Os programas são compilados com uma pilha de 1 MB (`--stack-size`, em
+`xcc-runtime.js`): a pilha padrão do xcc, de 8 KB, não comporta vetores locais
+grandes, como os do programa de Huffman.

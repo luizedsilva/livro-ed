@@ -1,0 +1,42 @@
+diff --git a/libsrc/stdio/vfprintf.c b/libsrc/stdio/vfprintf.c
+index e40bbea..5e3e35b 100644
+--- a/libsrc/stdio/vfprintf.c
++++ b/libsrc/stdio/vfprintf.c
+@@ -402,9 +402,18 @@ int vfprintf(FILE *fp, const char *fmt_, va_list ap) {
+         }
+         bool negative = x < 0;
+         unsigned long long ux = negative ? -x : x;
++        char *p = snprintullong2(bufend, ux, 10, kHexDigits);
++        if (!leftalign && padding != '0' && suborder <= 0) {
++          // alinhado a direita com espacos: o sinal vem junto do numero ("   -1")
++          if (negative)
++            *(--p) = '-';
++          else if (sign)
++            *(--p) = '+';
++          o += snprintstr(fp, p, order, suborder, leftalign, padding);
++          break;
++        }
+         if (negative || order > 0 || sign)
+           o += sprintsign(fp, negative, sign, &order);
+-        char *p = snprintullong2(bufend, ux, 10, kHexDigits);
+         if (suborder > order) {
+           order = suborder;
+           padding = '0';
+@@ -466,8 +475,17 @@ int vfprintf(FILE *fp, const char *fmt_, va_list ap) {
+       }
+       break;
+     case 'c':
++      // largura tambem vale para %c ("%5c" alinha a direita)
++      if (!leftalign && order > 1) {
++        putpadding(fp, order - 1, ' ');
++        o += order - 1;
++      }
+       _fputc(va_arg(ap, unsigned int), fp);
+       ++o;
++      if (leftalign && order > 1) {
++        putpadding(fp, order - 1, ' ');
++        o += order - 1;
++      }
+       break;
+     case '%':
+       _fputc(c, fp);

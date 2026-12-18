@@ -735,7 +735,7 @@ na própria repetição `while (b > a)`.
      ordena(Area, 0, tamArea). As variáveis Linf e Lsup estavam com os nomes trocados em
      relação ao texto (Lsup começava em MIN); os nomes foram trocados e MIN/MAX
      substituídos por INT_MIN/INT_MAX. O main passou a usar um vetor de dados. -->
-```c
+```{.c .executavel}
 /*
  * Simulador do algoritmo de ordenacao externa
  * QUICKSORT EXTERNO

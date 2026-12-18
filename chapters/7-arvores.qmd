@@ -417,7 +417,7 @@ removidas variáveis não usadas e o trecho comentado que lia os símbolos e as
 frequências do teclado; o traço sob o cabeçalho da tabela passou de 79 para 40
 caracteres. -->
 
-```c
+```{.c .executavel}
 /*+----------------------------------------------------------------+
   | Tecnica de compactacao pelo metodo de HUFFMAN.                 |
   |                                                                |

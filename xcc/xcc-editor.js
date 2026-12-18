@@ -78,8 +78,8 @@
     const areaEditor = el("div", "xcc-editor");
     div.append(barra);
     if (prefixo) {
-      const nota = el("div", "xcc-inclui", "Este trecho é compilado junto com as funções apresentadas antes, no texto (" +
-        linhasPrefixo + " linhas, ocultas aqui).");
+      const nota = el("div", "xcc-inclui", "Na compilação, as declarações e funções apresentadas antes, no texto (" +
+        linhasPrefixo + " linhas, ocultas aqui), entram no lugar do comentário “incluir aqui”.");
       div.append(nota);
     }
     div.append(areaEditor);
@@ -116,11 +116,23 @@
       marcadas = [];
     }
     // as linhas das mensagens contam o código incluído: desconta
+    // O código incluído entra logo depois da linha com o comentário
+    // "incluir aqui" (ou no começo, se não houver esse comentário).
+    let ponto = 0;
+    function monta() {
+      const linhas = editor.getValue().split("\n");
+      if (!prefixo) return linhas.join("\n");
+      const k = linhas.findIndex((l) => /incluir aqui/i.test(l));
+      ponto = k + 1;
+      return linhas.slice(0, ponto).join("\n") + (ponto ? "\n" : "") + prefixo + linhas.slice(ponto).join("\n");
+    }
     function ajustaLinhas(msgs) {
       if (!linhasPrefixo) return msgs;
       return msgs.replace(/main\.c\((\d+)\)/g, (t, n) => {
-        const l = Number(n) - linhasPrefixo;
-        return l > 0 ? "main.c(" + l + ")" : "código incluído(" + n + ")";
+        n = Number(n);
+        if (n <= ponto) return t;
+        if (n <= ponto + linhasPrefixo) return "código incluído(" + (n - ponto) + ")";
+        return "main.c(" + (n - linhasPrefixo) + ")";
       });
     }
     function marcaErros(msgs) {
@@ -188,7 +200,7 @@
           (erro.message || erro) + ").\nAbra o livro pelo site ou com quarto preview." });
         return;
       }
-      worker.postMessage({ codigo: prefixo + editor.getValue(), entrada: e });
+      worker.postMessage({ codigo: monta(), entrada: e });
     }
     executar.onclick = roda;
     parar.onclick = () => {

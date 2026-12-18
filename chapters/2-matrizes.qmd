@@ -61,7 +61,7 @@ end.
 
 Na linguagem C, a mesma estrutura fica assim:
 
-```c
+```{.c .executavel}
 #include <stdio.h>
 
 int main(void)
@@ -105,7 +105,7 @@ As matrizes também podem ter elementos de tipos estruturados. A estrutura de da
 representa os sinais nos quadrantes do plano cartesiano pode, por exemplo, ser um
 vetor de registros, cada um com os campos `x` e `y`:
 
-```c
+```{.c .executavel}
 #include <stdio.h>
 
 int main(void)
@@ -200,7 +200,7 @@ $$
 No programa a seguir, o ponteiro `vetor` recebe o endereço do início da matriz, e os
 elementos são mostrados por meio dele, com a fórmula acima:
 
-```c
+```{.c .executavel}
 #include <stdio.h>
 
 int main(void)
@@ -252,7 +252,7 @@ $N \times N$ ocupa, assim, $N$ posições, em vez de $N^2$.
 
 <!-- Revisar: CONSUL não devolvia valor quando os índices eram inválidos; acrescentado `return 0`. -->
 
-```c
+```{.c .executavel entrada="5 7 9"}
 #include <stdio.h>
 #include <stdlib.h>
 

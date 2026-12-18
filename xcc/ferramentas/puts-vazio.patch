@@ -1,0 +1,15 @@
+diff --git a/libsrc/stdio/fputs.c b/libsrc/stdio/fputs.c
+index 0189ea1..9b97384 100644
+--- a/libsrc/stdio/fputs.c
++++ b/libsrc/stdio/fputs.c
+@@ -3,6 +3,8 @@
+ 
+ // Result: Success => positive value, Failure => EOF
+ int fputs(const char *s, FILE *fp) {
+-  size_t result = fwrite(s, 1, strlen(s), fp);
+-  return result != 0 ? result : EOF;
++  // uma cadeia vazia nao e erro (puts("") deve escrever so a quebra de linha)
++  size_t len = strlen(s);
++  size_t result = fwrite(s, 1, len, fp);
++  return result == len ? (int)len : EOF;
+ }

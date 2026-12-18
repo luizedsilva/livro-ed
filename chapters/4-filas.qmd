@@ -56,7 +56,7 @@ vetor:
 
 <!-- Revisar: o teste de fila cheia era `f->tam == TAMFILA-1`, que deixava uma posição do vetor sem uso; como a fila guarda o tamanho, o teste foi trocado por `f->tam == TAMFILA`. -->
 
-```c
+```{.c #fila-vetor}
 #define TAMFILA 100
 
 struct fila {
@@ -160,7 +160,7 @@ na fila como dois inteiros consecutivos: primeiro a linha, depois a coluna.
 
 <!-- Revisar: o original incluía `dos.h` (DOS) e tinha `clrscr()` comentado; o include foi removido e a imagem é desenhada no terminal com `printf`, separada por uma linha em branco. Corrigido o valor `1.0` (digitado no lugar de `1,0`) na nona linha da imagem, que deixava o vetor com um elemento a menos. -->
 
-```c
+```{.c .executavel inclui="fila-vetor"}
 /*+---------------------------------------------------------+
   | Aplicacao para a estrutura de FILA                      |
   |             Colorir regioes graficas                    |

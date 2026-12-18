@@ -154,7 +154,7 @@ diretamente; passaram a usar a constante MAX, que estava definida mas não era u
 O main ganhou o tipo int e return 0; o getchar() final (para segurar a janela do
 console) e o #include <string.h>, não usado, foram retirados. -->
 
-```c
+```{.c .executavel}
 /*+--------------------------------------------------------------+
   | Implementacao de Tabela Hash                                 |
   | Por Luiz Eduardo da Silva                                    |

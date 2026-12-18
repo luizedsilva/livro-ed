@@ -174,3 +174,10 @@
 .sim-seta.ant path { fill: #6a4c93; } .sim-svg .sim-seta.ant text { fill: #6a4c93; }
 .sim-seta.aux path { fill: #c98a1a; } .sim-svg .sim-seta.aux text { fill: #a8650a; }
 .sim-seta.mudou text { text-decoration: underline; }
+
+/* ---------- árvore SBB (sbb.js) ---------- */
+.sbb-horiz { stroke: #c98a1a; stroke-width: 3.2; }
+.sbb-horiz.nova { stroke: #2e7d3a; }
+.sbb-horiz.conflito, .abb-aresta.conflito { stroke: #b03030; stroke-width: 3.6; }
+.abb-no.trio circle { fill: #f4c7c7; stroke: #b03030; stroke-width: 2.6; }
+.sbb-alerta { color: #b03030; font-weight: 600; }

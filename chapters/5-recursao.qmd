@@ -58,7 +58,7 @@ $$
 A função em C segue diretamente a definição: a condição de parada é $n = 0$, e a
 chamada recursiva calcula o fatorial de $n - 1$.
 
-```c
+```{.c .executavel}
 #include <stdio.h>
 
 int fat(int n) {
@@ -157,7 +157,7 @@ O procedimento `hanoi` a seguir recebe o número de discos e os nomes das torres
 origem (`a`), auxiliar (`b`) e destino (`c`), e mostra os movimentos necessários. Cada
 disco é identificado pelo seu tamanho, de 1 (o menor) a $n$ (o maior).
 
-```c
+```{.c .executavel}
 #include <stdio.h>
 
 void hanoi(int n, char a, char b, char c) {

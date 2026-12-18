@@ -16,6 +16,11 @@ cd "$TMP/xcc"
 git checkout -q "$COMMIT"
 # correção: scanf("%s") no fim da entrada (devolvia 1 sem terminar a cadeia)
 git apply "$FERR/scanf-eof.patch"
+# correção: printf("%5d", -1) escrevia "-   1" em vez de "   -1", e "%5c"
+# ignorava a largura
+git apply "$FERR/printf-largura.patch"
+# correção: puts("") não escrevia a quebra de linha (fputs("") devolvia EOF)
+git apply "$FERR/puts-vazio.patch"
 
 # 1. compilador nativo que gera WebAssembly (wcc); a etapa das bibliotecas
 #    falha sem o llvm-ar, e é refeita abaixo

@@ -67,7 +67,7 @@ na chamada da rotina.
 <!-- Revisar: a função mostra original acessava itens[fim] mesmo com a lista vazia
 (fim = -1); foi reescrita para tratar a lista vazia e mudar de linha no fim. -->
 
-```c
+```{.c .executavel}
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -225,7 +225,7 @@ C11) foi trocada pela função leLinha, que usa fgets; a operação passou a ace
 I/R maiúsculas ou minúsculas (o original testava só minúsculas, embora pedisse
 maiúsculas); o getchar() final, que apenas segurava a janela, foi removido. -->
 
-```c
+```{.c .executavel entrada="I\nCarlos\nI\nAna\nI\nBruno\nR\nAna\n."}
 /*+---------------------------------------------------+
   | Implementacao de lista encadeada num vetor.       |
   | Por Luiz Eduardo da Silva                         |
@@ -614,7 +614,7 @@ vazia.
 <!-- Revisar: gets (removida do C11) foi trocada pela função leLinha, que usa
 fgets; o getchar() final, que apenas segurava a janela, foi removido. -->
 
-```c
+```{.c .executavel entrada="Carlos\nAna\nBruno\n.\nAna\n."}
 /*+----------------------------------------------------------+
   | Implementacao de lista encadeada por alocacao dinamica.  |
   | Por Luiz Eduardo da Silva                                |
@@ -904,7 +904,7 @@ de memória. A lista vazia é representada por `NULL`.
 tratava a lista vazia: "[]" era lida como [[]]; foi acrescentado, antes do switch, o teste
 do caso "[]". Comentários "//" trocados por "/* */". -->
 
-```c
+```{.c .executavel}
 /*+-----------------------------------------------------+
   | Implementacao de Lista Generalizada                 |
   | Por Luiz Eduardo da Silva.                          |

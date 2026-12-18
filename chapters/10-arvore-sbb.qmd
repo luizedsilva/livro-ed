@@ -115,6 +115,36 @@ horizontalmente a 2, e uma nova transformação Direita-Direita é feita na raiz
 a ser o nó 4. Por fim, 8 é ligado horizontalmente a 7 (@fig-sbb-8). Observe que todos
 os caminhos da raiz até as folhas têm o mesmo número de apontadores verticais.
 
+::: {.simulador tipo="sbb" roteiro="inserir 1 2 3 4 5 6 7 8"}
+**A sequência da @fig-exemplo-sbb, passo a passo.** Os apontadores horizontais
+estão em laranja (em verde, quando acabam de ficar horizontais), e os dois
+horizontais sucessivos que exigem uma transformação, em vermelho. Abaixo do
+desenho, o número de apontadores verticais em cada caminho confirma a primeira
+propriedade da árvore SBB.
+:::
+
+::: {.content-visible when-format="html"}
+As inserções em ordem crescente só produzem transformações Direita-Direita. Com
+chaves fora de ordem aparecem também as outras três:
+:::
+
+::: {.simulador tipo="sbb" roteiro="inserir 70 90 20 30 60 50 80"}
+**As quatro transformações.** A inserção de 30 provoca uma Esquerda-Direita
+(70 → 20 → 30); a de 50, uma Esquerda-Esquerda (70 → 60 → 50); e a de 80, uma
+Direita-Esquerda (70 → 90 → 80), cujo resultado cria dois horizontais sucessivos
+mais acima, desfeitos por uma Direita-Direita (30 → 60 → 80).
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira as chaves que quiser e acompanhe as transformações;
+use-o também para conferir as respostas dos exercícios.
+:::
+
+::: {.simulador tipo="sbb" controles="completo"}
+**Experimente.** Digite uma ou mais chaves e use Inserir (ou Enter) e Buscar.
+Limpar esvazia a árvore.
+:::
+
 ## Implementação
 
 A implementação a seguir, em Java, representa cada nó pela classe `No`, com a chave
