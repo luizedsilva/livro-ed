@@ -181,3 +181,8 @@
 .sbb-horiz.conflito, .abb-aresta.conflito { stroke: #b03030; stroke-width: 3.6; }
 .abb-no.trio circle { fill: #f4c7c7; stroke: #b03030; stroke-width: 2.6; }
 .sbb-alerta { color: #b03030; font-weight: 600; }
+
+/* ---------- árvore AVL (avl.js) ---------- */
+.avl-fb { font: 600 11px var(--bs-font-monospace, monospace); fill: #6b7280; dominant-baseline: middle; }
+.avl-fb.inclinado { fill: #3d5c8a; }
+.avl-fb.desregulado { fill: #b03030; font-size: 13px; }

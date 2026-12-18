@@ -187,6 +187,37 @@ fatores do caminho (@fig-avl-8). Observe que, mesmo com as chaves chegando em or
 crescente, a pior situação para uma árvore binária de busca comum, a árvore continua
 com altura logarítmica.
 
+::: {.simulador tipo="avl" roteiro="inserir 1 2 3 4 5 6 7 8"}
+**A sequência da @fig-exemplo-avl, passo a passo.** O número ao lado de cada nó é o
+seu fator de balanceamento (em vermelho, quando o nó fica desregulado). Na volta da
+recursão, cada nó do caminho atualiza o seu fator enquanto `altera` for verdadeiro.
+:::
+
+::: {.content-visible when-format="html"}
+Com chaves fora de ordem podem ser necessárias as rotações duplas. No exemplo a
+seguir, a inserção de 30 desregula a raiz 60, cujo filho esquerdo, 20, tem fator de
+sinal contrário: é feita uma rotação esquerda-direita, e os fatores são ajustados
+como na @fig-fb-esquerdadireita b.
+:::
+
+::: {.simulador tipo="avl" valores="60 20 80 10 40" roteiro="inserir 30"}
+**Uma rotação esquerda-direita.** O neto 40 sobe dois níveis e passa a ser a raiz;
+como o fator de 40 era 1 (inserção à sua esquerda), 20 fica com fator 0 e 60 com
+fator $-1$.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira as chaves que quiser e acompanhe os fatores de
+balanceamento e as rotações; use-o também para conferir as respostas dos exercícios.
+Abaixo do desenho, compare a altura da árvore com $\log_2(n + 1) - 1$, a menor altura
+possível para $n$ nós.
+:::
+
+::: {.simulador tipo="avl" controles="completo"}
+**Experimente.** Digite uma ou mais chaves e use Inserir (ou Enter) e Buscar.
+Limpar esvazia a árvore.
+:::
+
 ### Implementação
 
 A implementação a seguir, em Java, guarda chaves do tipo `String`. A classe `No` tem
