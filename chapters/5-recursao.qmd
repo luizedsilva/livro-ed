@@ -109,6 +109,13 @@ cada chamada fica esperando o resultado da seguinte. Ao atingir a condição de 
 no passo 5, as chamadas começam a terminar, na ordem inversa, e cada uma completa a sua
 multiplicação com o resultado devolvido pela chamada que ela fez.
 
+::: {.simulador tipo="recursao" modo="fatorial" valores="4" controles="completo"}
+**O cálculo de `fat(4)`, passo a passo.** À esquerda, o código, com a linha em
+execução; à direita, a pilha de execução, com um registro de ativação para cada
+chamada (o topo fica em cima). Compare com a @tbl-pilha-fat. Mude o valor de `n` (de
+0 a 12) e clique em Calcular.
+:::
+
 Essa relação também explica por que a recursão costuma ser menos eficiente que a
 repetição: cada chamada gasta tempo para empilhar e desempilhar o seu registro de
 ativação e ocupa memória na pilha enquanto não termina. Se a recursão for muito
@@ -190,6 +197,14 @@ leva o disco 3 para C, e os três últimos levam os discos menores de B para C:
  mover 2 de B para C
  mover 1 de A para C
 ```
+
+::: {.simulador tipo="recursao" modo="hanoi" valores="4" controles="completo"}
+**As Torres de Hanói com quatro discos, como no programa.** Acompanhe ao mesmo tempo
+as torres, a saída do programa, o código e a pilha de execução: cada registro de
+`hanoi` mostra os seus parâmetros e o passo (1, 2 ou 3) em que está. Mude o número
+de discos (de 1 a 6) e clique em Resolver; use o simulador para conferir os
+exercícios 9 e 10.
+:::
 
 ## Exercícios
 

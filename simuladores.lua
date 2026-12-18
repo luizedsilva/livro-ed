@@ -15,7 +15,8 @@
 --              "rn" (árvore rubro-negra: inserção e remoção) "splay" (top-down)
 --              "digital" (modo palavras, trie ou patricia) "arvoreb" (árvore B)
 --              "hash" (espalhamento: modo externo ou aberto)
---              ou "ordenacao" (métodos de ordenação interna)
+--              "ordenacao" (métodos de ordenação interna)
+--              ou "recursao" (modo fatorial ou hanoi; valores = n)
 --   modo       lista: "ponteiros" (padrão, malloc/free) ou "vetor" (com/dispo)
 --   preparo    lista: operações feitas sem animação, antes do roteiro
 --   inicial    splay: "abb" monta os valores como numa árvore binária de busca comum
@@ -65,7 +66,7 @@ local function carrega(tipo)
     quarto.doc.include_text("in-header",
       '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
   end
-  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao") and not carregados["sim-base"] then
+  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao" or tipo == "recursao") and not carregados["sim-base"] then
     carregados["sim-base"] = true
     quarto.doc.include_text("in-header",
       '<script src="' .. dir .. 'sim-base.js" defer></script>')

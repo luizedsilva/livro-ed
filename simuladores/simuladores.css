@@ -299,3 +299,27 @@
 .ord-no.comp circle, .ord-no.mudou circle { fill: #f5b84a; stroke: #a8650a; stroke-width: 2.4; }
 .sim-k { width: 3.5em; }
 .abb-svg .rn-rotulo { font: italic 600 12px var(--bs-font-monospace, monospace); fill: #a8650a; text-anchor: middle; }
+
+/* ---------- recursão (recursao.js) ---------- */
+.rec-svg text { dominant-baseline: central; }
+.rec-svg .rec-tit { font: 600 11px system-ui, sans-serif; fill: #8a94a3; text-transform: uppercase; letter-spacing: .04em; }
+.rec-svg .rec-cod { font: 12px var(--bs-font-monospace, monospace); fill: #1f2933; white-space: pre; }
+.rec-linha { fill: #fff3d6; stroke: #c98a1a; }
+.rec-reg rect { fill: #eef2f8; stroke: #8a9bb5; stroke-width: 1.2; }
+.rec-reg.topo rect { fill: #dbe6f5; stroke: #4a6fa5; stroke-width: 2; }
+.rec-reg.volta rect { fill: #e6f5e9; stroke: #2e7d3a; stroke-width: 2; }
+.rec-svg .rec-nome { font: 600 12px var(--bs-font-monospace, monospace); fill: #1f2933; }
+.rec-svg .rec-est { font: italic 12px var(--bs-font-monospace, monospace); fill: #a8650a; text-anchor: end; }
+.rec-reg.volta .rec-est { fill: #2e7d3a; font-weight: 700; }
+.rec-svg .rec-topo { font: italic 11px system-ui, sans-serif; fill: #8a94a3; }
+.rec-svg .rec-vazia { font: italic 12px system-ui, sans-serif; fill: #9aa4b1; text-anchor: middle; }
+.rec-fundo { stroke: #5b6b80; stroke-width: 2; }
+.rec-svg .rec-saida { font: 12px var(--bs-font-monospace, monospace); fill: #57606a; white-space: pre; }
+.rec-svg .rec-saida.nova { fill: #2e7d3a; font-weight: 700; }
+.rec-chao, .rec-haste { fill: #8a6a4a; }
+.rec-svg .rec-torre { font: 700 13px system-ui, sans-serif; fill: #57606a; text-anchor: middle; }
+.rec-disco rect { stroke: #333; stroke-width: 1; }
+.rec-disco text { font: 700 11px system-ui, sans-serif; fill: #1f2933; text-anchor: middle; }
+.rec-disco.d0 rect { fill: #f5b84a; } .rec-disco.d1 rect { fill: #8fb3e8; } .rec-disco.d2 rect { fill: #9fd9a8; }
+.rec-disco.d3 rect { fill: #f4a6a6; } .rec-disco.d4 rect { fill: #c9b3ea; } .rec-disco.d5 rect { fill: #a8dcd9; }
+.rec-disco.movido rect { stroke: #a8650a; stroke-width: 2.6; }
