@@ -16,7 +16,8 @@
 --              "digital" (modo palavras, trie ou patricia) "arvoreb" (árvore B)
 --              "hash" (espalhamento: modo externo ou aberto)
 --              "ordenacao" (métodos de ordenação interna)
---              ou "recursao" (modo fatorial ou hanoi; valores = n)
+--              "recursao" (modo fatorial ou hanoi; valores = n)
+--              ou "arvore" (modo caminhamento, construcao ou huffman)
 --   modo       lista: "ponteiros" (padrão, malloc/free) ou "vetor" (com/dispo)
 --   preparo    lista: operações feitas sem animação, antes do roteiro
 --   inicial    splay: "abb" monta os valores como numa árvore binária de busca comum
@@ -24,7 +25,8 @@
 --   codigo     digital (trie, patricia): "livro" (tabela do livro) ou "ascii"
 --   ordem      arvoreb: ordem m da árvore B (padrão 2)
 --   funcao     hash (aberto): "hashcode" (padrão), "soma" ou "pesos"
---   metodo     ordenacao: bolha, selecao, insercao, shell, quick, cormen, heap, parcial
+--   metodo     arvore (caminhamento): pre, em ou pos
+--              ordenacao: bolha, selecao, insercao, shell, quick, cormen, heap, parcial
 --   incrementos ordenacao (shell): incrementos, por exemplo "3 2 1"
 --   k          ordenacao (parcial): quantos elementos ordenar
 --   tamanho    pilha e fila: tamanho do vetor (MAX ou TAMFILA)
@@ -66,7 +68,7 @@ local function carrega(tipo)
     quarto.doc.include_text("in-header",
       '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
   end
-  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao" or tipo == "recursao") and not carregados["sim-base"] then
+  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao" or tipo == "recursao" or tipo == "arvore") and not carregados["sim-base"] then
     carregados["sim-base"] = true
     quarto.doc.include_text("in-header",
       '<script src="' .. dir .. 'sim-base.js" defer></script>')

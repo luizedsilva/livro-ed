@@ -113,6 +113,14 @@ seguido de `b` e da subárvore direita de `b`, o nó `e`. Terminada a subárvore
 esquerda de `a`, processa-se `a` e, em seguida, a subárvore direita: `c` (cuja
 subárvore esquerda é vazia) e, por fim, `f`.
 
+::: {.simulador tipo="arvore" modo="caminhamento" metodo="em" valores="abd..e..c.f.." controles="completo"}
+**O caminhamento em ordem da árvore da @fig-arvorebinaria, chamada a chamada.** Os
+nós em amarelo têm chamadas pendentes, e o nó em laranja é o da chamada atual; os
+quadradinhos são as subárvores vazias, em que a chamada recursiva volta sem fazer
+nada. Clique em Pré-ordem ou Pós-ordem para ver os outros caminhamentos, ou digite
+outra árvore, no formato da seção seguinte.
+:::
+
 A @fig-arvoreexemplo traz quatro árvores binárias para praticar os caminhamentos
 (veja os exercícios no fim do capítulo).
 
@@ -133,9 +141,9 @@ A @fig-arvoreexemplo traz quatro árvores binárias para praticar os caminhament
 Para facilitar o processo de construção de uma árvore binária, usaremos uma forma
 sequencial de descrever os nós. Suponha que os elementos da árvore aparecem em
 **pré-ordem** e que um ponto (`.`) representa uma subárvore vazia. Assim, a
-sequência `abg..c.de.f...` representa a árvore binária da @fig-construcao.
+sequência `abg..c.de.f....` representa a árvore binária da @fig-construcao.
 
-![Árvore binária construída a partir da sequência `abg..c.de.f...`.](images/construcao.png){#fig-construcao width=22% fig-alt="Árvore com raiz a, que só tem o filho esquerdo b. Os filhos de b são g, à esquerda, e c, à direita. O nó c tem apenas o filho direito d; d tem apenas o filho esquerdo e; e tem apenas o filho direito f."}
+![Árvore binária construída a partir da sequência `abg..c.de.f....`.](images/construcao.png){#fig-construcao width=22% fig-alt="Árvore com raiz a, que só tem o filho esquerdo b. Os filhos de b são g, à esquerda, e c, à direita. O nó c tem apenas o filho direito d; d tem apenas o filho esquerdo e; e tem apenas o filho direito f."}
 
 Vamos ler a sequência passo a passo. O primeiro símbolo, `a`, é a raiz. Em seguida
 vem, em pré-ordem, a subárvore esquerda de `a`, que começa com `b`; a subárvore
@@ -152,13 +160,19 @@ do programa a seguir: ela lê um símbolo; se for um ponto, devolve a árvore va
 senão, cria um nó com o símbolo e constrói, com duas chamadas recursivas, a
 subárvore esquerda e a subárvore direita, nessa ordem.
 
+::: {.simulador tipo="arvore" modo="construcao" valores="abg..c.de.f...." controles="completo"}
+**A função `constroi` lendo a sequência `abg..c.de.f....`.** Em cima, a entrada, com
+o símbolo lido em laranja; em amarelo, os nós cujas chamadas de `constroi` ainda não
+terminaram. Digite outra sequência e clique em Construir.
+:::
+
 <!-- Revisar: em constroi, c passou a ser int (para comparar com EOF), e a função
 passou a ignorar espaços e quebras de linha e a tratar o fim da entrada como
 subárvore vazia, para aceitar sequências como "a b . . c . ." dos exercícios; foi
 removida a variável c, não usada, de main; os "\t" de mostra viraram 4 espaços e
 acrescentou-se uma quebra de linha no fim da saída. -->
 
-```{.c .executavel entrada="abg..c.de.f..."}
+```{.c .executavel entrada="abg..c.de.f...."}
 /*-----------------------------------------------
  * Construcao da arvore binaria
  * Por Luiz Eduardo da Silva
@@ -257,7 +271,7 @@ depois das suas subárvores (senão perderíamos os ponteiros para elas). A fun�
 subárvore direita, depois o nó, recuado conforme o seu nível, e por fim a subárvore
 esquerda.
 
-Para a entrada `abg..c.de.f...`, o programa produz:
+Para a entrada `abg..c.de.f....`, o programa produz:
 
 ```text
 a
@@ -392,6 +406,16 @@ Com esses códigos, o texto do exemplo, de 21 símbolos, ocupa
 $3 \cdot 3 + 4 \cdot 3 + 9 \cdot 1 + 3 \cdot 3 + 2 \cdot 3 = 45$ bits. Um código de
 tamanho fixo para cinco símbolos precisaria de 3 bits por símbolo, ou seja,
 $21 \cdot 3 = 63$ bits.
+
+::: {.simulador tipo="arvore" modo="huffman" valores="c:9 b:4 d:3 a:3 e:2"}
+**A construção da @fig-huffman, com a lista de prioridade do programa da seção
+seguinte.** As árvores aparecem na ordem da lista, que começa em `rootnodes`; o
+número pequeno ao lado de cada nó é a sua posição no vetor `node`. A função
+`pqinsert` põe um nó novo *antes* dos que têm a mesma frequência; por isso, os
+símbolos entram aqui na ordem c, b, d, a, e, para que a lista comece como na
+figura. Com outra ordem, os empates podem ser resolvidos de outro jeito, e os
+códigos mudam, mas o total de bits continua o mesmo.
+:::
 
 ### Programa exemplo
 
@@ -644,6 +668,12 @@ Para o texto do programa, com 56 símbolos, a tabela de códigos obtida é:
 
 O texto compactado ocupa $26 \cdot 1 + 17 \cdot 2 + 9 \cdot 3 + 2 \cdot 4 + 2 \cdot 4
 = 103$ bits, contra $56 \cdot 8 = 448$ bits do texto original em ASCII.
+
+::: {.simulador tipo="arvore" modo="huffman" valores="ABAACBACCAAABACDEAABAABEDABAACAABCCABBBACABBBACABBABABAA" controles="completo"}
+**O programa, passo a passo, com o mesmo texto.** Digite outro texto, ou os
+símbolos e as frequências no formato `a:45 b:13 c:12`, e clique em Construir; use o
+simulador para conferir o exercício 6.
+:::
 
 ## Exercícios
 

@@ -323,3 +323,30 @@
 .rec-disco.d0 rect { fill: #f5b84a; } .rec-disco.d1 rect { fill: #8fb3e8; } .rec-disco.d2 rect { fill: #9fd9a8; }
 .rec-disco.d3 rect { fill: #f4a6a6; } .rec-disco.d4 rect { fill: #c9b3ea; } .rec-disco.d5 rect { fill: #a8dcd9; }
 .rec-disco.movido rect { stroke: #a8650a; stroke-width: 2.6; }
+
+/* ---------- árvores binárias e Huffman (arvore.js) ---------- */
+.arv-ent { width: 14em; font-family: var(--bs-font-monospace, monospace); }
+.arv-aviso { color: #b03030; font-size: .85em; }
+.arv-seq rect { fill: #fff; stroke: #b8c4d2; }
+.arv-seq text { font: 600 13px var(--bs-font-monospace, monospace); fill: #1f2933; text-anchor: middle; }
+.arv-seq.lido rect { fill: #eef2f8; } .arv-seq.lido text { fill: #9aa4b1; }
+.arv-seq.atual rect { fill: #f5b84a; stroke: #a8650a; stroke-width: 2; }
+.arv-nulo rect { fill: #f3f4f6; stroke: #9aa4b1; }
+.arv-nulo text { font: 11px system-ui, sans-serif; fill: #8a94a3; text-anchor: middle; }
+.arv-nulo.atual rect { fill: #f5b84a; stroke: #a8650a; stroke-width: 2; }
+.arv-nulo.atual text { fill: #1f2933; }
+.abb-aresta.arv-nula { stroke: #9aa4b1; stroke-dasharray: 3 3; stroke-width: 1.2; }
+.abb-aresta.arv-cam { stroke: #c98a1a; stroke-width: 3; }
+.arv-svg .arv-rn { font: italic 600 12px var(--bs-font-monospace, monospace); fill: #a8650a; }
+.arv-lista { stroke: #8a94a3; stroke-width: 1.4; stroke-dasharray: 5 3; }
+.arv-svg .arv-bit { font: 700 11px var(--bs-font-monospace, monospace); fill: #6a4c93; text-anchor: middle; }
+.arv-svg .arv-bit.cam { fill: #a8650a; font-size: 13px; }
+.arv-svg .arv-freq { font: 600 11px system-ui, sans-serif; fill: #57606a; text-anchor: middle; }
+.arv-svg .arv-idx { font: 10px system-ui, sans-serif; fill: #9aa4b1; }
+.abb-no.arv-h.folha circle { fill: #e6f5e9; stroke: #2e7d3a; }
+.abb-no.arv-h.menor circle, .abb-no.menor circle { fill: #f4a6a6; stroke: #b03030; stroke-width: 2.6; }
+.abb-no.arv-h.caminho circle { fill: #fff3d6; stroke: #c98a1a; }
+.abb-no.arv-h.atual circle { fill: #f5b84a; stroke: #a8650a; stroke-width: 3; }
+.abb-no.arv-h.novo circle, .abb-no.arv-h.achado circle { fill: #9fd9a8; stroke: #2e7d3a; stroke-width: 2.6; }
+.arv-cod { display: inline-block; margin-right: .7em; font-family: var(--bs-font-monospace, monospace); }
+.arv-cod.novo { color: #a8650a; font-weight: 700; }
