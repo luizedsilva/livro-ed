@@ -246,3 +246,30 @@
 .btr-svg .btr-raiz { font: italic 11px system-ui, sans-serif; fill: #8a94a3; dominant-baseline: central; }
 .sim-rot { font-size: .9em; color: #57606a; }
 .sim-sel { margin-left: .2em; }
+
+/* ---------- espalhamento (hash.js) ---------- */
+.hash-svg text { dominant-baseline: central; }
+.hash-svg .hash-ind { font: 600 12px var(--bs-font-monospace, monospace); fill: #57606a; text-anchor: end; }
+.hash-enc rect { fill: #fff; stroke: #4a6fa5; stroke-width: 1.5; }
+.hash-enc line { stroke: #4a6fa5; stroke-width: 1; }
+.hash-enc text { font: 600 13px system-ui, sans-serif; fill: #1f2933; text-anchor: middle; }
+.hash-enc.retirado text { fill: #8a94a3; font-style: italic; font-weight: 400; }
+.hash-enc.retirado rect { fill: #f3f4f6; }
+.hash-enc.caminho rect { fill: #fff8e8; stroke: #c98a1a; }
+.hash-enc.atual rect   { fill: #fff3d6; stroke: #a8650a; stroke-width: 3; }
+.hash-enc.achado rect, .hash-enc.novo rect, .hash-enc.mudou rect { fill: #e6f5e9; stroke: #2e7d3a; stroke-width: 2.6; }
+.hash-enc.falha rect   { fill: #fdeeee; stroke: #b03030; stroke-width: 2.6; }
+.hash-no rect { fill: #dbe6f5; stroke: #4a6fa5; stroke-width: 1.5; }
+.hash-no line { stroke: #4a6fa5; }
+.hash-no text { font: 600 13px system-ui, sans-serif; fill: #1f2933; text-anchor: middle; }
+.hash-no.caminho rect { fill: #fff3d6; stroke: #c98a1a; }
+.hash-no.atual rect   { fill: #f5b84a; stroke: #a8650a; stroke-width: 2.6; }
+.hash-no.novo rect, .hash-no.achado rect { fill: #9fd9a8; stroke: #2e7d3a; stroke-width: 2.6; }
+.hash-no.remover rect { fill: #f4a6a6; stroke: #b03030; stroke-width: 2.6; }
+.hash-seta { stroke: #5b6b80; stroke-width: 1.5; }
+.hash-ponta { fill: #5b6b80; }
+.hash-pt { fill: #5b6b80; }
+.hash-nulo { stroke: #9aa4b1; stroke-width: 1.2; }
+.hash-svg .hash-tent { font: italic 600 12px var(--bs-font-monospace, monospace); fill: #a8650a; }
+.hash-svg .hash-painel { font: 12px var(--bs-font-monospace, monospace); fill: #333; white-space: pre; }
+.hash-svg .hash-painel.forte { font-weight: 700; fill: #1f2933; }

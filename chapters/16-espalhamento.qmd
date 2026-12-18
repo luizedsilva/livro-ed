@@ -264,6 +264,29 @@ apenas a lista correspondente. Se as $n$ chaves estiverem bem espalhadas pelos $
 encaixes, cada lista terá cerca de $n/N$ elementos, e esse é o custo médio de uma
 pesquisa.
 
+::: {.simulador tipo="hash" modo="externo" tamanho="8" roteiro="inserir 15 5 6 14; buscar 14"}
+**O programa, passo a passo.** As chaves 15, 5, 6 e 14 são inseridas como faz
+`inserelista`, com os ponteiros `ant` e `aux`; depois, a pesquisa do 14 percorre só a
+lista do encaixe 6. Cada encaixe mostra o `tamanho` e o ponteiro `com`; a barra
+indica `NULL`.
+:::
+
+::: {.simulador tipo="hash" modo="externo" tamanho="5" roteiro="inserir 54 21 15 46 7 33 78 9 14 62 95"}
+**As chaves da @tbl-espalhamento-divisao.** Com $N = 5$ encaixes, cada lista fica
+com duas ou três chaves sinônimas, em ordem crescente.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira, pesquise e remova chaves numa tabela com encadeamento
+externo, com o número de encaixes $N$ que quiser (mudar $N$ esvazia a tabela). Ele
+serve também para conferir o exercício 1.
+:::
+
+::: {.simulador tipo="hash" modo="externo" controles="completo"}
+**Experimente o encadeamento externo.** Digite uma ou mais chaves inteiras e use
+Inserir (ou Enter), Buscar e Remover. Limpar esvazia a tabela.
+:::
+
 ### Transformação de chaves alfanuméricas
 
 O método da divisão inteira não pode ser usado diretamente quando as chaves são
@@ -566,6 +589,33 @@ por EDU responde "Chave nao encontrada".
 | Chave   | NEUSA |   | EDU |   | BIA |   | ALEXANDRE | THAIS |   |   |
 
 : Tabela com 10 encaixes depois da inserção de cinco nomes. {#tbl-hash-exemplo}
+
+::: {.simulador tipo="hash" modo="aberto" tamanho="10" roteiro="inserir THAIS EDU BIA NEUSA ALEXANDRE; remover EDU; buscar EDU"}
+**O exemplo da @tbl-hash-exemplo, passo a passo.** À direita, o cálculo do
+`hashCode` pelo esquema de Horner e o encaixe inicial. Depois das inserções, EDU é
+removido, e o seu encaixe fica `RETIRADO`; a pesquisa de EDU passa por ele, continua
+e para no encaixe 3, que está `VAZIO`.
+:::
+
+::: {.simulador tipo="hash" modo="aberto" tamanho="7" funcao="soma" roteiro="inserir ABC BCA CBA"}
+**Permutações com a soma dos códigos.** Com a primeira versão de `hstr` (a soma dos
+códigos, aqui seguida do método da divisão), ABC, BCA e CBA têm a mesma soma, 198, e
+colidem no mesmo encaixe; a tentativa linear as coloca em encaixes seguidos. No
+simulador livre, a seguir, escolha a função "pesos" e veja as três chaves irem para
+encaixes diferentes.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira, pesquise e remova nomes numa tabela com endereço
+aberto, escolhendo o número de encaixes $N$ e a função: o `hashCode` do Java, a soma
+dos códigos ou a soma com pesos (mudar $N$ ou a função esvazia a tabela). Ele serve
+também para conferir os exercícios 4 e 5.
+:::
+
+::: {.simulador tipo="hash" modo="aberto" controles="completo"}
+**Experimente o endereço aberto.** Digite um ou mais nomes e use Inserir (ou Enter),
+Buscar e Remover. Limpar esvazia a tabela.
+:::
 
 ## O algoritmo MD5
 
