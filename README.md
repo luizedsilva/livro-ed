@@ -60,8 +60,8 @@ Na versão HTML:
 - blocos ```` ```{.c .executavel entrada="..."} ```` viram um editor em que o leitor compila e executa o programa em C no navegador (compilador xcc em WebAssembly; filtro `c-executavel.lua`, detalhes em `xcc/LEIAME.md`);
 - divs `::: {.simulador tipo="abb" valores="..." roteiro="..."}` viram simuladores animados (filtro `simuladores.lua`, código em `simuladores/`). Hoje há o `abb` (árvore binária de busca: inserir, buscar, remover e caminhamentos).
 
-No PDF e no EPUB os programas são impressos como código comum e os simuladores não aparecem. Para testar localmente use `quarto preview` (os programas em C não rodam abrindo o HTML direto do disco).
+No PDF e no EPUB os programas são impressos como código comum e os simuladores não aparecem. Os programas em C rodam tanto no site quanto abrindo o HTML de `_book/` direto do disco.
 
 ## Publicação
 
-O workflow `.github/workflows/publish.yml` renderiza o HTML e publica no GitHub Pages a cada push na branch `main`.
+O workflow `.github/workflows/publish.yml` renderiza o HTML e publica no GitHub Pages. Enquanto o repositório for privado, a publicação automática está desligada: o workflow só roda manualmente (Actions → Publish Quarto Book → Run workflow), e falha enquanto o Pages não estiver ativado. Para publicar a cada push na `main`, torne o repositório público, ative o Pages (Settings → Pages → Source: GitHub Actions) e descomente o gatilho `push` no workflow.

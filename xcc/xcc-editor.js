@@ -11,8 +11,34 @@
   const BASE = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
   let worker = null, ativo = null;   // ativo: editor cuja execução está em curso
 
-  function novoWorker() {
-    worker = new Worker(BASE + "xcc-worker.js");
+  const DO_DISCO = location.protocol === "file:";
+
+  function script(nome) {
+    return new Promise((ok, falha) => {
+      const s = document.createElement("script");
+      s.src = BASE + nome;
+      s.onload = ok;
+      s.onerror = () => falha(new Error("não foi possível carregar " + nome));
+      document.head.append(s);
+    });
+  }
+
+  // Por HTTP, o worker é o arquivo xcc-worker.js. Numa página aberta do disco
+  // (file://), o navegador não cria workers a partir de arquivos nem deixa
+  // usar fetch: os scripts são carregados na página e o worker é montado a
+  // partir de um blob, recebendo os dados do compilador por mensagem.
+  async function novoWorker() {
+    if (!DO_DISCO) {
+      worker = new Worker(BASE + "xcc-worker.js");
+    } else {
+      if (!window.XCC_DADOS) {
+        await Promise.all([script("xcc-runtime.js"), script("xcc-worker.js"), script("xcc-dados.js")]);
+      }
+      const fonte = window.XccRuntime.fonte + "\n(" + window.xccTrabalhador + ")(self);\n";
+      const url = URL.createObjectURL(new Blob([fonte], { type: "text/javascript" }));
+      worker = new Worker(url);
+      worker.postMessage({ dados: window.XCC_DADOS });
+    }
     worker.onmessage = (ev) => { if (ativo) ativo.mensagem(ev.data); };
     worker.onerror = (ev) => {
       if (ativo) ativo.mensagem({ tipo: "falha", mensagem: ev.message || "erro no worker" });
@@ -126,9 +152,8 @@
       marcaErros(msgs);
     }
 
-    function roda() {
+    async function roda() {
       if (ativo) return;
-      if (!worker) novoWorker();
       ativo = api;
       limpaMarcas();
       terminal.textContent = "";
@@ -138,12 +163,20 @@
       estado.textContent = "carregando o compilador…";
       let e = entrada.value;
       if (e && !e.endsWith("\n")) e += "\n";
+      try {
+        if (!worker) await novoWorker();
+      } catch (erro) {
+        worker = null;
+        api.mensagem({ tipo: "falha", mensagem: "Não foi possível iniciar o compilador (" +
+          (erro.message || erro) + ").\nAbra o livro pelo site ou com quarto preview." });
+        return;
+      }
       worker.postMessage({ codigo: editor.getValue(), entrada: e });
     }
     executar.onclick = roda;
     parar.onclick = () => {
       if (!ativo) return;
-      worker.terminate();
+      if (worker) worker.terminate();
       worker = null;
       escreve("\n[execução interrompida]", "xcc-info");
       termina("interrompido");

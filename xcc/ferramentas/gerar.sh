@@ -30,4 +30,5 @@ make HOST_TARGET=wcc HOST_WCC=./wcc CC=./wcc WCC_TARGET= wcc-self-hosting >/dev/
 cp cc.wasm "$DESTINO/cc.wasm"
 cp LICENSE "$DESTINO/LICENSE-xcc"
 python3 "$FERR/empacota.py" . "$DESTINO/xcc-fs.json"
+python3 "$FERR/dados.py" "$DESTINO"
 echo "xcc $COMMIT: cc.wasm e xcc-fs.json gerados em $DESTINO"

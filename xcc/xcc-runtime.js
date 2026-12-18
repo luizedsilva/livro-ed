@@ -9,12 +9,14 @@
 // memória, com a raiz "/" pré-aberta no descritor 3.
 //
 //   const cc = await XccRuntime.carregar(base);   // base: pasta de cc.wasm
+//   (ou carregar({cc: "<base64>", fs: {...}}), com os dados de xcc-dados.js,
+//   para páginas abertas do disco, em que o fetch não funciona)
 //   const r = await cc.compilar(codigoC);          // {ok, wasm, mensagens}
 //   const codigo = await cc.executar(r.wasm, {entrada, saida, erro, pedeEntrada});
 //
 // Funciona no navegador e no Node (para testes).
 // =========================================================================
-(function (raiz) {
+(function fabrica(raiz) {
   "use strict";
 
   const enc = new TextEncoder();
@@ -298,6 +300,9 @@
   }
 
   async function carregar(base) {
+    if (base && typeof base === "object") {            // dados já em memória
+      return new Xcc(typeof base.cc === "string" ? decodifica64(base.cc) : base.cc, base.fs);
+    }
     base = base || "";
     if (base && !base.endsWith("/")) base += "/";
     if (typeof process === "object" && process.versions && process.versions.node) {
@@ -312,7 +317,9 @@
     return new Xcc(new Uint8Array(cc), fsJson);
   }
 
-  const api = { carregar, Fim };
+  // Código-fonte deste arquivo, para montar um worker a partir de um blob
+  // (páginas abertas do disco não podem criar workers a partir de arquivos).
+  const api = { carregar, Fim, fonte: "(" + fabrica + ")(self);\n" };
   if (typeof module === "object" && module.exports) module.exports = api;
   else raiz.XccRuntime = api;
 })(typeof window !== "undefined" ? window : globalThis);

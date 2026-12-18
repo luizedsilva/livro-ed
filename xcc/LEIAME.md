@@ -24,6 +24,7 @@ Atributos: `entrada` (use `\n` para quebrar linhas) e `altura` (CSS).
 | `xcc-runtime.js` | WASI mínimo com sistema de arquivos em memória |
 | `cc.wasm` (≈350 KB) | o compilador [xcc](https://github.com/tyfkda/xcc) (MIT, `LICENSE-xcc`) |
 | `xcc-fs.json` (≈150 KB) | cabeçalhos e a libc do xcc |
+| `xcc-dados.js` (≈600 KB) | `cc.wasm` e `xcc-fs.json` num script, para páginas abertas do disco |
 | `ferramentas/` | geração de `cc.wasm` e `xcc-fs.json` |
 
 `cc.wasm` e `xcc-fs.json` só são baixados quando o leitor clica em Executar.
@@ -33,8 +34,11 @@ Atributos: `entrada` (use `\n` para quebrar linhas) e `altura` (CSS).
 - A entrada é dada antes de executar (não há leitura interativa linha a linha).
 - O xcc implementa C99/C11 com a biblioteca padrão básica (stdio, stdlib,
   string, ctype, math); não há threads nem `<time.h>` completo.
-- A página precisa ser aberta por HTTP (o *worker* não funciona em `file://`):
-  `quarto preview` ou o site publicado.
+- Por HTTP (site publicado ou `quarto preview`), o *worker* é `xcc-worker.js` e
+  o compilador é baixado de `cc.wasm` e `xcc-fs.json`. Aberta direto do disco
+  (`file://`), a página não pode usar `fetch` nem criar *workers* a partir de
+  arquivos: o editor carrega `xcc-dados.js` (os mesmos dados num script, ≈600 KB)
+  e monta o *worker* a partir de um blob.
 
 ## Atualizar o compilador
 
