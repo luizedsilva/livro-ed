@@ -58,6 +58,9 @@
     const pre = div.querySelector("pre");
     const original = (pre ? pre.textContent : "").replace(/\n+$/, "");
     const entradaInicial = div.dataset.entrada || "";
+    // código de outros blocos, compilado antes deste (atributo inclui)
+    const prefixo = div.dataset.inclui ? div.dataset.inclui.replace(/\n*$/, "\n") : "";
+    const linhasPrefixo = prefixo ? prefixo.split("\n").length - 1 : 0;
     div.textContent = "";
 
     // barra
@@ -73,7 +76,13 @@
 
     // editor
     const areaEditor = el("div", "xcc-editor");
-    div.append(barra, areaEditor);
+    div.append(barra);
+    if (prefixo) {
+      const nota = el("div", "xcc-inclui", "Este trecho é compilado junto com as funções apresentadas antes, no texto (" +
+        linhasPrefixo + " linhas, ocultas aqui).");
+      div.append(nota);
+    }
+    div.append(areaEditor);
     let editor;
     if (window.CodeMirror) {
       editor = CodeMirror(areaEditor, {
@@ -106,6 +115,14 @@
       marcadas.forEach((l) => editor.removeLineClass(l, "background", "xcc-linha-erro"));
       marcadas = [];
     }
+    // as linhas das mensagens contam o código incluído: desconta
+    function ajustaLinhas(msgs) {
+      if (!linhasPrefixo) return msgs;
+      return msgs.replace(/main\.c\((\d+)\)/g, (t, n) => {
+        const l = Number(n) - linhasPrefixo;
+        return l > 0 ? "main.c(" + l + ")" : "código incluído(" + n + ")";
+      });
+    }
     function marcaErros(msgs) {
       const re = /main\.c\((\d+)\)/g;
       let m;
@@ -131,10 +148,10 @@
         if (m.tipo === "pronto") estado.textContent = "compilando…";
         else if (m.tipo === "compilado") {
           if (!m.ok) {
-            escrever_erro_compilacao(m.mensagens);
+            escrever_erro_compilacao(ajustaLinhas(m.mensagens));
             termina("erro de compilação");
           } else {
-            if (m.mensagens) escreve(m.mensagens, "xcc-aviso");
+            if (m.mensagens) escreve(ajustaLinhas(m.mensagens), "xcc-aviso");
             estado.textContent = "executando…";
           }
         } else if (m.tipo === "saida") escreve(m.texto, m.erro ? "xcc-erro" : null);
@@ -171,7 +188,7 @@
           (erro.message || erro) + ").\nAbra o livro pelo site ou com quarto preview." });
         return;
       }
-      worker.postMessage({ codigo: editor.getValue(), entrada: e });
+      worker.postMessage({ codigo: prefixo + editor.getValue(), entrada: e });
     }
     executar.onclick = roda;
     parar.onclick = () => {

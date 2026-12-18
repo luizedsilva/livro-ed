@@ -15,6 +15,12 @@
 --            alterá-lo antes de executar. Use \n para separar linhas.
 --   altura   altura do editor (CSS), por exemplo "20em"; sem ele o editor
 --            cresce com o código.
+--   inclui   identificadores de outros blocos de código do mesmo capítulo,
+--            separados por espaço (por exemplo inclui="pilha-vetor"). O código
+--            deles é compilado antes deste, sem aparecer no editor: assim um
+--            trecho como "... incluir aqui as funcoes de pilha" pode ser
+--            executado sem repetir as funções. Os blocos incluídos são
+--            marcados com um identificador: ```{.c #pilha-vetor}
 --
 -- HTML: o bloco vira um editor com Executar / Parar / Restaurar, a caixa de
 --   entrada e o terminal. Tudo roda no navegador do leitor (sem servidor).
@@ -24,6 +30,7 @@
 
 local CODEMIRROR = "https://cdn.jsdelivr.net/npm/codemirror@5.65.18/"
 local header_added = false
+local blocos = {}          -- identificador -> código, para o atributo inclui
 
 local function escape_html(s)
   return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
@@ -60,6 +67,20 @@ local function code_block(el)
     local entrada = (el.attributes["entrada"] or ""):gsub("\\n", "\n")
     local attrs = ""
     if entrada ~= "" then attrs = attrs .. ' data-entrada="' .. escape_html(entrada) .. '"' end
+    if el.attributes["inclui"] then
+      local partes = {}
+      for nome in el.attributes["inclui"]:gmatch("[^%s,]+") do
+        nome = nome:gsub("^#", "")
+        if blocos[nome] then
+          table.insert(partes, blocos[nome])
+        else
+          quarto.log.warning("c-executavel: bloco #" .. nome .. " não encontrado (atributo inclui)")
+        end
+      end
+      if #partes > 0 then
+        attrs = attrs .. ' data-inclui="' .. escape_html(table.concat(partes, "\n")) .. '"'
+      end
+    end
     if el.attributes["altura"] then
       attrs = attrs .. ' data-altura="' .. escape_html(el.attributes["altura"]) .. '"'
     end
@@ -75,6 +96,16 @@ local function code_block(el)
   return pandoc.CodeBlock(el.text, pandoc.Attr(el.identifier or "", { "c" }, {}))
 end
 
+-- primeiro guarda o código dos blocos com identificador, depois converte
 return {
-  { CodeBlock = code_block }
+  {
+    Pandoc = function(doc)
+      doc:walk({
+        CodeBlock = function(el)
+          if el.identifier and el.identifier ~= "" then blocos[el.identifier] = el.text end
+        end,
+      })
+      return doc:walk({ CodeBlock = code_block })
+    end,
+  },
 }

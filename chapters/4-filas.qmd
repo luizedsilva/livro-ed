@@ -107,6 +107,22 @@ trecho entre `com` e `fim`. Graças ao incremento cíclico, as posições libera
 início do vetor são reaproveitadas pelas inserções seguintes, e nenhuma operação
 precisa deslocar elementos.
 
+::: {.simulador tipo="fila" tamanho="6" roteiro="iniciar; inserir 10 20 30 40; retirar 3; inserir 50 60 70"}
+**A fila circular, passo a passo**, num vetor de 6 posições. Depois de três
+retiradas, o começo está na posição 3; as inserções de 50 e 60 ocupam as posições 4
+e 5, e a de 70 volta à posição 0, que tinha sido liberada.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, o vetor tem 5 posições. Insira e retire valores e observe
+como `com` e `fim` dão a volta no vetor; tente também encher e esvaziar a fila.
+:::
+
+::: {.simulador tipo="fila" tamanho="5" valores="8 3" controles="completo"}
+**Experimente.** Digite um ou mais valores e use Inserir (ou Enter) e Retirar.
+Iniciar faz `com = 0`, `fim = -1` e `tam = 0`.
+:::
+
 ## Aplicação: preenchimento de regiões
 
 O programa desta seção implementa uma aplicação interessante da fila na computação

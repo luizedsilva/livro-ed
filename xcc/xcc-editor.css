@@ -72,3 +72,11 @@
 .xcc-terminal .xcc-erro { color: #ff9b94; }
 .xcc-terminal .xcc-aviso { color: #e3b341; }
 .xcc-terminal .xcc-info { color: #8b949e; }
+.xcc-inclui {
+  padding: .3em .7em;
+  font-size: .78em;
+  color: #57606a;
+  background: #fbfcfe;
+  border-bottom: 1px solid #eef1f4;
+  font-style: italic;
+}

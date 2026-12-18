@@ -57,8 +57,8 @@ grep -n "Revisar" chapters/*.qmd
 
 Na versão HTML:
 
-- blocos ```` ```{.c .executavel entrada="..."} ```` viram um editor em que o leitor compila e executa o programa em C no navegador (compilador xcc em WebAssembly; filtro `c-executavel.lua`, detalhes em `xcc/LEIAME.md`);
-- divs `::: {.simulador tipo="abb" valores="..." roteiro="..."}` viram simuladores animados (filtro `simuladores.lua`, código em `simuladores/`). Hoje há o `abb` (árvore binária de busca: inserir, buscar, remover e caminhamentos).
+- blocos ```` ```{.c .executavel entrada="..."} ```` viram um editor em que o leitor compila e executa o programa em C no navegador (compilador xcc em WebAssembly; filtro `c-executavel.lua`, detalhes em `xcc/LEIAME.md`). Com `inclui="id"`, o código de outro bloco (marcado com `{.c #id}`) é compilado antes, sem aparecer no editor;
+- divs `::: {.simulador tipo="abb" valores="..." roteiro="..."}` viram simuladores animados (filtro `simuladores.lua`, código em `simuladores/`). Há três: `pilha` (vetor e topo; também anima a conversão para binário e a avaliação posfixa), `fila` (fila circular) e `abb` (árvore binária de busca: inserir, buscar, remover e caminhamentos).
 
 No PDF e no EPUB os programas são impressos como código comum e os simuladores não aparecem. Os programas em C rodam tanto no site quanto abrindo o HTML de `_book/` direto do disco.
 
