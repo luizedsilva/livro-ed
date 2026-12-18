@@ -74,6 +74,8 @@ int main(void) {
 }
 ```
 
+A versão em Java dos programas deste capítulo está na @sec-java-recursao.
+
 ## Recursão e a pilha de execução
 
 Como o computador executa uma função que chama a si mesma? Cada chamada de função tem

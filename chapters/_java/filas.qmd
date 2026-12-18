@@ -1,0 +1,214 @@
+## Filas {#sec-java-filas}
+
+Versões em Java dos programas do @sec-filas. Como no capítulo, as operações da fila
+aparecem num bloco separado, que deve ser incluído no programa principal, dentro da
+classe, no lugar do comentário "incluir aqui".
+
+### A fila circular
+
+O registro `struct fila` vira a classe `Fila`, com os campos `com`, `tam`, `fim` e
+`elem`, e as funções viram métodos `static` que recebem a fila como parâmetro (um objeto
+é passado por referência, como o `struct fila *f` do C). Como Java não tem passagem por
+referência para variáveis do tipo `int`, `retirafila` não recebe o endereço `int *v`:
+ela **devolve** o valor retirado (ou 0, se a fila estiver vazia), e a chamada
+`retirafila(&f, &i)` do C vira `i = retirafila(f)`. A função `filavazia` devolve um
+`boolean`:
+
+```java
+static final int TAMFILA = 100;
+
+static class Fila {
+    int com, tam, fim;
+    int[] elem = new int[TAMFILA];
+}
+
+static void iniciafila(Fila f) {
+    f.com = 0;
+    f.fim = -1;
+    f.tam = 0;
+}
+
+static void inserefila(Fila f, int v) {
+    if (f.tam == TAMFILA)
+        System.out.println("FILA CHEIA");
+    else {
+        f.tam++;
+        f.fim = (f.fim + 1) % TAMFILA;
+        f.elem[f.fim] = v;
+    }
+}
+
+static int retirafila(Fila f) {
+    int v = 0;
+    if (f.tam == 0)
+        System.out.println("FILA VAZIA");
+    else {
+        f.tam--;
+        v = f.elem[f.com];
+        f.com = (f.com + 1) % TAMFILA;
+    }
+    return v;
+}
+
+static boolean filavazia(Fila f) {
+    return f.tam == 0;
+}
+```
+
+### Preenchimento de regiões
+
+O programa de preenchimento de regiões (classe `Colorir`, arquivo `Colorir.java`), com a
+imagem, `mostraimagem` e `colorir`. A espera pelo Enter, feita no C com `getchar()`, usa
+`System.in.read()`, que lê um caractere da entrada e exige o tratamento da exceção
+`IOException`. A saída é igual à do programa em C.
+
+```java
+/*+---------------------------------------------------------+
+  | Aplicacao para a estrutura de FILA                      |
+  |             Colorir regioes graficas                    |
+  +---------------------------------------------------------+*/
+import java.io.IOException;
+
+public class Colorir {
+
+    /*... incluir aqui as rotinas para FILA ...*/
+
+    static int[] imagem =
+        {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+         0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+         0,0,0,1,1,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,
+         0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,1,0,0,
+         0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1,0,0,
+         0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,
+         0,0,0,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,0,0,
+         0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,
+         0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+         0,0,0,0,0,1,1,1,1,1,0,0,0,0,1,1,1,1,0,0,
+         0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+         0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+         0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,0,0,0,
+         0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,
+         0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,
+         0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,
+         0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0,
+         0,0,0,0,0,0,0,1,1,1,1,1,1,1,0,0,0,0,0,0,
+         0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+         0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+
+    static void mostraimagem(int[] img, int w) {
+        int i, j, k;
+        System.out.printf("\n");
+        for (i = 0; i < 20; i++) {
+            for (j = 0; j < 20; j++) {
+                k = img[i * w + j];
+                switch (k) {
+                    case 0 : System.out.printf(" "); break;
+                    case 1 : System.out.printf("*"); break;
+                    case 2 : System.out.printf("o"); break;
+                    default: System.out.printf(".");
+                }
+            }
+            System.out.printf("\n");
+        }
+        try {
+            System.in.read();  // espera o Enter
+        } catch (IOException e) {
+        }
+    }
+
+    static void colorir(int[] img, int w, int i, int j, int c1) {
+        Fila f = new Fila();
+        int c0;
+        iniciafila(f);
+        inserefila(f, i);
+        inserefila(f, j);
+        c0 = img[i * w + j];
+        img[i * w + j] = c1;
+        while (!filavazia(f)) {
+            i = retirafila(f);
+            j = retirafila(f);
+            if (img[i * w + j + 1] == c0) {
+                img[i * w + j + 1] = c1;
+                inserefila(f, i);
+                inserefila(f, j + 1);
+                mostraimagem(img, w);
+            }
+            if (img[(i + 1) * w + j] == c0) {
+                img[(i + 1) * w + j] = c1;
+                inserefila(f, i + 1);
+                inserefila(f, j);
+                mostraimagem(img, w);
+            }
+            if (img[i * w + j - 1] == c0) {
+                img[i * w + j - 1] = c1;
+                inserefila(f, i);
+                inserefila(f, j - 1);
+                mostraimagem(img, w);
+            }
+            if (img[(i - 1) * w + j] == c0) {
+                img[(i - 1) * w + j] = c1;
+                inserefila(f, i - 1);
+                inserefila(f, j);
+                mostraimagem(img, w);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        mostraimagem(imagem, 20);
+        colorir(imagem, 20, 4, 4, 4);
+    }
+}
+```
+
+Ao contrário do C, Java verifica os índices de todo acesso a um vetor: se `colorir`
+fosse usada numa região que encosta nas bordas da imagem, o acesso a um vizinho fora do
+vetor interromperia o programa com a exceção `ArrayIndexOutOfBoundsException`, em vez de
+ler ou escrever fora dele.
+
+### Uma versão mais compacta
+
+A versão compacta de `colorir`, com o vetor de incrementos `inc`. O registro anônimo do C
+vira a classe local `Inc`, declarada dentro do método, e cada elemento do vetor é um
+objeto dessa classe:
+
+```java
+static void colorir(int[] img, int w, int i, int j, int c1) {
+    Fila f = new Fila();
+    int c0;
+    int x;
+    class Inc {
+        int i, j;
+
+        Inc(int i, int j) {
+            this.i = i;
+            this.j = j;
+        }
+    }
+    Inc[] inc = {
+        new Inc( 0,  1),  /* vizinho da direita */
+        new Inc( 1,  0),  /* vizinho de baixo */
+        new Inc( 0, -1),  /* vizinho da esquerda */
+        new Inc(-1,  0)   /* vizinho de cima */
+    };
+    iniciafila(f);
+    inserefila(f, i);
+    inserefila(f, j);
+    c0 = img[i * w + j];
+    img[i * w + j] = c1;
+    while (!filavazia(f)) {
+        i = retirafila(f);
+        j = retirafila(f);
+        for (x = 0; x < 4; x++) {  /* para cada vizinho */
+            int ni = i + inc[x].i;
+            int nj = j + inc[x].j;
+            if (img[ni * w + nj] == c0) {
+                img[ni * w + nj] = c1;
+                inserefila(f, ni);
+                inserefila(f, nj);
+                mostraimagem(img, w);
+            }
+        }
+    }
+}
+```

@@ -79,6 +79,8 @@ int main(void)
 }
 ```
 
+A versão em Java dos programas deste capítulo está na @sec-java-matrizes.
+
 O acesso aos valores da matriz de sinais é feito com o nome da estrutura (`sinais`) e
 dois índices (`i` e `j`), na expressão `sinais[i][j]`. Como são usados dois índices,
 essas estruturas são chamadas **matrizes bidimensionais**. Quando usamos apenas um

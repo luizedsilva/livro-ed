@@ -1,0 +1,135 @@
+## Matrizes {#sec-java-matrizes}
+
+Versões em Java dos programas do @sec-matrizes. Cada programa é uma classe completa, que
+deve ficar num arquivo com o nome da classe (por exemplo, `Sinais.java`). As saídas são
+iguais às dos programas em C.
+
+### Matrizes nas linguagens de programação
+
+A matriz de sinais dos quadrantes, com 4 linhas e 2 colunas. Em Java, uma matriz
+bidimensional é um vetor de vetores, e os seus valores podem ser dados na declaração,
+como em C:
+
+```java
+public class Sinais {
+    public static void main(String[] args) {
+        char[][] sinais = {{'+', '+'}, {'-', '+'}, {'-', '-'}, {'+', '-'}};
+        int i, j;
+        System.out.printf("             X Y\n");
+        for (i = 0; i < 4; i++) {
+            System.out.printf("Quadrante %d: ", i + 1);
+            for (j = 0; j < 2; j++)
+                System.out.printf("%c ", sinais[i][j]);
+            System.out.printf("\n");
+        }
+    }
+}
+```
+
+O vetor de registros com os campos `x` e `y`. O registro é a classe `Sinal`, e cada
+elemento do vetor é um objeto dessa classe, criado com `new`:
+
+```java
+public class SinaisRegistro {
+
+    static class Sinal {
+        char x, y;
+
+        Sinal(char x, char y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    public static void main(String[] args) {
+        Sinal[] sinais = {new Sinal('+', '+'), new Sinal('-', '+'),
+                          new Sinal('-', '-'), new Sinal('+', '-')};
+        int i;
+        System.out.printf("             X Y\n");
+        for (i = 0; i < 4; i++) {
+            System.out.printf("Quadrante %d: ", i + 1);
+            System.out.printf("%c %c\n", sinais[i].x, sinais[i].y);
+        }
+    }
+}
+```
+
+### Representação linear de matrizes
+
+O programa que mostra a matriz por meio de um vetor, com a fórmula `i * 4 + j`. Java não
+tem ponteiros nem permite ver a área de memória de uma matriz como um vetor, como faz a
+conversão `(int *) matriz` do C; por isso, o programa copia as linhas da matriz para o
+vetor, uma depois da outra (com `System.arraycopy`), que é a forma como o C as guarda na
+memória:
+
+```java
+public class MatrizLinear {
+    public static void main(String[] args) {
+        int[][] matriz = {{12, 13, 14, 15}, {23, 24, 35, 54}, {45, 34, 78, 65}};
+        int[] vetor = new int[3 * 4];
+        int i, j;
+        for (i = 0; i < 3; i++)  // linha i nas posicoes i*4 a i*4+3
+            System.arraycopy(matriz[i], 0, vetor, i * 4, 4);
+        for (i = 0; i < 3; i++) {
+            for (j = 0; j < 4; j++)
+                System.out.printf("%d ", vetor[i * 4 + j]);
+            System.out.printf("\n");
+        }
+    }
+}
+```
+
+### Matriz diagonal
+
+As funções `CONSUL` e `ATRIB` da matriz diagonal, com o programa principal. O tipo
+`matdiag` é um vetor de `N` inteiros (`int[]`), e a leitura do teclado é feita com um
+`Scanner`:
+
+```java
+import java.util.Scanner;
+
+public class MatrizDiagonal {
+
+    static final int N = 3;
+
+    // funcao correspondente a expressao M[i][j], na matriz completa
+    static int CONSUL(int[] M, int i, int j) {
+        if (i >= 0 && i < N && j >= 0 && j < N) {
+            if (i == j)
+                return M[i];
+            else
+                return 0;
+        }
+        System.out.println("Indices Invalidos!");
+        return 0;
+    }
+
+    // funcao correspondente a atribuicao M[i][j] = v, na matriz completa
+    static void ATRIB(int[] M, int i, int j, int v) {
+        if (i >= 0 && i < N && j >= 0 && j < N) {
+            if (i == j)
+                M[i] = v;
+            else if (v != 0)
+                System.out.println("Valor invalido");
+        } else
+            System.out.println("Indices Invalidos!");
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int[] MD = new int[N];
+        int i, j;
+        for (i = 0; i < N; i++) {
+            int x;
+            System.out.printf("M[%d,%d]? ", i, i);
+            x = sc.nextInt();
+            ATRIB(MD, i, i, x);
+        }
+        for (i = 0; i < N; i++) {
+            for (j = 0; j < N; j++)
+                System.out.printf("%4d", CONSUL(MD, i, j));
+            System.out.printf("\n");
+        }
+    }
+}
+```

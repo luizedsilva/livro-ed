@@ -135,6 +135,9 @@ dois e dá `[C,A,B]`; `'D'` na posição 3 vai para o fim, `[C,A,B,D]`; e `'E'` 
 posição 1 desloca `A`, `B` e `D`, resultando em `[C,E,A,B,D]`, que é o que o
 programa mostra.
 
+As versões em Java desta lista e das demais listas do capítulo estão na
+@sec-java-listas.
+
 ## Listas lineares por encadeamento
 
 Na representação de listas lineares por contiguidade dos nós, dois problemas são

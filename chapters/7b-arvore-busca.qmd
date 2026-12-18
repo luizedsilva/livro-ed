@@ -374,6 +374,9 @@ Girando o desenho 90 graus no sentido horário, obtemos a árvore com raiz 5: o 
 tinha só um filho, foi substituído pelo 8 (caso 1), e o 4, que tinha dois filhos, pelo
 5, o menor da sua subárvore direita (caso 2).
 
+A versão em Java deste programa e das funções do capítulo está na
+@sec-java-arvore-busca.
+
 ## Custo das operações
 
 A consulta, a inserção e a remoção percorrem um único caminho da raiz para baixo: o

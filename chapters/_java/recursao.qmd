@@ -1,0 +1,57 @@
+## Recursão {#sec-java-recursao}
+
+Versões em Java dos programas do @sec-recursao. As funções recursivas viram métodos
+`static`, chamados pelo método `main` da mesma classe.
+
+### Cálculo do fatorial
+
+A função recursiva `fat` (classe `Fatorial`, arquivo `Fatorial.java`). Como em C, o tipo
+`int` de Java tem 32 bits, e o resultado só é correto até `fat(12)`; a partir de
+`fat(13)`, a multiplicação estoura. Em Java, o resultado de um estouro é bem definido (os
+bits que não cabem são descartados), enquanto em C o seu comportamento é indefinido:
+
+```java
+public class Fatorial {
+
+    static int fat(int n) {
+        if (n == 0)
+            return 1;
+        else
+            return n * fat(n - 1);
+    }
+
+    public static void main(String[] args) {
+        System.out.printf("O fatorial de %d eh %d\n", 5, fat(5));
+    }
+}
+```
+
+Se a recursão for profunda demais (por exemplo, `fat(-1)`, que nunca chega à condição de
+parada), o programa em Java é interrompido com a exceção `StackOverflowError`, o
+estouro de pilha.
+
+### Torres de Hanói
+
+O procedimento recursivo `hanoi` (classe `Hanoi`, arquivo `Hanoi.java`). Os nomes das
+torres são do tipo `char`, como no C; a saída é igual à do programa em C, e a chamada
+`hanoi(3, 'A', 'B', 'C')` mostra os mesmos sete movimentos do capítulo.
+
+```java
+public class Hanoi {
+
+    static void hanoi(int n, char a, char b, char c) {
+        if (n == 1)
+            System.out.printf("\n mover 1 de %c para %c", a, c);
+        else {
+            hanoi(n - 1, a, c, b);
+            System.out.printf("\n mover %d de %c para %c", n, a, c);
+            hanoi(n - 1, b, a, c);
+        }
+    }
+
+    public static void main(String[] args) {
+        hanoi(4, 'A', 'B', 'C');
+        System.out.printf("\n");
+    }
+}
+```

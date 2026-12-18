@@ -20,7 +20,7 @@ As três últimas partes correspondem à disciplina de Estrutura de Dados II:
 - **Árvores balanceadas** apresenta as árvores SBB, AVL, rubro-negra e *splay*;
 - **Pesquisa digital, em disco e por espalhamento** trata das árvores digitais (*trie* e PATRICIA), da árvore B e das tabelas de espalhamento (*hashing*).
 
-Os programas estão escritos na linguagem **C**. As implementações das estruturas de Estrutura de Dados II que foram escritas originalmente em **Java**, nas aulas da disciplina, estão reunidas no @sec-java, no final do livro, para quem quiser compará-las com as versões em C. Supõe-se que o leitor conheça a construção de algoritmos e uma linguagem de programação, no nível de uma disciplina introdutória de Algoritmos.
+Os programas estão escritos na linguagem **C**. Versões em **Java** de todos os programas estão reunidas no @sec-java, no final do livro, para quem quiser compará-las com as versões em C ou estudar as estruturas em Java. Supõe-se que o leitor conheça a construção de algoritmos e uma linguagem de programação, no nível de uma disciplina introdutória de Algoritmos.
 
 ## Como usar os exemplos {.unnumbered}
 

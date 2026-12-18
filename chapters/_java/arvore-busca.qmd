@@ -1,0 +1,192 @@
+## Árvore binária de busca {#sec-java-arvore-busca}
+
+Versões em Java dos programas do @sec-arvore-busca. As funções viram métodos `static`, e o
+tipo `ptno` vira a classe `No`, pois em Java toda variável de um tipo classe já é uma
+referência; `null` faz o papel de `NULL`.
+
+A classe do nó, com o valor e as referências para as duas subárvores:
+
+```java
+class No {
+    int info;
+    No esq, dir;
+}
+```
+
+A consulta iterativa, `busca`:
+
+```java
+static No busca(No a, int x) {
+    while (a != null && x != a.info)
+        if (x < a.info)
+            a = a.esq;
+        else
+            a = a.dir;
+    return a;
+}
+```
+
+A versão recursiva, `busca_rec`:
+
+```java
+static No busca_rec(No a, int x) {
+    if (a == null || x == a.info)
+        return a;
+    if (x < a.info)
+        return busca_rec(a.esq, x);
+    return busca_rec(a.dir, x);
+}
+```
+
+A inserção. Em C, `insere` recebe o endereço do ponteiro (`ptno *a`) para poder alterá-lo
+quando chega a uma subárvore vazia. Java não permite que um método altere uma variável do
+chamador; por isso `insere` **devolve** a nova raiz da subárvore, e quem chama guarda o
+resultado no lugar de onde tirou o argumento: `a.esq = insere(a.esq, x)` nas chamadas
+recursivas e `T = insere(T, x)` para a raiz da árvore.
+
+```java
+static No insere(No a, int x) {
+    if (a == null) {
+        a = new No();
+        a.info = x;
+        a.esq = a.dir = null;
+    } else if (x < a.info)
+        a.esq = insere(a.esq, x);
+    else if (x > a.info)
+        a.dir = insere(a.dir, x);
+    return a;
+}
+```
+
+A remoção, pelo mesmo motivo, também devolve a nova raiz da subárvore. No caso 1, a nova
+raiz é o único filho do nó (ou `null`); o nó retirado não é liberado com `free`, mas pelo
+coletor de lixo, quando deixa de ser referenciado.
+
+```java
+static No retira(No a, int x) {
+    No p;
+    if (a == null)
+        return a;                     /* x nao esta na arvore */
+    if (x < a.info)
+        a.esq = retira(a.esq, x);
+    else if (x > a.info)
+        a.dir = retira(a.dir, x);
+    else if (a.esq == null || a.dir == null)
+        a = a.esq != null ? a.esq : a.dir; /* caso 1: no maximo um filho */
+    else {
+        p = a.dir;                    /* caso 2: os dois filhos */
+        while (p.esq != null)
+            p = p.esq;                /* menor dos maiores */
+        a.info = p.info;
+        a.dir = retira(a.dir, p.info);
+    }
+    return a;
+}
+```
+
+O programa completo, que lê os comandos com um `Scanner` (o método `next` lê uma palavra,
+como `scanf("%19s", ...)`). A função `destroi` não é necessária em Java: o coletor de lixo
+libera a árvore no fim do programa. Com a entrada do capítulo, a saída é igual à do programa
+em C.
+
+```java
+/*+--------------------------------------------------------+
+  | Arvore binaria de busca                                |
+  | Por Luiz Eduardo da Silva                              |
+  +--------------------------------------------------------+*/
+import java.util.Scanner;
+
+public class ArvoreBusca {
+
+    static class No {
+        int info;
+        No esq, dir;
+    }
+
+    static No busca(No a, int x) {
+        while (a != null && x != a.info)
+            if (x < a.info)
+                a = a.esq;
+            else
+                a = a.dir;
+        return a;
+    }
+
+    static No insere(No a, int x) {
+        if (a == null) {
+            a = new No();
+            a.info = x;
+            a.esq = a.dir = null;
+        } else if (x < a.info)
+            a.esq = insere(a.esq, x);
+        else if (x > a.info)
+            a.dir = insere(a.dir, x);
+        return a;
+    }
+
+    static No retira(No a, int x) {
+        No p;
+        if (a == null)
+            return a;                     /* x nao esta na arvore */
+        if (x < a.info)
+            a.esq = retira(a.esq, x);
+        else if (x > a.info)
+            a.dir = retira(a.dir, x);
+        else if (a.esq == null || a.dir == null)
+            a = a.esq != null ? a.esq : a.dir; /* caso 1: no maximo um filho */
+        else {
+            p = a.dir;                    /* caso 2: os dois filhos */
+            while (p.esq != null)
+                p = p.esq;                /* menor dos maiores */
+            a.info = p.info;
+            a.dir = retira(a.dir, p.info);
+        }
+        return a;
+    }
+
+    static void em_ordem(No a) {
+        if (a != null) {
+            em_ordem(a.esq);
+            System.out.printf("%d ", a.info);
+            em_ordem(a.dir);
+        }
+    }
+
+    static void mostra(No a, int nivel) {
+        if (a != null) {
+            int i;
+            mostra(a.dir, nivel + 1);
+            for (i = 0; i < nivel; i++)
+                System.out.printf("    ");
+            System.out.printf("%d\n", a.info);
+            mostra(a.esq, nivel + 1);
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner entrada = new Scanner(System.in);
+        No T = null;
+        String palavra;
+        char op = 'i';
+        while (entrada.hasNext()) {
+            palavra = entrada.next();
+            if (!Character.isDigit(palavra.charAt(0)) && palavra.charAt(0) != '-') {
+                op = palavra.charAt(0);       /* i: insere, b: busca, r: retira */
+                continue;
+            }
+            int x = Integer.parseInt(palavra);
+            switch (op) {
+                case 'i': T = insere(T, x); break;
+                case 'r': T = retira(T, x); System.out.printf("retira %d\n", x); break;
+                case 'b': System.out.printf("busca %d: %s\n", x,
+                                  busca(T, x) != null ? "encontrado" : "nao encontrado");
+                          break;
+            }
+        }
+        System.out.printf("\nEm ordem: ");
+        em_ordem(T);
+        System.out.printf("\n\n");
+        mostra(T, 0);
+    }
+}
+```

@@ -1,18 +1,41 @@
 # Implementações em Java {#sec-java}
 
-As estruturas da segunda metade do livro (árvores balanceadas, árvores digitais, árvore B
-e espalhamento) foram implementadas originalmente em Java, nas aulas da disciplina de
-Estrutura de Dados II. No texto, elas aparecem traduzidas para C, com os mesmos nomes de
-funções e campos e os mesmos passos; este apêndice reúne as versões em Java, para quem
-quiser compará-las com as versões em C ou usá-las numa disciplina que adote Java.
+Este apêndice reúne versões em Java de todos os programas do livro, capítulo por
+capítulo, para quem quiser compará-las com as versões em C ou usá-las numa disciplina que
+adote Java. As estruturas da segunda metade do livro (árvores balanceadas, árvores
+digitais, árvore B e espalhamento) foram implementadas originalmente em Java, nas aulas da
+disciplina de Estrutura de Dados II, e aparecem no texto traduzidas para C; as da primeira
+metade foram escritas em C e traduzidas para Java. Nos dois casos, as duas versões usam os
+mesmos nomes de funções e campos e seguem os mesmos passos.
 
 Cada seção corresponde a um capítulo e traz o código na mesma ordem em que ele é
-apresentado no capítulo. As classes podem ser compiladas e executadas com o JDK:
+apresentado no capítulo. As classes podem ser compiladas e executadas com o JDK, por
+exemplo:
 
 ```bash
 javac AvlTexto.java
 java AvlTexto
 ```
+
+{{< include _java/tipos-dados.qmd >}}
+
+{{< include _java/matrizes.qmd >}}
+
+{{< include _java/pilhas.qmd >}}
+
+{{< include _java/filas.qmd >}}
+
+{{< include _java/recursao.qmd >}}
+
+{{< include _java/listas.qmd >}}
+
+{{< include _java/arvores.qmd >}}
+
+{{< include _java/arvore-busca.qmd >}}
+
+{{< include _java/complexidade.qmd >}}
+
+{{< include _java/ordenacao.qmd >}}
 
 {{< include _java/sbb.qmd >}}
 

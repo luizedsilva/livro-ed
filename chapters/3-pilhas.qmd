@@ -202,6 +202,8 @@ int main(void) {
 }
 ```
 
+A versão em Java dos programas deste capítulo está na @sec-java-pilhas.
+
 O número de restos é o número de bits do resultado, e ele não pode passar do tamanho
 da pilha. Com `MAX` igual a 100 isso não acontece, porque um `int` tem 32 bits; numa
 pilha de 3 posições, porém, a conversão de 14 mostraria `PILHA CHEIA!` e perderia o

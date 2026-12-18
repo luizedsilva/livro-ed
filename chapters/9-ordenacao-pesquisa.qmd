@@ -80,6 +80,9 @@ void display(int *v, int n, int p)
 }
 ```
 
+As versões em Java desta função e dos métodos de ordenação deste capítulo estão na
+@sec-java-ordenacao.
+
 ### Ordenação por troca
 
 Os métodos de ordenação por troca fazem a ordenação por meio da comparação sucessiva de
@@ -948,7 +951,8 @@ int main(void) {
 ```
 
 Execute o programa e compare a sua saída com a @tbl-ordenacao-qsext. Experimente
-também mudar o valor de `tamArea` e os dados do arquivo.
+também mudar o valor de `tamArea` e os dados do arquivo. A versão em Java deste
+programa também está na @sec-java-ordenacao.
 
 ## Exercícios
 

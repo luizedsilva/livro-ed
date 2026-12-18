@@ -254,6 +254,8 @@ int main(void) {
 }
 ```
 
+A versão em Java dos programas deste capítulo está na @sec-java-filas.
+
 Na imagem, os pontos de cor 0 formam o fundo, desenhado com espaços, e os de cor 1
 formam uma figura, desenhada com asteriscos. O programa principal mostra a imagem e
 pinta com a cor 4 a região que contém o ponto da linha 4 e coluna 4. A função

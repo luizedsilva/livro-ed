@@ -1,0 +1,30 @@
+## Complexidade de algoritmos {#sec-java-complexidade}
+
+Versões em Java dos trechos de código do @sec-complexidade.
+
+O trecho que inverte uma sequência `S` de `n` elementos é o mesmo em Java, supondo
+`S` declarado como vetor de inteiros (`int[] S`) e `i`, `n` e `temp` como inteiros:
+
+```java
+for (i = 0; i < n / 2; i++) {
+    temp = S[i];
+    S[i] = S[n - i - 1];
+    S[n - i - 1] = temp;
+}
+```
+
+A função `MAX`, que encontra o maior elemento de um vetor de inteiros, vira um método
+`static`; o parâmetro `int *A` passa a ser uma referência a um vetor, `int[] A`:
+
+```java
+static int MAX(int[] A, int n) {
+    int i, temp = A[0];
+    for (i = 1; i < n; i++)
+        if (temp < A[i])
+            temp = A[i];
+    return temp;
+}
+```
+
+Em Java, o tamanho do vetor também poderia ser obtido de `A.length`; o parâmetro `n`
+foi mantido para que o método fique igual à função em C.

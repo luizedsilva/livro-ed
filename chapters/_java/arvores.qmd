@@ -1,0 +1,324 @@
+## Árvores {#sec-java-arvores}
+
+Versões em Java dos programas do @sec-arvores.
+
+O nó de árvore binária, que em C é o registro `struct no` com o ponteiro `ptno`, vira
+a classe `No`, com a informação e as referências às duas subárvores; a subárvore vazia
+é representada por `null`:
+
+```java
+class No {
+    char info;
+    No esq, dir;
+}
+```
+
+### Construção da árvore binária
+
+O programa que constrói a árvore a partir da sequência em pré-ordem, com os três
+caminhamentos e a função `mostra`. As funções viram métodos `static` com os mesmos
+nomes. O `getchar` do C vira `System.in.read()`, que também lê um byte da entrada e
+devolve `-1` (o `EOF` do C) no fim dela; por isso, `constroi` e `main` declaram
+`throws IOException`. Não há a função `destroi`: em Java, a memória dos nós é
+liberada pelo coletor de lixo.
+
+```java
+/*-----------------------------------------------
+ * Construcao da arvore binaria
+ * Por Luiz Eduardo da Silva
+ *-----------------------------------------------*/
+import java.io.IOException;
+
+class No {
+    char info;
+    No esq, dir;
+}
+
+public class ArvoreBinaria {
+
+    static void pre_ordem(No A) {
+        if (A != null) {
+            System.out.printf("%c ", A.info);
+            pre_ordem(A.esq);
+            pre_ordem(A.dir);
+        }
+    }
+
+    static void em_ordem(No A) {
+        if (A != null) {
+            em_ordem(A.esq);
+            System.out.printf("%c ", A.info);
+            em_ordem(A.dir);
+        }
+    }
+
+    static void pos_ordem(No A) {
+        if (A != null) {
+            pos_ordem(A.esq);
+            pos_ordem(A.dir);
+            System.out.printf("%c ", A.info);
+        }
+    }
+
+    static No constroi() throws IOException {
+        int c;
+        do                        /* ignora espacos e quebras de linha */
+            c = System.in.read(); /* devolve -1 no fim da entrada */
+        while (c == ' ' || c == '\n');
+        if (c == '.' || c == -1)
+            return null;
+        else {
+            No A = new No();
+            A.info = (char) c;
+            A.esq = constroi();
+            A.dir = constroi();
+            return A;
+        }
+    }
+
+    static void mostra(No A, int nivel) {
+        if (A != null) {
+            int i;
+            mostra(A.dir, nivel + 1);
+            for (i = 0; i < nivel; i++)
+                System.out.printf("    ");
+            System.out.printf("%c\n", A.info);
+            mostra(A.esq, nivel + 1);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        No T = null;
+        T = constroi();
+        mostra(T, 0);
+        System.out.printf("\nPre = ");
+        pre_ordem(T);
+        System.out.printf("\nEm  = ");
+        em_ordem(T);
+        System.out.printf("\nPos = ");
+        pos_ordem(T);
+        System.out.printf("\n");
+    }
+}
+```
+
+Para a entrada `abg..c.de.f....`, o programa escreve exatamente a mesma saída do
+programa em C.
+
+### Algoritmo de Huffman
+
+O programa de compactação de Huffman. As estruturas `codetype` e `nodetype` viram
+classes com os mesmos campos, e as constantes do `#define`, atributos `static final`.
+Como o C passa `rootnodes` por ponteiro para `pqmindelete` e `pqinsert`, que alteram o
+começo da lista, em Java `rootnodes` é um atributo `static` da classe, usado
+diretamente por esses dois métodos. O vetor `node` e os vetores `code` precisam ter os
+seus objetos criados com `new` no início de `main`; o campo `isleft` continua inteiro
+(`TRUE` ou `FALSE`), como no C, porque é escrito com `%5d` por `shownodes`. O texto é
+uma `String`, percorrida com `charAt` até o seu comprimento, em vez de até o `'\0'`.
+A função `pqinsert` põe o nó novo antes dos de mesma frequência, como em C, e os
+empates são resolvidos do mesmo modo.
+
+```java
+/*+----------------------------------------------------------------+
+  | Tecnica de compactacao pelo metodo de HUFFMAN.                 |
+  |                                                                |
+  | Por Luiz Eduardo da Silva                                      |
+  | Baseado no codigo sugerido no livro do TENENBAUM               |
+  +----------------------------------------------------------------+*/
+/*+----------------------------------------------------------------+
+  | Estrutura onde ficam armazenados os bits do codigo compactado  |
+  |                                                                |
+  | Exemplo:          startpos 36 --+                              |
+  |                                 |  37  38  39                  |
+  |                 +---+---+ ... +---+---+---+---+                |
+  |                 |   |   |     | 1 | 1 | 0 | 1 |                |
+  |                 +---+---+ ... +---+---+---+---+                |
+  +----------------------------------------------------------------+*/
+class codetype {
+    int startpos;
+    int[] bits = new int[Huffman.MAXBITS];
+}
+
+/*+----------------------------------------------------------------+
+  | Estrutura que representa a arvore gerada pelo algoritmo de HUF-|
+  | MAN e a lista encadeada ordenada (menor para maior frequencia).|
+  +----------------------------------------------------------------+*/
+class nodetype {
+    int freq;
+    int father;
+    int isleft;
+}
+
+public class Huffman {
+    static final int MAXBITS = 40;
+    static final int MAXSYMBS = 256;
+    static final int MAXNODES = 511;
+    static final int TRUE = 1;
+    static final int FALSE = 0;
+
+    static nodetype[] node = new nodetype[MAXNODES];
+    static int rootnodes;  /* inicio da lista ordenada */
+
+    /*+----------------------------------------------------------------+
+      | Mostra a estrutura de nos (Arvore + lista ordenada)            |
+      +----------------------------------------------------------------+*/
+    static void shownodes(int rootnodes, int n) {
+        int i;
+        System.out.printf("\n\nRootnodes = %d", rootnodes);
+        System.out.printf("\n       ");
+        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", i);
+        System.out.printf("\n       ");
+        for (i = 0; i < 2 * n - 1; i++) System.out.printf("-----");
+        System.out.printf("\n freq  ");
+        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", node[i].freq);
+        System.out.printf("\nfather ");
+        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", node[i].father);
+        System.out.printf("\nisleft ");
+        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", node[i].isleft);
+    }
+
+    /*+----------------------------------------------------------------+
+      | Rotina que retorna o indice do simbolo de menor frequencia e   |
+      | apaga este simbolo da lista ordenada. O inicio da lista passa a|
+      | ser o proximo simbolo da lista.                                |
+      +----------------------------------------------------------------+*/
+    static int pqmindelete() {
+        int aux;
+        aux = rootnodes;
+        rootnodes = node[rootnodes].father;
+        return aux;
+    }
+
+    /*+----------------------------------------------------------------+
+      | Rotina que insere um novo simbolo na lista ordenada. O inicio  |
+      | da lista pode ser modificado se o valor a ser inserido eh menor|
+      | que o menor valor da lista (o primeiro).                       |
+      +----------------------------------------------------------------+*/
+    static void pqinsert(int i) {
+        int ant, aux;
+        aux = rootnodes;
+        ant = -1;
+        while (aux != -1 && node[aux].freq < node[i].freq) {
+            ant = aux;
+            aux = node[aux].father;
+        }
+        if (ant == -1) {
+            node[i].father = rootnodes;
+            rootnodes = i;
+        } else {
+            node[i].father = node[ant].father;
+            node[ant].father = i;
+        }
+    }
+
+    /*+----------------------------------------------------------------+
+      | P R O G R A M A   P R I N C I P A L                            |
+      +----------------------------------------------------------------+*/
+    public static void main(String[] args) {
+        codetype cd = new codetype();
+        codetype[] code = new codetype[MAXSYMBS];
+        int i, j, k, n, p, p1, p2, root;
+        char[] alph = new char[MAXSYMBS];
+        String texto =
+            "ABAACBACCAAABACDEAABAABEDABAACAABCCABBBACABBBACABBABABAA";
+
+        for (i = 0; i < MAXNODES; i++)
+            node[i] = new nodetype();
+        for (i = 0; i < MAXSYMBS; i++) {
+            code[i] = new codetype();
+            alph[i] = ' ';
+        }
+        rootnodes = -1;
+
+        System.out.printf("\nALGORITMO DE COMPACTACAO DE HUFFMAN");
+        System.out.printf("\n-----------------------------------");
+
+        /*===============================================================
+          Define o alfabeto e a frequencia de cada simbolo do texto
+          ===============================================================*/
+        for (i = 0, n = 0; i < texto.length(); i++) {
+            for (j = 0; j < n && texto.charAt(i) != alph[j]; j++);
+            if (j < n)
+                node[j].freq++;
+            else {
+                node[n].freq = 1;
+                alph[n++] = texto.charAt(i);
+            }
+        }
+
+        for (i = 0; i < n; i++)
+            pqinsert(i);
+
+        shownodes(rootnodes, n);
+        for (p = n; p < 2 * n - 1; p++) {
+            /*==============================================================
+              p aponta para o proximo noh disponivel.
+              Obtem os nos raiz p1 e p2 com as menores frequencias
+              ==============================================================*/
+            p1 = pqmindelete();
+            p2 = pqmindelete();
+
+            /*==============================================================
+              Define left(p) com p1 e right(p) com p2.
+              ==============================================================*/
+            node[p1].father = p;
+            node[p1].isleft = TRUE;
+            node[p2].father = p;
+            node[p2].isleft = FALSE;
+            node[p].freq = node[p1].freq + node[p2].freq;
+            pqinsert(p);
+            shownodes(rootnodes, n);
+        }
+        /*===============================================================
+          Agora soh resta um noh na lista: a raiz da arvore.
+          ===============================================================*/
+        root = pqmindelete();
+
+        /*===============================================================
+          Extrai os codigos compactados da arvore.
+          ===============================================================*/
+        for (i = 0; i < n; i++) {
+            cd.startpos = MAXBITS;
+            p = i;
+            while (p != root) {
+                --cd.startpos;
+                if (node[p].isleft == TRUE)
+                    cd.bits[cd.startpos] = 0;
+                else
+                    cd.bits[cd.startpos] = 1;
+                p = node[p].father;
+            }
+            for (k = cd.startpos; k < MAXBITS; k++)
+                code[i].bits[k] = cd.bits[k];
+            code[i].startpos = cd.startpos;
+        }
+
+        /*===============================================================
+          Apresenta a tabela de codigos compactados.
+          ===============================================================*/
+        System.out.printf("\n\n%5s %5s %s\n", "SIMB", "FREQ", "CODIGO COMPACTADO");
+        for (i = 0; i < 40; i++) System.out.printf("-");
+        for (i = 0; i < n; i++) {
+            System.out.printf("\n%5c %5d ", alph[i], node[i].freq);
+            for (k = code[i].startpos; k < MAXBITS; k++)
+                System.out.printf("%d", code[i].bits[k]);
+        }
+
+        /*===============================================================
+          Apresenta o texto compactado, com os codigos separados
+          por espacos para facilitar a leitura.
+          ===============================================================*/
+        System.out.printf("\n\nTexto compactado: ");
+        for (i = 0; i < texto.length(); i++) {
+            for (j = 0; alph[j] != texto.charAt(i); j++);
+            for (k = code[j].startpos; k < MAXBITS; k++)
+                System.out.printf("%d", code[j].bits[k]);
+            System.out.printf(" ");
+        }
+        System.out.printf("\n");
+    }
+}
+```
+
+A saída é igual à do programa em C, inclusive a tabela de códigos e o texto
+compactado.

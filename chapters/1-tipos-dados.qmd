@@ -224,6 +224,8 @@ registro apontado por `ref`. Quando a estrutura não for mais necessária, o esp
 devolvido com `free(ref)`. A alocação dinâmica é a base das listas encadeadas do
 @sec-listas e das árvores do @sec-arvores.
 
+As versões em Java destes trechos de código estão na @sec-java-tipos-dados.
+
 ## Exercícios
 
 1. Explique a diferença entre um tipo abstrato de dados e uma estrutura de dados. Dê um

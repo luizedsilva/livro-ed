@@ -1,0 +1,74 @@
+## Abstração e tipos de dados {#sec-java-tipos-dados}
+
+Versões em Java dos trechos de código do @sec-tipos-dados. São fragmentos, como no
+capítulo: as declarações de variáveis e as atribuições devem ficar dentro de um método, e
+as classes, dentro de um arquivo `.java`.
+
+### Vetor
+
+Declaração de um vetor de 8 elementos do tipo `float`, como em `float vetor[8];`. Em Java,
+o vetor é um objeto, criado com `new`, e a variável `vetor` guarda uma referência a ele;
+os índices também começam em 0:
+
+```java
+float[] vetor = new float[8];
+```
+
+Atribuição do valor 23,5 ao terceiro elemento do vetor. Em Java, a constante `23.5` é do
+tipo `double`, e o sufixo `f` faz dela um `float`:
+
+```java
+vetor[2] = 23.5f;
+```
+
+### Registro
+
+Java não tem registros anônimos, como o `struct` do capítulo: o registro com os campos
+`nro` e `salario` é uma classe, e a variável `registro` recebe um objeto dessa classe,
+criado com `new`:
+
+```java
+class Registro {
+    int nro;
+    float salario;
+}
+
+Registro registro = new Registro();
+```
+
+Atribuição do valor 13 ao campo `nro`, com o mesmo operador ponto do C:
+
+```java
+registro.nro = 13;
+```
+
+### Referência (ponteiro)
+
+Em Java, toda variável de um tipo classe é uma referência: a declaração de `ref` não cria
+o registro, assim como a declaração `struct info *ref;` do capítulo:
+
+```java
+class Info {
+    char letra;
+    int numero;
+}
+
+Info ref;
+```
+
+Alocação da estrutura apontada por `ref`. O operador `new` faz o papel do `malloc` e
+calcula sozinho o tamanho do objeto, sem `sizeof`:
+
+```java
+ref = new Info();
+```
+
+Atribuição do valor `'a'` ao campo `letra` da estrutura apontada por `ref`. Java não tem
+o operador seta (`->`): o acesso a um campo por meio de uma referência também usa o
+ponto. Também não há `free`: o espaço de um objeto que não é mais referenciado por
+nenhuma variável é devolvido automaticamente pelo coletor de lixo (*garbage collector*)
+da máquina virtual Java.
+
+```java
+ref.letra = 'a';
+```

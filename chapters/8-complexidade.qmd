@@ -300,7 +300,8 @@ int MAX(int *A, int n) {
 
 Seja $f$ a função de complexidade tal que $f(n)$ é o número de comparações entre os
 elementos de $A$, quando $A$ contém $n$ elementos. Cada iteração do `for` faz uma
-comparação, logo $f(n) = n - 1$, para $n > 0$.
+comparação, logo $f(n) = n - 1$, para $n > 0$. A versão em Java deste trecho e do
+anterior está na @sec-java-complexidade.
 
 Podemos provar que esse algoritmo é ótimo. Para ter certeza de que um elemento é o
 maior, é preciso mostrar, por meio de comparações, que cada um dos outros $n - 1$

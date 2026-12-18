@@ -270,6 +270,7 @@ depois das suas subárvores (senão perderíamos os ponteiros para elas). A fun�
 `mostra` desenha a árvore "deitada", com a raiz à esquerda: ela mostra primeiro a
 subárvore direita, depois o nó, recuado conforme o seu nível, e por fim a subárvore
 esquerda.
+A versão em Java deste programa está na @sec-java-arvores.
 
 Para a entrada `abg..c.de.f....`, o programa produz:
 
@@ -653,6 +654,8 @@ O programa funciona em quatro etapas:
    começa, como mostra o desenho no comentário da estrutura `codetype`.
 4. **Apresentação.** O programa mostra a tabela de códigos e o texto compactado,
    substituindo cada símbolo pelo seu código.
+
+A versão em Java deste programa também está na @sec-java-arvores.
 
 Para o texto do programa, com 56 símbolos, a tabela de códigos obtida é:
 
