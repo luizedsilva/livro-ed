@@ -5,7 +5,7 @@
 - Conhecer as duas propriedades que caracterizam uma árvore SBB
 - Aplicar as transformações Direita-Direita, Direita-Esquerda, Esquerda-Esquerda e
   Esquerda-Direita
-- Implementar a inserção numa árvore SBB em Java
+- Implementar a inserção numa árvore SBB em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoreSBB.tex. -->
@@ -147,25 +147,31 @@ Limpar esvazia a árvore.
 
 ## Implementação
 
-A implementação a seguir, em Java, representa cada nó pela classe `No`, com a chave
-`info`, os apontadores `esq` e `dir` e a inclinação de cada apontador, `incE` e `incD`,
-que vale `'V'` (vertical) ou `'H'` (horizontal).
+A implementação a seguir, em C, representa cada nó pela estrutura `struct no`, com a
+chave `info`, os apontadores `esq` e `dir` e a inclinação de cada apontador, `incE` e
+`incD`, que vale `'V'` (vertical) ou `'H'` (horizontal).
 
-Os métodos `dd`, `de`, `ee` e `ed` implementam as quatro transformações da seção
-anterior: cada um recebe a raiz da subárvore com os dois apontadores horizontais
+As funções `dd`, `de`, `ee` e `ed` implementam as quatro transformações da seção
+anterior: cada uma recebe a raiz da subárvore com os dois apontadores horizontais
 sucessivos, reorganiza os três nós envolvidos, torna verticais os apontadores
-corrigidos e devolve a nova raiz da subárvore, o nó $B$ das figuras. O método `incPai`
+corrigidos e devolve a nova raiz da subárvore, o nó $B$ das figuras. A função `incPai`
 torna horizontal o apontador do pai para o filho indicado.
 
-O método recursivo `insereSBB` desce pela árvore, como na inserção numa árvore binária
-de busca, e cria o novo nó como folha, ligado ao pai por um apontador horizontal. Na
-volta da recursão, cada nó verifica se o apontador para o filho por onde a inserção
-passou é horizontal e se o filho, por sua vez, tem um apontador horizontal; nesse caso,
-há dois horizontais sucessivos, e a transformação correspondente é aplicada. Depois da
-transformação, a nova raiz da subárvore fica ligada ao pai por um apontador horizontal,
-o que pode exigir outra transformação mais acima. O atributo `fim` indica que a árvore
-já está ajustada: quando o apontador para o filho é vertical, nenhuma transformação
-pode ser necessária nos níveis acima, e `fim` passa a ser verdadeiro.
+A função recursiva `insereSBB` desce pela árvore, como na inserção numa árvore binária
+de busca, e cria o novo nó como folha (com `malloc`), ligado ao pai por um apontador
+horizontal. Na volta da recursão, cada nó verifica se o apontador para o filho por onde
+a inserção passou é horizontal e se o filho, por sua vez, tem um apontador horizontal;
+nesse caso, há dois horizontais sucessivos, e a transformação correspondente é
+aplicada. Depois da transformação, a nova raiz da subárvore fica ligada ao pai por um
+apontador horizontal, o que pode exigir outra transformação mais acima. A variável
+global `fim` indica que a árvore já está ajustada: quando o apontador para o filho é
+vertical, nenhuma transformação pode ser necessária nos níveis acima, e `fim` passa a
+ser verdadeiro. Ela é global, como a raiz da árvore, `raiz`, porque é compartilhada por
+todas as chamadas recursivas de `insereSBB`: o valor atribuído numa chamada mais
+profunda precisa ser visto pelas chamadas que estão esperando o retorno. Como
+`insereSBB` devolve a nova raiz da subárvore, quem a chama apenas atribui o resultado
+ao apontador correspondente (`filho->esq`, `filho->dir` ou `raiz`), sem precisar de um
+ponteiro para ponteiro.
 
 <!-- Revisar: no original, incPai decidia o lado comparando pai.esq == filho; mas,
      quando incPai é chamado, pai.esq ainda não aponta para o novo filho (a atribuição
@@ -174,206 +180,201 @@ pode ser necessária nos níveis acima, e `fim` passa a ser verdadeiro.
      SBB. Corrigido para decidir o lado comparando as chaves (filho.info < pai.info).
      Também foi acrescentada a inserção de 8 no main, como na figura do exemplo, e os
      comentários "colocar aqui o teste..." foram trocados por descrições. -->
-```java
+```{.c .executavel}
 /*---------------------------------------------------------
  Implementacao da Arvore SBB
  Por Luiz Eduardo da Silva
  ---------------------------------------------------------*/
-package sbbTexto;
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
 
-class No {
+typedef struct no *ptno;
 
-    public No(int info) {
-        this.info = info;
-        this.esq = null;
-        this.dir = null;
-        this.incD = 'V';
-        this.incE = 'V';
-    }
+struct no {
     int info;
-    No esq, dir;
-    char incE, incD;
+    ptno esq, dir;
+    char incE, incD;     /* inclinacao: 'V' ou 'H' */
+};
+
+ptno raiz = NULL;
+bool fim = false;        /* arvore ja ajustada? */
+
+ptno dd(ptno A) {
+    ptno B = A->dir;
+    A->dir = B->esq;
+    A->incD = 'V';
+    B->esq = A;
+    B->incD = 'V';
+    return B;
 }
 
-public class SBB {
+ptno de(ptno A) {
+    ptno C = A->dir;
+    ptno B = C->esq;
+    A->dir = B->esq;
+    A->incD = 'V';
+    B->esq = A;
+    C->esq = B->dir;
+    C->incE = 'V';
+    B->dir = C;
+    return B;
+}
 
-    public SBB() {
+ptno ee(ptno C) {
+    ptno B = C->esq;
+    C->esq = B->dir;
+    C->incE = 'V';
+    B->dir = C;
+    B->incE = 'V';
+    return B;
+}
+
+ptno ed(ptno C) {
+    ptno A = C->esq;
+    ptno B = A->dir;
+    C->esq = B->dir;
+    C->incE = 'V';
+    B->dir = C;
+    A->dir = B->esq;
+    A->incD = 'V';
+    B->esq = A;
+    return B;
+}
+
+void incPai(ptno pai, ptno filho) {
+    if (pai != NULL) {
+        if (filho->info < pai->info)
+            pai->incE = 'H';
+        else
+            pai->incD = 'H';
+    }
+}
+
+ptno insereSBB(ptno pai, ptno filho, int info) {
+    if (filho == NULL) {
+        filho = (ptno) malloc(sizeof (struct no));
+        filho->info = info;
+        filho->esq = filho->dir = NULL;
+        filho->incE = filho->incD = 'V';
+        incPai(pai, filho);
         fim = false;
-        raiz = null;
-    }
-
-    private No dd(No A) {
-        No B = A.dir;
-        No C = B.dir;
-        A.dir = B.esq;
-        A.incD = 'V';
-        B.esq = A;
-        B.incD = 'V';
-        return B;
-    }
-
-    private No de(No A) {
-        No C = A.dir;
-        No B = C.esq;
-        A.dir = B.esq;
-        A.incD = 'V';
-        B.esq = A;
-        C.esq = B.dir;
-        C.incE = 'V';
-        B.dir = C;
-        return B;
-    }
-
-    private No ee(No C) {
-        No B = C.esq;
-        No A = B.esq;
-        C.esq = B.dir;
-        C.incE = 'V';
-        B.dir = C;
-        B.incE = 'V';
-        return B;
-    }
-
-    private No ed(No C) {
-        No A = C.esq;
-        No B = A.dir;
-        C.esq = B.dir;
-        C.incE = 'V';
-        B.dir = C;
-        A.dir = B.esq;
-        A.incD = 'V';
-        B.esq = A;
-        return B;
-    }
-
-    private void incPai(No pai, No filho) {
-        if (pai != null) {
-            if (filho.info < pai.info) {
-                pai.incE = 'H';
-            } else {
-                pai.incD = 'H';
-            }
-        }
-    }
-
-    private No insereSBB(No pai, No filho, int info) {
-        if (null == filho) {
-            filho = new No(info);
-            incPai(pai, filho);
-            this.fim = false;
-        } else if (info < filho.info) {
-            filho.esq = insereSBB(filho, filho.esq, info);
-            /* teste e transformacao da arvore */
-            if (!this.fim) {
-                if (filho.incE == 'H') {
-                    if (filho.esq.incE == 'H') {
-                        filho = this.ee(filho);
-                        incPai(pai, filho);
-                    } else if (filho.esq.incD == 'H') {
-                        filho = this.ed(filho);
-                        incPai(pai, filho);
-                    }
-                } else {
-                    this.fim = true;
+    } else if (info < filho->info) {
+        filho->esq = insereSBB(filho, filho->esq, info);
+        /* teste e transformacao da arvore */
+        if (!fim) {
+            if (filho->incE == 'H') {
+                if (filho->esq->incE == 'H') {
+                    filho = ee(filho);
+                    incPai(pai, filho);
+                } else if (filho->esq->incD == 'H') {
+                    filho = ed(filho);
+                    incPai(pai, filho);
                 }
-            }
-        } else {
-            filho.dir = insereSBB(filho, filho.dir, info);
-            /* teste e transformacao da arvore */
-            if (!this.fim) {
-                if (filho.incD == 'H') {
-                    if (filho.dir.incD == 'H') {
-                        filho = this.dd(filho);
-                        incPai(pai, filho);
-                    } else if (filho.dir.incE == 'H') {
-                        filho = this.de(filho);
-                        incPai(pai, filho);
-                    }
-                } else {
-                    this.fim = true;
+            } else
+                fim = true;
+        }
+    } else {
+        filho->dir = insereSBB(filho, filho->dir, info);
+        /* teste e transformacao da arvore */
+        if (!fim) {
+            if (filho->incD == 'H') {
+                if (filho->dir->incD == 'H') {
+                    filho = dd(filho);
+                    incPai(pai, filho);
+                } else if (filho->dir->incE == 'H') {
+                    filho = de(filho);
+                    incPai(pai, filho);
                 }
-            }
-        }
-        return filho;
-    }
-
-    private No busca(No T, int info) {
-        while (null != T) {
-            if (info == T.info) {
-                return T;
-            }
-            if (info < T.info) {
-                T = T.esq;
-            } else {
-                T = T.dir;
-            }
-        }
-        return null;
-    }
-
-    private void mostra(No T, int nivel) {
-        if (null != T) {
-            mostra(T.dir, nivel + 1);
-            for (int i = 0; i < nivel; i++) {
-                System.out.print("     ");
-            }
-            System.out.println("" + T.info);
-            mostra(T.esq, nivel + 1);
+            } else
+                fim = true;
         }
     }
+    return filho;
+}
 
-    private void emOrdem(No T) {
-        if (null != T) {
-            emOrdem(T.esq);
-            System.out.println("" + T.info);
-            emOrdem(T.dir);
-        }
+ptno busca(ptno T, int info) {
+    while (T != NULL) {
+        if (info == T->info)
+            return T;
+        if (info < T->info)
+            T = T->esq;
+        else
+            T = T->dir;
     }
+    return NULL;
+}
 
-    private void ordem() {
-        emOrdem(raiz);
+void mostra(ptno T, int nivel) {
+    int i;
+    if (T != NULL) {
+        mostra(T->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("     ");
+        printf("%d\n", T->info);
+        mostra(T->esq, nivel + 1);
     }
+}
 
-    private void display() {
-        mostra(raiz, 0);
+void emOrdem(ptno T) {
+    if (T != NULL) {
+        emOrdem(T->esq);
+        printf("%d\n", T->info);
+        emOrdem(T->dir);
     }
+}
 
-    private void ins(int info) {
-        raiz = this.insereSBB(null, raiz, info);
+void libera(ptno T) {
+    if (T != NULL) {
+        libera(T->esq);
+        libera(T->dir);
+        free(T);
     }
+}
 
-    public static void main(String[] args) {
+void ordem(void) {
+    emOrdem(raiz);
+}
 
-        SBB arv = new SBB();
+void display(void) {
+    mostra(raiz, 0);
+}
 
-        arv.ins(1);
-        arv.ins(2);
-        arv.ins(3);
-        arv.ins(4);
-        arv.ins(5);
-        arv.ins(6);
-        arv.ins(7);
-        arv.ins(8);
+void ins(int info) {
+    raiz = insereSBB(NULL, raiz, info);
+}
 
-        arv.display();
-        arv.ordem();
-    }
+int main(void) {
+    ins(1);
+    ins(2);
+    ins(3);
+    ins(4);
+    ins(5);
+    ins(6);
+    ins(7);
+    ins(8);
 
-    boolean fim;
-    No raiz;
+    display();
+    ordem();
+    libera(raiz);
+    return 0;
 }
 ```
 
-Observe que o método `incPai` decide qual apontador do pai deve ficar horizontal
-comparando as chaves, e não os apontadores: quando ele é chamado, o pai ainda aponta
-para o filho antigo, pois a atribuição `filho.esq = insereSBB(...)` (ou
-`filho.dir = ...`) só acontece no retorno da chamada. Como a árvore é de busca, o filho
+A versão original desta implementação, em Java, está na @sec-java-sbb.
+
+Observe que a função `incPai` decide qual apontador do pai deve ficar horizontal
+comparando as chaves, e não os apontadores: quando ela é chamada, o pai ainda aponta
+para o filho antigo, pois a atribuição `filho->esq = insereSBB(...)` (ou
+`filho->dir = ...`) só acontece no retorno da chamada. Como a árvore é de busca, o filho
 está à esquerda do pai exatamente quando a sua chave é menor que a do pai.
 
-Os métodos `busca`, `mostra` e `emOrdem` são os mesmos de uma árvore binária de busca
-comum (@sec-arvore-busca): a busca não precisa considerar a inclinação dos apontadores. O
-método `mostra` escreve a árvore "deitada", com a raiz à esquerda e a subárvore direita
-em cima. Para as inserções de 1 a 8, o programa escreve:
+As funções `busca`, `mostra` e `emOrdem` são as mesmas de uma árvore binária de busca
+comum (@sec-arvore-busca): a busca não precisa considerar a inclinação dos apontadores. A
+função `mostra` escreve a árvore "deitada", com a raiz à esquerda e a subárvore direita
+em cima, e a função `libera` devolve à memória, com `free`, todos os nós da árvore no
+fim do programa. As funções `ins`, `display` e `ordem` apenas chamam `insereSBB`,
+`mostra` e `emOrdem` a partir da raiz. Para as inserções de 1 a 8, o programa escreve:
 
 ```text
                8
@@ -397,7 +398,7 @@ seguido das chaves em ordem crescente, produzidas pelo percurso em ordem.
    desenhando a árvore após cada inserção e indicando as transformações aplicadas.
 4. Insira, numa árvore SBB inicialmente vazia, as chaves 10, 20, 15, 5, 8, 30 e 25.
    Quais transformações Direita-Esquerda e Esquerda-Direita aparecem?
-5. Acrescente à classe `SBB` um método que verifique se a árvore satisfaz as duas
+5. Acrescente ao programa uma função que verifique se a árvore satisfaz as duas
    propriedades da @def-arvore-sbb, devolvendo o número de apontadores verticais de
    cada caminho, ou indicando um erro.
 6. Explique por que, na volta da recursão de `insereSBB`, é possível parar de procurar

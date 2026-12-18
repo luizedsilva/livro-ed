@@ -4,7 +4,7 @@
 - Entender a ideia da árvore digital, em que a chave é decomposta em dígitos
 - Construir e pesquisar uma árvore digital binária (*trie*)
 - Conhecer a árvore PATRICIA e a sua vantagem sobre a *trie*
-- Estudar implementações em Java da árvore digital e da árvore PATRICIA
+- Estudar implementações em C da árvore digital e da árvore PATRICIA
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoredigital.tex. -->
@@ -154,212 +154,221 @@ J e K diferem. No alto, os bits da chave em uso, numerados de 1 a 6.
 
 ## Implementação da árvore digital
 
-A implementação a seguir, em Java, é uma árvore digital cujo alfabeto são os
-caracteres: cada nó guarda os seus filhos num mapa (`HashMap`), em que a chave é o
-caractere do ramo. Assim, só ocupam memória os ramos que realmente existem. Além do
-mapa, cada nó guarda o caractere que o rotula, uma indicação de que possui filhos e
-uma marca de fim de palavra (`fimPalavra`), que corresponde à marca `*` da
-@fig-arvoredigital.
+A implementação a seguir, em C, é uma árvore digital cujo alfabeto são os
+caracteres: cada nó guarda os seus filhos numa lista encadeada (`filhos`), ligados
+pelo campo `prox`, e cada filho guarda o caractere do seu ramo. Assim, só ocupam
+memória os ramos que realmente existem. Além da lista, cada nó guarda o caractere que
+o rotula (`caracter`), uma indicação de que possui filhos (`temFilho`) e uma marca de
+fim de palavra (`fimPalavra`), que corresponde à marca `*` da @fig-arvoredigital. A
+função `criaNo` aloca um nó vazio, e a função `filho` procura, na lista de filhos de
+um nó, o filho rotulado com um caractere, devolvendo `NULL` se ele não existe.
 
-<!-- Revisar: foram feitas pequenas alterações no código original: new ArrayList()
-virou new ArrayList<>() (tipo genérico), os métodos estáticos de TrieNo passaram a
-ser chamados pelo nome da classe, e contemPalavra, na classe Trie, passou a converter
-a palavra para minúsculas, como já fazia adicionaPalavra; sem isso, contemPalavra
-("Pedro") daria falso para uma palavra inserida como "Pedro". -->
+```{.c #dig-no}
+#define TAMPALAVRA 100
+#define MAXPALAVRAS 100
 
-```java
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+typedef struct no *ptno;
 
-class TrieNo {
+struct no {
+    bool fimPalavra;
+    bool temFilho;
+    char caracter;
+    ptno filhos;               /* lista dos filhos */
+    ptno prox;                 /* proximo irmao na lista */
+};
 
-    // Variaveis usadas no metodo adicionaPalavra
-    private boolean fimPalavra;
-    private boolean temFilho;
-    private char caracter;
-    private Map<Character, TrieNo> filhos = new HashMap<>();
+ptno criaNo(void) {
+    ptno p = (ptno) malloc(sizeof(struct no));
+    p->temFilho = false;
+    p->fimPalavra = false;
+    p->caracter = '\0';
+    p->filhos = p->prox = NULL;
+    return p;
+}
 
-    // Variavel usada no metodo de pesquisa
-    private static List<String> listaPalavras = new ArrayList<>();
+/* Devolve o filho de no rotulado com c, ou NULL */
+ptno filho(ptno no, char c) {
+    ptno p = no->filhos;
+    while (p && p->caracter != c)
+        p = p->prox;
+    return p;
+}
 
-    public TrieNo() {
-        temFilho = false;
-        fimPalavra = false;
+/*
+ * Adiciona nos recursivamente na arvore. Cada no contem uma lista de
+ * filhos. Se a proxima letra da palavra nao esta na lista, ela eh
+ * adicionada.
+ */
+void adicionaPalavra(ptno no, char *palavra) {
+    char primeiro = palavra[0];
+    ptno tn;
+
+    /* Se o no corrente nao contem a letra, adiciona */
+    if (filho(no, primeiro) == NULL) {
+        no->temFilho = true;
+        tn = criaNo();
+        tn->prox = no->filhos;
+        no->filhos = tn;
+        /* Se a palavra tem mais letras, adiciona essas letras */
+        if (palavra[1] != '\0')
+            adicionaPalavra(tn, palavra + 1);
+        /* Se eh o ultimo caracter marca como fim de uma palavra */
+        else
+            tn->fimPalavra = true;
+        /* Para o no adicionado, guarda a letra */
+        tn->caracter = primeiro;
     }
-
-    public TrieNo(String word) {
-        this();
-        adicionaPalavra(word);
-    }
-
-    /*
-     * Adiciona Nos recursivamente na arvore. Cada No contem um mapa de
-     * letras. Se a proxima letra da palavra nao esta no mapa, ela eh
-     * adicionada.
-     */
-    public void adicionaPalavra(String palavra) {
-
-        char primeiro = palavra.charAt(0);
-
-        // Se o no corrente nao contem a letra, adiciona.
-        if (filhos.get(primeiro) == null) {
-            this.temFilho = true;
-            TrieNo tn = new TrieNo();
-            filhos.put(primeiro, tn);
-            // Se a palavra tem mais letras, adiciona essas letras
-            if (palavra.length() > 1) {
-                tn.adicionaPalavra(palavra.substring(1));
-            } // Se eh o ultimo caracter marca como fim de uma palavra
-            else {
-                tn.fimPalavra = true;
-            }
-            // Para o no adicionado, guarda a letra para futuras referencias.
-            tn.caracter = primeiro;
-        } // Se o no corrente ja contem a letra, adiciona o restante da palavra
-        else if (palavra.length() > 1) {
-            filhos.get(primeiro).adicionaPalavra(palavra.substring(1));
-        } else {
-            filhos.get(primeiro).fimPalavra = true;
-        }
-    }
+    /* Se o no corrente ja contem a letra, adiciona o restante */
+    else if (palavra[1] != '\0')
+        adicionaPalavra(filho(no, primeiro), palavra + 1);
+    else
+        filho(no, primeiro)->fimPalavra = true;
+}
 ```
 
-O método `adicionaPalavra` implementa a inclusão descrita na
-@sec-arvore-digital-definicao, de forma recursiva. Ele examina o primeiro caractere
+A função `adicionaPalavra` implementa a inclusão descrita na
+@sec-arvore-digital-definicao, de forma recursiva. Ela examina o primeiro caractere
 da palavra: se o nó corrente ainda não tem um filho para esse caractere, o filho é
-criado; se a palavra tem mais caracteres, o restante (`palavra.substring(1)`) é
-adicionado a partir do filho; caso contrário, o filho é marcado como fim de palavra.
-Se o filho já existe, o método simplesmente continua a partir dele com o restante da
-palavra, ou marca o filho como fim de palavra, se não houver mais caracteres.
+criado e posto no começo da lista de filhos; se a palavra tem mais caracteres, o
+restante (`palavra + 1`, o endereço do segundo caractere) é adicionado a partir do
+filho; caso contrário, o filho é marcado como fim de palavra. Se o filho já existe, a
+função simplesmente continua a partir dele com o restante da palavra, ou marca o
+filho como fim de palavra, se não houver mais caracteres.
 
-<!-- Revisar: no original, quando o filho já existia e a palavra tinha só uma
-letra, adicionaPalavra era chamado com a string vazia, e charAt(0) lançava
-StringIndexOutOfBoundsException (por exemplo, ao inserir "es" depois de "esse").
-Foi acrescentado o caso else que apenas marca o filho como fim de palavra. -->
+```{.c #dig-busca}
+/* Lista de palavras, preenchida por obtemPalavras */
+char *listaPalavras[MAXPALAVRAS];
+int nPalavras = 0;
 
-```java
-    // Metodo estatico que retorna a lista de palavras na Trie.
-    // Chamado com a raiz e valores em branco
-    public static List<String> obtemPalavras(TrieNo no, String car) {
+int comparaPalavras(const void *a, const void *b) {
+    return strcmp(*(char * const *) a, *(char * const *) b);
+}
 
-        car += no.caracter;
-        // Percorre a Trie adicionando caracteres ao string ate que uma
-        // palavra eh encontrada.
-        if (no.fimPalavra) {
-            listaPalavras.add(car.trim());
-        }
-        // Se ainda restam letras, continua percorrendo a Trie.
-        if (no.temFilho) {
-            for (Character c : no.filhos.keySet()) {
-                obtemPalavras(no.filhos.get(c), car);
-            }
-        } // Se o fim de um ramo da arvore eh encontrado, reinicia o string.
-        else {
-            car = "";
-        }
-
-        // Ordena e retorna a lista de palavras
-        Collections.sort(listaPalavras);
-        return listaPalavras;
+/* Preenche a lista de palavras da arvore. Chamada com a raiz,
+   o vetor car (para as letras do caminho) e tam = 0 */
+void obtemPalavras(ptno no, char *car, int tam) {
+    ptno f;
+    if (no->caracter != '\0')  /* a raiz nao tem caracter */
+        car[tam++] = no->caracter;
+    car[tam] = '\0';
+    /* Se o no marca o fim de uma palavra, guarda a palavra */
+    if (no->fimPalavra && nPalavras < MAXPALAVRAS) {
+        listaPalavras[nPalavras] = (char *) malloc(strlen(car) + 1);
+        strcpy(listaPalavras[nPalavras], car);
+        nPalavras++;
     }
+    /* Se ainda restam letras, continua percorrendo a arvore */
+    if (no->temFilho)
+        for (f = no->filhos; f; f = f->prox)
+            obtemPalavras(f, car, tam);
+    /* Ordena a lista de palavras */
+    qsort(listaPalavras, nPalavras, sizeof(char *), comparaPalavras);
+}
 
-    static boolean temPalavra = false;
-
-    public static boolean contemPalavra(TrieNo no, String palavra) {
-
-        char letter = palavra.charAt(0);
-        // Se o no corrente nao contem a proxima letra, a palavra nao esta
-        // na lista.
-        if (no.filhos.get(letter) == null) {
-            temPalavra = false;
-        } // Se eh ultima letra da palavra, verifica se o no esta marcado
-          // com fimPalavra.
-        else if (palavra.length() == 1) {
-            if (no.filhos.get(letter).fimPalavra == true) {
-                temPalavra = true;
-            } else {
-                temPalavra = false;
-            }
-        } // Se tem mais letras, procura recursivamente as proximas letras
-        else {
-            contemPalavra(no.filhos.get(letter), palavra.substring(1));
-        }
-        return temPalavra;
-    }
+bool contemPalavra(ptno no, char *palavra) {
+    ptno f = filho(no, palavra[0]);
+    /* Se o no corrente nao contem a proxima letra, a palavra nao
+       esta na arvore */
+    if (f == NULL)
+        return false;
+    /* Se eh a ultima letra, verifica se o no marca fim de palavra */
+    else if (palavra[1] == '\0')
+        return f->fimPalavra;
+    /* Se tem mais letras, procura recursivamente as proximas */
+    else
+        return contemPalavra(f, palavra + 1);
 }
 ```
 
-O método `obtemPalavras` percorre a árvore inteira, acumulando no parâmetro `car` os
-caracteres do caminho desde a raiz; ao passar por um nó marcado como fim de palavra,
-acrescenta a palavra formada à lista. A raiz não tem caractere (o seu campo `caracter`
-vale o caractere nulo, que é eliminado pelo `trim`). Como os filhos estão num
-`HashMap`, que não guarda ordem, a lista é ordenada no fim. Observe que a lista é um
-atributo estático: se o método for chamado duas vezes, as palavras serão acrescentadas
-de novo à mesma lista.
+A função `obtemPalavras` percorre a árvore inteira, acumulando no vetor `car` os
+caracteres do caminho desde a raiz (`tam` é o número de caracteres já acumulados); ao
+passar por um nó marcado como fim de palavra, acrescenta uma cópia da palavra formada
+à lista. A raiz não tem caractere (o seu campo `caracter` vale o caractere nulo, que
+não é acrescentado). Como os filhos não estão em ordem alfabética na lista de cada
+nó, a lista de palavras é ordenada com a função `qsort` da biblioteca padrão, que
+recebe a função de comparação `comparaPalavras` (baseada em `strcmp`). Observe que a
+lista é uma variável global (`listaPalavras`, com `nPalavras` palavras): se a função
+for chamada duas vezes, as palavras serão acrescentadas de novo à mesma lista.
 
-O método `contemPalavra` é a pesquisa: ele segue, a partir da raiz, o ramo de cada
+A função `contemPalavra` é a pesquisa: ela segue, a partir da raiz, o ramo de cada
 caractere da palavra; se algum ramo não existe, a palavra não está na árvore; ao
-chegar ao último caractere, a resposta é a marca de fim de palavra do nó alcançado.
+chegar ao último caractere, a resposta é a marca de fim de palavra do nó alcançado. A
+resposta é devolvida diretamente pelas chamadas recursivas, sem variável auxiliar.
 
-A classe `Trie` apenas guarda a raiz e oferece uma interface mais simples, convertendo
-as palavras para minúsculas. O programa principal insere oito nomes, imprime a lista
-de palavras em ordem alfabética e verifica se a palavra "pedro" está na árvore.
+A estrutura `trie` apenas guarda a raiz, e as funções com o prefixo `trie` oferecem
+uma interface mais simples, que converte as palavras para minúsculas (função
+`minusculas`) antes de chamar as funções da árvore. O prefixo é necessário porque, em
+C, duas funções não podem ter o mesmo nome. O programa principal insere oito nomes,
+imprime a lista de palavras em ordem alfabética e verifica se a palavra "pedro" está
+na árvore (o programa escreve `true` ou `false`).
 
-```java
-class Trie {
-    private TrieNo raiz;
-    private List<String> listaPalavras;
+```{.c .executavel inclui="dig-no dig-busca"}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdbool.h>
 
-    public Trie() {
-        raiz = new TrieNo();
-    }
+/*... incluir aqui as funcoes da arvore digital ...*/
 
-    public Trie(String palavra) {
-        this();
-        this.adicionaPalavra(palavra);
-    }
+/* A trie guarda a raiz e converte as palavras para minusculas */
+struct trie {
+    ptno raiz;
+};
 
-    public void adicionaPalavra(String palavra) {
-        raiz.adicionaPalavra(palavra.toLowerCase());
-    }
-
-    public List<String> obtemPalavras() {
-        listaPalavras = TrieNo.obtemPalavras(raiz, "");
-        return listaPalavras;
-    }
-
-    public boolean contemPalavra(String word) {
-        return TrieNo.contemPalavra(raiz, word.toLowerCase());
-    }
+void minusculas(char *dest, char *orig) {
+    int i;
+    for (i = 0; orig[i] && i < TAMPALAVRA - 1; i++)
+        dest[i] = tolower((unsigned char) orig[i]);
+    dest[i] = '\0';
 }
 
-public class TrieTexto {
+void trieInicia(struct trie *t) {
+    t->raiz = criaNo();
+}
 
-    public static void main(String[] args) {
-        Trie t = new Trie();
-        t.adicionaPalavra("luiz");
-        t.adicionaPalavra("lucas");
-        t.adicionaPalavra("eduardo");
-        t.adicionaPalavra("pedro");
-        t.adicionaPalavra("antonio");
-        t.adicionaPalavra("carlos");
-        t.adicionaPalavra("joao");
-        t.adicionaPalavra("jose");
+void trieAdicionaPalavra(struct trie *t, char *palavra) {
+    char p[TAMPALAVRA];
+    minusculas(p, palavra);
+    adicionaPalavra(t->raiz, p);
+}
 
-        for (String s : t.obtemPalavras()) {
-            System.out.println(s);
-        }
-        System.out.println(t.contemPalavra("pedro"));
-    }
+void trieObtemPalavras(struct trie *t) {
+    char car[TAMPALAVRA];
+    obtemPalavras(t->raiz, car, 0);
+}
+
+bool trieContemPalavra(struct trie *t, char *palavra) {
+    char p[TAMPALAVRA];
+    minusculas(p, palavra);
+    return contemPalavra(t->raiz, p);
+}
+
+int main(void) {
+    struct trie t;
+    int i;
+    trieInicia(&t);
+    trieAdicionaPalavra(&t, "luiz");
+    trieAdicionaPalavra(&t, "lucas");
+    trieAdicionaPalavra(&t, "eduardo");
+    trieAdicionaPalavra(&t, "pedro");
+    trieAdicionaPalavra(&t, "antonio");
+    trieAdicionaPalavra(&t, "carlos");
+    trieAdicionaPalavra(&t, "joao");
+    trieAdicionaPalavra(&t, "jose");
+
+    trieObtemPalavras(&t);
+    for (i = 0; i < nPalavras; i++)
+        printf("%s\n", listaPalavras[i]);
+    printf("%s\n", trieContemPalavra(&t, "pedro") ? "true" : "false");
+    return 0;
 }
 ```
 
 Na árvore construída por esse programa, as palavras "luiz" e "lucas" compartilham os
 nós do prefixo "lu", e "joao" e "jose", os do prefixo "jo"; as demais palavras começam
-por letras diferentes e ocupam, cada uma, um ramo próprio a partir da raiz.
+por letras diferentes e ocupam, cada uma, um ramo próprio a partir da raiz. A versão
+original desta implementação, em Java, está na @sec-java-digital.
 
 ::: {.simulador tipo="digital" modo="palavras" valores="luiz lucas eduardo pedro antonio carlos joao jose" roteiro="listar; buscar pedro"}
 **A árvore do programa principal.** As oito palavras já foram inseridas; o roteiro
@@ -435,192 +444,191 @@ tamanho das chaves.
 
 ## Implementação da árvore PATRICIA
 
-A implementação a seguir, em Java, guarda chaves do tipo `char` [@ziviani1999]. Ela usa
-dois tipos de nó, ambos derivados da classe abstrata `PatNo`: o nó interno
-(`PatNoInt`), que guarda o índice do bit a testar e os dois filhos, e o nó externo
-(`PatNoExt`), que guarda a chave.
+A implementação a seguir, em C, guarda chaves do tipo `char` [@ziviani1999]. Ela usa
+dois tipos de nó, representados pela mesma estrutura `patno`: o campo `externo` indica
+o tipo do nó. O nó interno usa os campos `index`, o índice do bit a testar, e `esq` e
+`dir`, os dois filhos; o nó externo usa apenas o campo `chave`. A raiz da árvore e o
+número de bits das chaves (`nbitsChave`) ficam em variáveis globais.
 
-<!-- Revisar: no método pesquisa, foi acrescentado o teste (t == null) para a árvore
-vazia, que antes gerava NullPointerException. -->
+```{.c #pat-no}
+typedef struct patno *ptpat;
 
-```java
-public class Patricia {
+struct patno {
+    bool externo;              /* true: no externo; false: interno */
+    int index;                 /* no interno: bit a testar */
+    ptpat esq, dir;            /* no interno: filhos */
+    char chave;                /* no externo: chave */
+};
 
-    private static abstract class PatNo { }
+ptpat raiz = NULL;
+int nbitsChave;
 
-    private static class PatNoInt extends PatNo {
-        int index;
-        PatNo esq, dir;
-    }
+int bit(int i, char k) {
+    int c, j;
+    if (i == 0)
+        return 0;
+    c = (unsigned char) k;
+    for (j = 1; j <= nbitsChave - i; j++)
+        c = c / 2;
+    return c % 2;
+}
 
-    private static class PatNoExt extends PatNo {
-        char chave;
-    }
+bool eExterno(ptpat p) {
+    return p->externo;
+}
 
-    private PatNo raiz;
-    private int nbitsChave;
+ptpat criaNoInt(int i, ptpat esq, ptpat dir) {
+    ptpat p = (ptpat) malloc(sizeof(struct patno));
+    p->externo = false;
+    p->index = i;
+    p->esq = esq;
+    p->dir = dir;
+    return p;
+}
 
-    private int bit(int i, char k) {
-        if (i == 0) return 0;
-        int c = (int) k;
-        for (int j = 1; j <= this.nbitsChave - i; j++) c = c / 2;
-        return c % 2;
-    }
-
-    private boolean eExterno(PatNo p) {
-        Class<?> classe = p.getClass();
-        return classe.getName().equals(PatNoExt.class.getName());
-    }
-
-    private PatNo criaNoInt(int i, PatNo esq, PatNo dir) {
-        PatNoInt p = new PatNoInt();
-        p.index = i;
-        p.esq = esq;
-        p.dir = dir;
-        return p;
-    }
-
-    private PatNo criaNoExt(char k) {
-        PatNoExt p = new PatNoExt();
-        p.chave = k;
-        return p;
-    }
+ptpat criaNoExt(char k) {
+    ptpat p = (ptpat) malloc(sizeof(struct patno));
+    p->externo = true;
+    p->chave = k;
+    p->esq = p->dir = NULL;
+    return p;
+}
 ```
 
-O método `bit(i, k)` devolve o $i$-ésimo bit da chave `k`, contando da esquerda para a
-direita entre os `nbitsChave` bits menos significativos do código do caractere: ele
+A função `bit(i, k)` devolve o $i$-ésimo bit da chave `k`, contando da esquerda para a
+direita entre os `nbitsChave` bits menos significativos do código do caractere: ela
 divide o código por 2 tantas vezes quantas forem as posições à direita do bit desejado
-e devolve o resto da divisão por 2. O método `eExterno` verifica se um nó é externo,
-comparando o nome da sua classe; os métodos `criaNoInt` e `criaNoExt` criam os nós.
+e devolve o resto da divisão por 2. A função `eExterno` verifica se um nó é externo,
+consultando o campo `externo`; as funções `criaNoInt` e `criaNoExt` criam os nós.
 
-```java
-    private void pesquisa(char k, PatNo t) {
-        if (t == null) {
-            System.out.println("Elemento nao encontrado");
-        } else if (this.eExterno(t)) {
-            PatNoExt aux = (PatNoExt) t;
-            if (aux.chave == k) System.out.println("Elemento encontrado");
-            else System.out.println("Elemento nao encontrado");
-        } else {
-            PatNoInt aux = (PatNoInt) t;
-            if (this.bit(aux.index, k) == 0) pesquisa(k, aux.esq);
-            else pesquisa(k, aux.dir);
-        }
+```{.c #pat-insere}
+void pesquisa(char k, ptpat t) {
+    if (t == NULL)
+        printf("Elemento nao encontrado\n");
+    else if (eExterno(t)) {
+        if (t->chave == k)
+            printf("Elemento encontrado\n");
+        else
+            printf("Elemento nao encontrado\n");
+    } else if (bit(t->index, k) == 0)
+        pesquisa(k, t->esq);
+    else
+        pesquisa(k, t->dir);
+}
+
+ptpat insereEntre(char k, ptpat t, int i) {
+    ptpat p;
+    if (eExterno(t) || i < t->index) {
+        p = criaNoExt(k);
+        if (bit(i, k) == 1)
+            return criaNoInt(i, t, p);
+        else
+            return criaNoInt(i, p, t);
+    } else {
+        if (bit(t->index, k) == 1)
+            t->dir = insereEntre(k, t->dir, i);
+        else
+            t->esq = insereEntre(k, t->esq, i);
+        return t;
     }
+}
 
-    private PatNo insereEntre(char k, PatNo t, int i) {
-        PatNoInt aux = null;
-        if (!this.eExterno(t)) aux = (PatNoInt) t;
-        if (this.eExterno(t) || (i < aux.index)) {
-            PatNo p = this.criaNoExt(k);
-            if (this.bit(i, k) == 1) return this.criaNoInt(i, t, p);
-            else return this.criaNoInt(i, p, t);
-        } else {
-            if (this.bit(aux.index, k) == 1)
-                aux.dir = this.insereEntre(k, aux.dir, i);
+ptpat insere(char k, ptpat t) {
+    ptpat p;
+    int i;
+    if (t == NULL)
+        return criaNoExt(k);
+    else {
+        p = t;
+        while (!eExterno(p)) {
+            if (bit(p->index, k) == 1)
+                p = p->dir;
             else
-                aux.esq = this.insereEntre(k, aux.esq, i);
-            return aux;
+                p = p->esq;
         }
+        i = 1;
+        while (i <= nbitsChave && bit(i, k) == bit(i, p->chave))
+            i++;
+        if (i > nbitsChave) {
+            printf("Erro: chave ja esta na arvore\n");
+            return t;
+        } else
+            return insereEntre(k, t, i);
     }
-
-    private PatNo insere(char k, PatNo t) {
-        if (t == null) return this.criaNoExt(k);
-        else {
-            PatNo p = t;
-            while (!this.eExterno(p)) {
-                PatNoInt aux = (PatNoInt) p;
-                if (this.bit(aux.index, k) == 1) p = aux.dir;
-                else p = aux.esq;
-            }
-            PatNoExt aux = (PatNoExt) p;
-            int i = 1;
-            while ((i <= this.nbitsChave)
-                    && (this.bit(i, k) == this.bit(i, aux.chave))) i++;
-            if (i > this.nbitsChave) {
-                System.out.println("Erro: chave ja esta na arvore");
-                return t;
-            } else return this.insereEntre(k, t, i);
-        }
-    }
+}
 ```
 
 A pesquisa desce pela árvore testando, em cada nó interno, o bit indicado; ao chegar a
 um nó externo, compara a chave guardada com a procurada.
 
-A inserção segue os passos dos exemplos da seção anterior. O método `insere` primeiro
+A inserção segue os passos dos exemplos da seção anterior. A função `insere` primeiro
 desce pela árvore, como na pesquisa, até um nó externo; depois, compara a chave
 encontrada com a nova chave, bit a bit, para achar o índice `i` do primeiro bit em que
-elas diferem. Se não há diferença, a chave já está na árvore. Caso contrário, o
-método `insereEntre` desce de novo a partir da raiz, até encontrar um nó externo ou um
+elas diferem. Se não há diferença, a chave já está na árvore. Caso contrário, a
+função `insereEntre` desce de novo a partir da raiz, até encontrar um nó externo ou um
 nó interno que teste um bit de índice maior que `i`; é nesse ponto que entra o novo nó
 interno, que testa o bit `i`, com a nova chave de um lado e a subárvore antiga do
-outro, conforme o bit `i` da nova chave seja 1 ou 0.
+outro, conforme o bit `i` da nova chave seja 1 ou 0. As duas funções devolvem a raiz
+da (sub)árvore depois da inserção, que é atribuída de volta ao ponteiro de onde a
+descida partiu, como em `raiz = insere('B', raiz)`.
 
-```java
-    private void escreveBinario(char k) {
-        int mask = 0x80;
-        int chave = (char) k;
-        System.out.print("[");
-        for (int i = 0; i < 8; i++) {
-            if ((mask & chave) == mask)
-                System.out.print("1");
-            else
-                System.out.print("0");
-            mask = mask >> 1;
+```{.c .executavel inclui="pat-no pat-insere"}
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+
+/*... incluir aqui as funcoes da arvore PATRICIA ...*/
+
+void escreveBinario(char k) {
+    int mask = 0x80;
+    int chave = (unsigned char) k;
+    int i;
+    printf("[");
+    for (i = 0; i < 8; i++) {
+        if ((mask & chave) == mask)
+            printf("1");
+        else
+            printf("0");
+        mask = mask >> 1;
+    }
+    printf("]\n");
+}
+
+void inOrder(ptpat raiz, int nivel) {
+    int i;
+    if (raiz != NULL) {
+        if (!eExterno(raiz)) {
+            inOrder(raiz->dir, nivel + 1);
+            for (i = 0; i < nivel; i++)
+                printf("    ");
+            printf("%d\n", raiz->index);
+            inOrder(raiz->esq, nivel + 1);
+        } else {
+            for (i = 0; i < nivel; i++)
+                printf("    ");
+            printf("%c", raiz->chave);
+            escreveBinario(raiz->chave);
         }
-        System.out.println("]");
     }
+}
 
-    private void inOrder(PatNo raiz, int nivel) {
-        if (raiz != null) {
-            if (!eExterno(raiz)) {
-                PatNoInt aux = (PatNoInt) raiz;
-                inOrder(aux.dir, nivel + 1);
-                for (int i = 0; i < nivel; i++)
-                    System.out.print("    ");
-                System.out.println(aux.index);
-                inOrder(aux.esq, nivel + 1);
-            } else {
-                PatNoExt aux = (PatNoExt) raiz;
-                for (int i = 0; i < nivel; i++)
-                    System.out.print("    ");
-                System.out.print(aux.chave);
-                escreveBinario(aux.chave);
-            }
-        }
-    }
-
-    public void imprime() {
-        this.inOrder(this.raiz, 0);
-    }
-
-    public Patricia(int nbitsChave) {
-        this.raiz = null;
-        this.nbitsChave = nbitsChave;
-    }
-
-    public void pesquisa(char k) { this.pesquisa(k, this.raiz); }
-
-    public void insere(char k) { this.raiz = this.insere(k, this.raiz); }
-
-    public static void main(String[] args) {
-        Patricia dicionario = new Patricia(6);
-
-        dicionario.insere('B');
-        dicionario.insere('C');
-        dicionario.insere('H');
-        dicionario.insere('J');
-        dicionario.insere('Q');
-
-        dicionario.imprime();
-    }
+int main(void) {
+    nbitsChave = 6;
+    raiz = insere('B', raiz);
+    raiz = insere('C', raiz);
+    raiz = insere('H', raiz);
+    raiz = insere('J', raiz);
+    raiz = insere('Q', raiz);
+    inOrder(raiz, 0);
+    return 0;
 }
 ```
 
-O método `inOrder` imprime a árvore deitada: os nós internos aparecem com o índice do
-bit testado, e os externos, com a chave e os 8 bits do seu código. O programa
-principal cria uma árvore para chaves de 6 bits e insere as chaves B, C, H, J e Q.
+A função `inOrder` imprime a árvore deitada: os nós internos aparecem com o índice do
+bit testado, e os externos, com a chave e os 8 bits do seu código, escritos pela
+função `escreveBinario`. O programa principal prepara uma árvore para chaves de 6 bits
+e insere as chaves B, C, H, J e Q. A versão original desta implementação, em Java,
+está na @sec-java-digital.
 
 Atenção: o programa usa os 6 bits menos significativos do **código ASCII** de cada
 letra (por exemplo, B tem código 66, cujos 6 últimos bits são 000010), e não os
@@ -675,10 +683,10 @@ Enter) e Buscar. Limpar esvazia a árvore.
    árvore após cada inserção.
 5. Insira as mesmas chaves do exercício anterior na árvore PATRICIA da @fig-patricia3.
    Compare o número de nós internos das duas árvores.
-6. Modifique a classe `Trie` para que o método `obtemPalavras` possa ser chamado várias
-   vezes sem repetir palavras na lista, e acrescente um método que remova uma palavra
-   da árvore.
-7. Altere o programa principal da classe `Patricia` para pesquisar as chaves B, Q e Z e
+6. Modifique a implementação da árvore digital para que a função `obtemPalavras` possa
+   ser chamada várias vezes sem repetir palavras na lista, e acrescente uma função que
+   remova uma palavra da árvore.
+7. Altere o programa principal da árvore PATRICIA para pesquisar as chaves B, Q e Z e
    para inserir de novo a chave C. Explique as mensagens impressas.
 8. Por que, na árvore PATRICIA, a chave encontrada no nó externo precisa ser comparada
    com a chave procurada? Isso também é necessário na *trie* da @fig-trie1? Justifique

@@ -1,0 +1,452 @@
+## Árvores rubro-negras {#sec-java-rubro-negra}
+
+Implementação em Java da árvore rubro-negra do @sec-rubro-negra, com chaves inteiras.
+
+<!-- Revisar: em mostraArvore, o teste original era (T != null); como os filhos
+dos nós apontam para o sentinela NIL, e não para null, o programa imprimia as
+folhas NIL como [0]. O teste foi trocado por (T != Node.NIL). Também foram
+retirados os atributos não usados changed e contaImagem, e a linha final
+"y = null;" de retira, que não tinha efeito. -->
+
+A classe `Node`, com o sentinela `NIL` (pode ficar num arquivo `Node.java`, separado):
+
+```java
+class Node {
+
+    public Node(Node pai, int info, int cor) {
+        this.pai = pai;
+        this.info = info;
+        this.esq = NIL;
+        this.dir = NIL;
+        this.cor = cor;
+    }
+
+    static final int BLACK = 0;
+    static final int RED = 1;
+    static final Node NIL = new Node(null, 0, BLACK);
+    public Node esq;
+    public Node dir;
+    public Node pai;
+    public int cor;
+    public int info;
+}
+```
+
+O início da classe `RNTexto`, com a raiz e as rotações:
+
+```java
+import java.util.Scanner;
+
+public class RNTexto {
+
+    Node raiz;
+
+    public RNTexto() {
+        this.raiz = Node.NIL;
+    }
+
+    /*
+     * Rotacoes na Arvore Rubro-Negra
+     *    (A)x                            (B)y
+     *   /   \     rodaEsquerda(x)=>     /   \
+     *  a    (B)y  <=rodaDireita(y)    (A)x   c
+     *      /   \                     /   \
+     *     b     c                   a     b
+     */
+    private void rodaEsquerda(Node A) {
+        Node B = A.dir;
+        A.dir = B.esq;
+        if (B.esq != Node.NIL)
+            B.esq.pai = A;
+        B.pai = A.pai;
+        if (A.pai != null) {
+            if (A == A.pai.esq)
+                A.pai.esq = B;
+            else
+                A.pai.dir = B;
+        } else
+            raiz = B;
+        B.esq = A;
+        A.pai = B;
+    }
+
+    private void rodaDireita(Node B) {
+        Node A = B.esq;
+        B.esq = A.dir;
+        if (A.dir != Node.NIL)
+            A.dir.pai = B;
+        A.pai = B.pai;
+        if (B.pai != null) {
+            if (B == B.pai.dir)
+                B.pai.dir = A;
+            else
+                B.pai.esq = A;
+        } else
+            raiz = A;
+        A.dir = B;
+        B.pai = A;
+    }
+```
+
+A inserção, com a reestruturação depois dela:
+
+```java
+    /**
+     * RESTRUTURACAO APOS A INSERCAO
+     * -----------------------------
+     * Reestruturacao para manutencao das propriedades da Arvore
+     * Rubro-Negra, apos a insercao de z
+     */
+    private void reestruturaInsere(Node z) {
+        /* Verifica as propriedades da arvore Rubro-Negra */
+        while (z != raiz && z.pai.cor == Node.RED) {
+            /*
+             * Uma propriedade da arvore Rubro-Negra eh violada em dois casos:
+             *  a) a propriedade 2 se z eh a raiz da arvore.
+             *  b) a propriedade 4 se o pai de z tambem eh vermelho
+             *     (Duplo-Vermelho)
+             */
+            if (z.pai == z.pai.pai.esq) { /* z estah a esquerda do avo */
+
+                Node y = z.pai.pai.dir; /* tio y de z */
+
+                if (y.cor == Node.RED) {
+                    /*
+                     * () = vermelho, [] = preto e || = vermelho ou preto
+                     * a,b,c,d,e,f = representam subarvores quaisquer
+                     *
+                     *       [C]                 (C)z' (proxima iteracao)
+                     *      /   \               /   \
+                     *   (A)     (D)y        [A]     [D]
+                     *   / \     / \   ==>   / \     / \
+                     *  a  (B)z d   e       a  (B)  d   e
+                     *     / \                 / \
+                     *    b   c               b   c
+                     *
+                     * OU senao
+                     *
+                     *        [C]                 (C)z' (proxima iteracao)
+                     *       /   \               /   \
+                     *    (B)     (D)y        [B]     [D]
+                     *    / \     / \   ==>   / \     / \
+                     *  (A)z c   d   e      (A)  c   d   e
+                     *  / \                 / \
+                     * a   b               a   b
+                     */
+
+                    /* O tio y de z eh vermelho - CASO 1 */
+                    z.pai.cor = Node.BLACK;
+                    y.cor = Node.BLACK;
+                    z.pai.pai.cor = Node.RED;
+                    z = z.pai.pai;
+                } else {
+                    /*
+                     *       [C]              [C]            [B]
+                     *      /   \            /   \          /   \
+                     *   (A)     d        (B)     d       (A)z  (C)
+                     *   / \        ==>   / \        ==>  / \   / \
+                     *  a  (B)z         (A)z c           a   b c   d
+                     *     / \          / \
+                     *    b   c        a   b
+                     *
+                     *    [CASO 2]        [CASO 3]
+                     */
+
+                    /* O tio y de z eh preto */
+                    if (z == z.pai.dir) {
+                        /* Torna z um filho esquerdo - CASO 2 */
+                        z = z.pai;
+                        rodaEsquerda(z);
+                    }
+                    /* recolore e roda - CASO 3 */
+                    z.pai.cor = Node.BLACK;
+                    z.pai.pai.cor = Node.RED;
+                    rodaDireita(z.pai.pai);
+                }
+            } else { /* z estah a direita do seu avo */
+                /* Codigo simetrico a clausula THEN */
+
+                Node y = z.pai.pai.esq;
+                if (y.cor == Node.RED) {
+                    /* O tio eh vermelho */
+                    z.pai.cor = Node.BLACK;
+                    y.cor = Node.BLACK;
+                    z.pai.pai.cor = Node.RED;
+                    z = z.pai.pai;
+                } else {
+                    /* O tio eh preto */
+                    if (z == z.pai.esq) {
+                        z = z.pai;
+                        rodaDireita(z);
+                    }
+                    z.pai.cor = Node.BLACK;
+                    z.pai.pai.cor = Node.RED;
+                    rodaEsquerda(z.pai.pai);
+                }
+            }
+        }
+        raiz.cor = Node.BLACK;
+    }
+
+    /* Insercao de um node na arvore Rubro-Negra */
+    public Node insere(int info) {
+        Node corrente, pai, x;
+        /* Encontra o pai do node a ser inserido */
+        corrente = raiz;
+        pai = null;
+        while (corrente != Node.NIL) {
+            if (info == corrente.info) {
+                return (corrente);
+            }
+            pai = corrente;
+            if (info < corrente.info) {
+                corrente = corrente.esq;
+            } else {
+                corrente = corrente.dir;
+            }
+        }
+        /* Cria novo node e preenche com os dados */
+        x = new Node(pai, info, Node.RED);
+        /* insere node na arvore */
+        if (pai != null) {
+            if (info < pai.info) {
+                pai.esq = x;
+            } else {
+                pai.dir = x;
+            }
+        } else {
+            raiz = x;
+        }
+        reestruturaInsere(x);
+        return (x);
+    }
+```
+
+A remoção, com a reestruturação depois dela:
+
+```java
+    /*
+     * RESTRUTURACAO APOS A REMOCAO
+     * ----------------------------
+     * Reestruturacao para manutencao das propriedades da Arvore apos a
+     * remocao. O parametro x = o unico filho do no removido y (antes da
+     * remocao de y) ou, se y nao tinha filhos, x eh uma sentinela NIL.
+     */
+    private void reestruturaRemove(Node x) {
+        while (x != raiz && x.cor == Node.BLACK) {
+            if (x == x.pai.esq) {
+                Node w = x.pai.dir;
+                /*
+                 * CASO 1: O irmao w de x eh vermelho
+                 *        [B]                 [D]
+                 *       /   \               /   \
+                 *    [A]x    (D)w        (B)     [E]
+                 *    / \     / \   ==>   / \     / \
+                 *   a   b  [C] [E]     [A] [C]  e   f
+                 *          / \ / \     / \ / \
+                 *         c  d e  f   a  b c  d
+                 */
+                if (w.cor == Node.RED) {
+                    w.cor = Node.BLACK;
+                    x.pai.cor = Node.RED;
+                    rodaEsquerda(x.pai);
+                    w = x.pai.dir;
+                }
+                /*
+                 * CASO 2: O irmao w de x eh preto e ambos filhos de w pretos
+                 *        |B|                 |B|x' (proxima iteracao)
+                 *       /   \               /   \
+                 *    [A]x    [D]w        [A]     (D)
+                 *    / \     / \   ==>   / \     / \
+                 *   a   b  [C] [E]      a   b  [C] [E]
+                 *          / \ / \             / \ / \
+                 *         c  d e  f           c  d e  f
+                 */
+                if (w.esq.cor == Node.BLACK && w.dir.cor == Node.BLACK) {
+                    w.cor = Node.RED;
+                    x = x.pai;
+                } else {
+                    /*
+                     * CASO 3: O irmao w de x eh preto, o filho a esquerda
+                     *         de w eh vermelho e o filho a direita de w
+                     *         eh preto
+                     *        |B|                 |B|
+                     *       /   \               /   \
+                     *    [A]x    [D]w        [A]     [C]w' (na sequencia)
+                     *    / \     / \   ==>   / \     / \
+                     *   a   b  (C) [E]      a   b   c  (D)
+                     *          / \ / \                 / \
+                     *         c  d e  f               d  [E]
+                     *                                    / \
+                     *                                   e   f
+                     */
+                    if (w.dir.cor == Node.BLACK) {
+                        w.esq.cor = Node.BLACK;
+                        w.cor = Node.RED;
+                        rodaDireita(w);
+                        w = x.pai.dir;
+                    }
+                    /*
+                     * CASO 4: O irmao w de x eh preto, e o filho da direita
+                     *         de w eh vermelho.
+                     *        |B|                 |D|
+                     *       /   \               /   \
+                     *    [A]x    [D]w        [B]     [E]
+                     *    / \     / \   ==>   / \     / \
+                     *   a   b  |C| (E)     [A] |C|  e   f
+                     *          / \ / \     / \ / \
+                     *         c  d e  f   a  b c  d
+                     */
+                    w.cor = x.pai.cor;
+                    x.pai.cor = Node.BLACK;
+                    w.dir.cor = Node.BLACK;
+                    rodaEsquerda(x.pai);
+                    x = raiz;
+                }
+            } else {
+                /* Codigo simetrico: x eh filho direito */
+                Node w = x.pai.esq;
+                if (w.cor == Node.RED) {
+                    w.cor = Node.BLACK;
+                    x.pai.cor = Node.RED;
+                    rodaDireita(x.pai);
+                    w = x.pai.esq;
+                }
+                if (w.dir.cor == Node.BLACK && w.esq.cor == Node.BLACK) {
+                    w.cor = Node.RED;
+                    x = x.pai;
+                } else {
+                    if (w.esq.cor == Node.BLACK) {
+                        w.dir.cor = Node.BLACK;
+                        w.cor = Node.RED;
+                        rodaEsquerda(w);
+                        w = x.pai.esq;
+                    }
+                    w.cor = x.pai.cor;
+                    x.pai.cor = Node.BLACK;
+                    w.esq.cor = Node.BLACK;
+                    rodaDireita(x.pai);
+                    x = raiz;
+                }
+            }
+        }
+        x.cor = Node.BLACK;
+    }
+
+    /* Remove node da arvore Rubro-Negra */
+    public void retira(Node z) {
+        Node x, y;
+        if (z == null || z == Node.NIL) {
+            return;
+        }
+        if (z.esq == Node.NIL || z.dir == Node.NIL) {
+            /* z tem um filho que eh um no externo (NIL) */
+            y = z;
+        } else {
+            /* encontra o sucessor y (menor dos maiores) de z na arvore */
+            y = z.dir;
+            while (y.esq != Node.NIL) {
+                y = y.esq;
+            }
+        }
+        /* x eh o unico filho de y */
+        if (y.esq != Node.NIL) {
+            x = y.esq;
+        } else {
+            x = y.dir;
+        }
+        /* remove y do seu pai */
+        x.pai = y.pai;
+        if (y.pai != null) {
+            if (y == y.pai.esq) {
+                y.pai.esq = x;
+            } else {
+                y.pai.dir = x;
+            }
+        } else {
+            raiz = x;
+        }
+        if (y != z) {
+            z.info = y.info;
+        }
+        if (y.cor == Node.BLACK) {
+            reestruturaRemove(x);
+        }
+    }
+```
+
+A busca, a impressão e o programa principal:
+
+```java
+    /* Encontra o node que contem info na arvore Rubro-Negra */
+    public Node busca(int info) {
+        Node corrente = raiz;
+        while (corrente != Node.NIL) {
+            if (info == corrente.info) {
+                return (corrente);
+            } else {
+                if (info < corrente.info) {
+                    corrente = corrente.esq;
+                } else {
+                    corrente = corrente.dir;
+                }
+            }
+        }
+        return null;
+    }
+
+    public void apaga(int info) {
+        Node x = busca(info);
+        if (x != null) {
+            retira(x);
+        }
+    }
+
+    public void mostraArvore(Node T, int level) {
+        if (T != Node.NIL) {
+            int i;
+            mostraArvore(T.dir, level + 1);
+            for (i = 0; i < level; i++) {
+                System.out.printf("   ");
+            }
+            if (T.cor == Node.BLACK) {
+                System.out.printf("[%d]\n", T.info);
+            } else {
+                System.out.printf("(%d)\n", T.info);
+            }
+            mostraArvore(T.esq, level + 1);
+        }
+    }
+
+    public void mostra() {
+        mostraArvore(raiz, 0);
+    }
+
+    public static void main(String[] args) {
+        RNTexto A = new RNTexto();
+        Scanner in = new Scanner(System.in);
+        int num;
+        System.out.println("Arvore Rubro-Negra");
+        System.out.println("------------------");
+        System.out.println("OBS: (x) = vermelho, [x] = preto");
+        do {
+            num = in.nextInt();
+            if (num != 0) {
+                if (A.busca(num) != null)
+                    A.apaga(num);
+                else
+                    A.insere(num);
+                A.mostra();
+            }
+        } while (num != 0);
+    }
+}
+```
+
+Saída final do programa para a entrada `10 20 30 0`:
+
+```text
+   (30)
+[20]
+   (10)
+```

@@ -14,7 +14,7 @@
 // Segue a implementação top-down do livro: splay(info) desce dividindo a árvore
 // em três partes, L (chaves menores), o meio (raiz t) e R (chaves maiores),
 // com "Roda" (a rotação do zig-zig), "Liga" (pendura t em L ou em R) e
-// "Montagem"; insert, remove e find usam o splay. Durante o splay, as três
+// "Montagem"; insert, removeNo e find usam o splay. Durante o splay, as três
 // partes são desenhadas lado a lado.
 // =========================================================================
 (function () {
@@ -132,7 +132,7 @@
       return t;
     }
 
-    // ------------------------------------------- insert / remove / find
+    // ------------------------------------------- insert / removeNo / find
     inserir(v) {
       const n = this.nos;
       if (this.raiz == null) {
@@ -167,8 +167,8 @@
 
     remover(v) {
       const n = this.nos;
-      if (this.raiz == null) { this.quadro(`remove(${v}): a árvore está vazia.`); return; }
-      this.quadro(`remove(${v}): primeiro, splay(${v}), que leva o nó a remover à raiz.`);
+      if (this.raiz == null) { this.quadro(`removeNo(${v}): a árvore está vazia.`); return; }
+      this.quadro(`removeNo(${v}): primeiro, splay(${v}), que leva o nó a remover à raiz.`);
       const t = this.splay(v);
       if (n[t].v !== v) { this.quadro(`${v} não está na árvore: nada é removido.`, { [t]: "caminho" }); return; }
       this.quadro(`${v} está na raiz e será retirado.`, { [t]: "remover" });

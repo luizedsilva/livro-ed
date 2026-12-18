@@ -1,0 +1,208 @@
+## Árvores AVL {#sec-java-avl}
+
+Implementação em Java da árvore AVL do @sec-avl.
+
+A classe `No`, com a chave do tipo `String`, o fator de balanceamento e as subárvores:
+
+```java
+class No {
+    String info;
+    int fb;  // fator de balanceamento (esquerda-direita)
+    No esq;  // subarvore esquerda
+    No dir;  // subarvore direita
+
+    public No(String info) {
+        this.info = info;
+        fb = 0;
+        esq = null;
+        dir = null;
+    }
+}
+```
+
+O início da classe `AvlTexto`, com os atributos `raiz` e `altera` e os quatro métodos de rotação:
+
+```java
+class AvlTexto {
+    No raiz;
+    boolean altera;
+
+    public AvlTexto() {
+        raiz = null;
+    }
+
+    public No rotacaoDir(No A) {
+        System.out.println("Rotacao Direita");
+        No E = A.esq;
+        A.esq = E.dir;
+        E.dir = A;
+        A.fb = 0;
+        return E;
+    }
+
+    public No rotacaoEsq(No A) {
+        System.out.println("Rotacao Esquerda");
+        No D = A.dir;
+        A.dir = D.esq;
+        D.esq = A;
+        A.fb = 0;
+        return D;
+    }
+
+    public No rotacaoEsqDir(No A) {
+        System.out.println("Rotacao Esquerda Direita");
+        No E = A.esq;
+        No D = E.dir;
+        E.dir = D.esq;
+        D.esq = E;
+        A.esq = D.dir;
+        D.dir = A;
+        A.fb = (D.fb == 1) ? -1 : 0;
+        E.fb = (D.fb == -1) ? 1 : 0;
+        D.fb = 0;
+        return D;
+    }
+
+    public No rotacaoDirEsq(No A) {
+        System.out.println("Rotacao Direita Esquerda");
+        No D = A.dir;
+        No E = D.esq;
+        D.esq = E.dir;
+        E.dir = D;
+        A.dir = E.esq;
+        E.esq = A;
+        A.fb = (E.fb == -1) ? 1 : 0;
+        D.fb = (E.fb == 1) ? -1 : 0;
+        E.fb = 0;
+        return E;
+    }
+```
+
+O método recursivo `insereNo`, que insere a chave e atualiza os fatores de balanceamento:
+
+```java
+    public No insereNo(No raiz, String info) {
+        if (raiz == null) {
+            raiz = new No(info);
+            altera = true;
+        } else if (info.compareTo(raiz.info) < 0) {
+            raiz.esq = insereNo(raiz.esq, info);
+            if (altera) {
+                switch (raiz.fb) {
+                    case -1:
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                    case 0:
+                        raiz.fb = 1;
+                        break;
+                    case 1:
+                        if (raiz.esq.fb == 1) {
+                            raiz = rotacaoDir(raiz);
+                        } else {
+                            raiz = rotacaoEsqDir(raiz);
+                        }
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                }
+            }
+        } else if (info.compareTo(raiz.info) > 0) {
+            raiz.dir = insereNo(raiz.dir, info);
+            if (altera) {
+                switch (raiz.fb) {
+                    case 1:
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                    case 0:
+                        raiz.fb = -1;
+                        break;
+                    case -1:
+                        if (raiz.dir.fb == -1) {
+                            raiz = rotacaoEsq(raiz);
+                        } else {
+                            raiz = rotacaoDirEsq(raiz);
+                        }
+                        raiz.fb = 0;
+                        altera = false;
+                        break;
+                }
+            }
+        } else {
+            System.out.println("Chave duplicada");
+            altera = false;
+        }
+        return raiz;
+    }
+```
+
+Os percursos, o método `mostra`, o método `insere` e o método `main`:
+
+```java
+    public void mostraPreOrdem(No n) {
+        if (n != null) {
+            System.out.println(n.info);
+            mostraPreOrdem(n.esq);
+            mostraPreOrdem(n.dir);
+        }
+    }
+
+    public void mostraEmOrdem(No n) {
+        if (n != null) {
+            mostraEmOrdem(n.esq);
+            System.out.println(n.info);
+            mostraEmOrdem(n.dir);
+        }
+    }
+
+    public void mostraPosOrdem(No n) {
+        if (n != null) {
+            mostraPosOrdem(n.esq);
+            mostraPosOrdem(n.dir);
+            System.out.println(n.info);
+        }
+    }
+
+    public void mostra(No n, int nivel) {
+        if (n != null) {
+            mostra(n.dir, nivel + 1);
+            for (int i = 0; i < nivel; i++)
+                System.out.print("  ");
+            System.out.println(n.info + " " + n.fb);
+            mostra(n.esq, nivel + 1);
+        }
+    }
+
+    public void mostra() {
+        mostra(raiz, 0);
+    }
+
+    public void insere(String s) {
+        altera = true;
+        raiz = insereNo(raiz, s);
+    }
+
+    public static void main(String args[]) {
+        AvlTexto A = new AvlTexto();
+        A.insere("a");
+        A.insere("b");
+        A.insere("c");
+        A.insere("d");
+        A.insere("e");
+        A.mostra();
+    }
+}
+```
+
+O programa insere as chaves de "a" a "e", em ordem, e escreve:
+
+```text
+Rotacao Esquerda
+Rotacao Esquerda
+    e 0
+  d 0
+    c 0
+b -1
+  a 0
+```

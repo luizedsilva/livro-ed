@@ -1,0 +1,29 @@
+# Implementações em Java {#sec-java}
+
+As estruturas da segunda metade do livro (árvores balanceadas, árvores digitais, árvore B
+e espalhamento) foram implementadas originalmente em Java, nas aulas da disciplina de
+Estrutura de Dados II. No texto, elas aparecem traduzidas para C, com os mesmos nomes de
+funções e campos e os mesmos passos; este apêndice reúne as versões em Java, para quem
+quiser compará-las com as versões em C ou usá-las numa disciplina que adote Java.
+
+Cada seção corresponde a um capítulo e traz o código na mesma ordem em que ele é
+apresentado no capítulo. As classes podem ser compiladas e executadas com o JDK:
+
+```bash
+javac AvlTexto.java
+java AvlTexto
+```
+
+{{< include _java/sbb.qmd >}}
+
+{{< include _java/avl.qmd >}}
+
+{{< include _java/rubro-negra.qmd >}}
+
+{{< include _java/splay.qmd >}}
+
+{{< include _java/digital.qmd >}}
+
+{{< include _java/arvore-b.qmd >}}
+
+{{< include _java/espalhamento.qmd >}}

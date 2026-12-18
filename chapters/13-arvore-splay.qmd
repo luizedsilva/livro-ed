@@ -4,7 +4,7 @@
 - Entender a ideia da árvore *splay*, que se ajusta conforme é usada
 - Conhecer as reestruturações zig, zig-zig e zig-zag
 - Saber quando a operação *splay* é aplicada na pesquisa, na inserção e na remoção
-- Estudar a implementação *top-down* da operação *splay* em Java
+- Estudar a implementação *top-down* da operação *splay* em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoreSplay.tex. -->
@@ -161,95 +161,106 @@ direito de $x$.
 
 ### O código
 
-A implementação a seguir, em Java, guarda chaves do tipo `String`, comparadas pelo
-método `compareTo`. A classe `Node` é um nó comum de árvore binária, sem nenhuma
-informação de balanceamento e sem ponteiro para o pai.
+A implementação a seguir, em C, guarda chaves do tipo cadeia de caracteres
+(`char *`), comparadas com a função `strcmp`, da biblioteca `string.h`. A
+`struct no` é um nó comum de árvore binária, sem nenhuma informação de balanceamento
+e sem ponteiro para o pai. A função `criaNo` aloca o nó e uma cópia da chave, com
+`malloc` e `strcpy`. A raiz da árvore fica na variável global `root`, usada por todas
+as funções. A versão original desta implementação, em Java, está na @sec-java-splay.
 
-<!-- Revisar: no método remove, foi acrescentado o teste (root == null), pois
-splay sobre uma árvore vazia gerava NullPointerException. -->
+```{.c #splay-no}
+typedef struct no *ptno;
 
-```java
-class Node {
-    Node(String info) {
-        this.info = info;
-        esq = dir = null;
-    }
-    String info;  // campo de informacao
-    Node esq;     // subarvore esquerda
-    Node dir;     // subarvore direita
+struct no {
+    char *info;  /* campo de informacao */
+    ptno esq;    /* subarvore esquerda */
+    ptno dir;    /* subarvore direita */
+};
+
+ptno criaNo(char *info) {
+    ptno p = (ptno) malloc(sizeof (struct no));
+    p->info = (char *) malloc(strlen(info) + 1);
+    strcpy(p->info, info);
+    p->esq = p->dir = NULL;
+    return p;
 }
 
-public class Splay {
-    private Node root;
+ptno root = NULL; /* raiz da arvore */
 
-    public Splay() {
-        root = null;
+void splay(char *info); /* definida mais adiante */
+
+void insert(char *info) {
+    ptno n;
+    int c;
+    if (root == NULL) {
+        root = criaNo(info);
+        return;
     }
+    splay(info);
+    if ((c = strcmp(info, root->info)) == 0) {
+        return;
+    }
+    n = criaNo(info);
+    if (c < 0) {
+        n->esq = root->esq;
+        n->dir = root;
+        root->esq = NULL;
+    } else {
+        n->dir = root->dir;
+        n->esq = root;
+        root->dir = NULL;
+    }
+    root = n;
+}
 
-    public void insert(String info) {
-        Node n;
-        int c;
-        if (root == null) {
-            root = new Node(info);
-            return;
-        }
+void removeNo(char *info) {
+    ptno x, velho;
+    if (root == NULL) return;
+    splay(info);
+    if (strcmp(info, root->info) != 0) {
+        return;
+    }
+    velho = root; /* no que sai da arvore */
+    if (root->esq == NULL) {
+        root = root->dir;
+    } else {
+        x = root->dir;
+        root = root->esq;
         splay(info);
-        if ((c = info.compareTo(root.info)) == 0) {
-            return;
-        }
-        n = new Node(info);
-        if (c < 0) {
-            n.esq = root.esq;
-            n.dir = root;
-            root.esq = null;
-        } else {
-            n.dir = root.dir;
-            n.esq = root;
-            root.dir = null;
-        }
-        root = n;
+        root->dir = x;
     }
+    free(velho->info);
+    free(velho);
+}
 
-    public void remove(String info) {
-        Node x;
-        if (root == null) return;
-        splay(info);
-        if (info.compareTo(root.info) != 0) {
-            return;
-        }
-        if (root.esq == null) {
-            root = root.dir;
-        } else {
-            x = root.dir;
-            root = root.esq;
-            splay(info);
-            root.dir = x;
-        }
-    }
+char *find(char *info) {
+    if (root == NULL) return NULL;
+    splay(info);
+    if (strcmp(root->info, info) != 0) return NULL;
+    return root->info;
+}
 
-    public String find(String info) {
-        if (root == null) return null;
-        splay(info);
-        if (root.info.compareTo(info) != 0) return null;
-        return root.info;
-    }
-
-    public boolean isEmpty() {
-        return root == null;
-    }
+bool isEmpty(void) {
+    return root == NULL;
+}
 ```
 
-Os métodos públicos usam a operação *splay* de maneira simples:
+As funções `insert`, `removeNo` e `find` usam a operação *splay*, que só é
+apresentada mais adiante; por isso, antes delas aparece o protótipo de `splay`, que
+avisa ao compilador como ela deve ser chamada. A função de remoção se chama
+`removeNo`, e não `remove`, porque a biblioteca `stdio.h` já tem uma função `remove`,
+que apaga um arquivo. Essas funções usam a operação *splay* de maneira simples:
 
 - `insert` aplica o *splay* com a chave nova. Se ela já está na árvore, chegou à raiz
   e nada é feito. Caso contrário, a raiz é a chave imediatamente menor ou maior que a
   nova; o novo nó passa a ser a raiz, e a antiga raiz, com um dos seus lados, vira um
   dos seus filhos. Assim, o novo nó termina na raiz, como pede a regra da inserção;
-- `remove` aplica o *splay* com a chave a remover, que, se existir, chega à raiz. A
+- `removeNo` aplica o *splay* com a chave a remover, que, se existir, chega à raiz. A
   raiz é então retirada: a subárvore esquerda passa a ser a árvore, e um novo *splay*
   com a mesma chave, que é maior que todas as chaves dessa subárvore, leva à raiz o
   maior elemento dela, que fica sem filho direito; nesse lugar vago, pendura-se a
-  subárvore direita da raiz removida;
+  subárvore direita da raiz removida. No fim, o nó retirado e a sua chave são
+  liberados com `free`;
 - `find` aplica o *splay* com a chave procurada e verifica se ela chegou à raiz.
 
 Na versão *top-down*, portanto, a regra de remoção "levar à raiz o pai do nó removido"
@@ -263,64 +274,65 @@ na subárvore esquerda leva à raiz o seu maior nó, onde `x` é pendurada. Dura
 *splay*, a árvore aparece dividida em três partes: $L$, o meio e $R$.
 :::
 
-O método `splay`, a seguir, faz a descida dividindo a árvore em três partes.
+A função `splay`, a seguir, faz a descida dividindo a árvore em três partes.
 
-```java
-    private static Node header = new Node(null); // For splay
+```{.c #splay-splay}
+struct no header; /* no auxiliar para o splay */
 
-    private void splay(String info) {
-        Node l, r, t, y;
-        l = r = header;
-        t = root;
-        header.esq = header.dir = null;
-        for (;;) {
-            if (info.compareTo(t.info) < 0) {
-                if (t.esq == null) break;
-                if (info.compareTo(t.esq.info) < 0) {
-                    System.out.println("Roda Esquerda ");
-                    y = t.esq;
-                    t.esq = y.dir;
-                    y.dir = t;
-                    t = y;
-                    if (t.esq == null) break;
-                }
-                System.out.println("Liga Direita ");
-                r.esq = t;
-                r = t;
-                t = t.esq;
-            } else if (info.compareTo(t.info) > 0) {
-                if (t.dir == null) break;
-                if (info.compareTo(t.dir.info) > 0) {
-                    System.out.println("Roda Direita ");
-                    y = t.dir;
-                    t.dir = y.esq;
-                    y.esq = t;
-                    t = y;
-                    if (t.dir == null) break;
-                }
-                System.out.println("Liga Esquerda ");
-                l.dir = t;
-                l = t;
-                t = t.dir;
-            } else {
-                break;
+void splay(char *info) {
+    ptno l, r, t, y;
+    l = r = &header;
+    t = root;
+    header.esq = header.dir = NULL;
+    for (;;) {
+        if (strcmp(info, t->info) < 0) {
+            if (t->esq == NULL) break;
+            if (strcmp(info, t->esq->info) < 0) {
+                printf("Roda Esquerda \n");
+                y = t->esq;
+                t->esq = y->dir;
+                y->dir = t;
+                t = y;
+                if (t->esq == NULL) break;
             }
+            printf("Liga Direita \n");
+            r->esq = t;
+            r = t;
+            t = t->esq;
+        } else if (strcmp(info, t->info) > 0) {
+            if (t->dir == NULL) break;
+            if (strcmp(info, t->dir->info) > 0) {
+                printf("Roda Direita \n");
+                y = t->dir;
+                t->dir = y->esq;
+                y->esq = t;
+                t = y;
+                if (t->dir == NULL) break;
+            }
+            printf("Liga Esquerda \n");
+            l->dir = t;
+            l = t;
+            t = t->dir;
+        } else {
+            break;
         }
-        System.out.println("Montagem ");
-        l.dir = t.esq;
-        r.esq = t.dir;
-        t.esq = header.dir;
-        t.dir = header.esq;
-        root = t;
     }
+    printf("Montagem \n");
+    l->dir = t->esq;
+    r->esq = t->dir;
+    t->esq = header.dir;
+    t->dir = header.esq;
+    root = t;
+}
 ```
 
-O método usa um nó auxiliar, `header`, para simplificar a montagem das subárvores $L$
-e $R$. As variáveis `l` e `r` apontam para o nó mais à direita de $L$ e para o nó mais
-à esquerda de $R$, que é onde os novos nós são pendurados; no começo, ambas apontam
-para `header`. Assim, o primeiro nó ligado a $L$ fica em `header.dir`, e o primeiro
-nó ligado a $R$ fica em `header.esq`; ao final, esses dois campos são as raízes de $L$
-e de $R$. A variável `t` é a raiz da subárvore do meio.
+A função usa um nó auxiliar, a variável global `header`, para simplificar a montagem
+das subárvores $L$ e $R$. As variáveis `l` e `r` apontam para o nó mais à direita de
+$L$ e para o nó mais à esquerda de $R$, que é onde os novos nós são pendurados; no
+começo, ambas apontam para `header` (isto é, guardam o endereço `&header`). Assim, o
+primeiro nó ligado a $L$ fica em `header.dir`, e o primeiro nó ligado a $R$ fica em
+`header.esq`; ao final, esses dois campos são as raízes de $L$ e de $R$. A variável `t`
+é a raiz da subárvore do meio.
 
 A cada volta da repetição, se a chave procurada é menor que a de `t`:
 
@@ -345,44 +357,51 @@ zig-zig ("Roda Direita" seguida de "Liga Esquerda") desce dois níveis, e a mont
 deixa uma árvore com cerca da metade da altura: a consulta cara "paga" pelas próximas.
 :::
 
-Por fim, os métodos de impressão e o programa principal:
+Por fim, as funções de impressão e o programa principal:
 
-```java
-    public void displayTree(Node R, int nivel) {
-        if (R != null) {
-            displayTree(R.dir, nivel + 1);
-            for (int i = 0; i < nivel; i++)
-                System.out.print(" ");
-            System.out.println(R.info);
-            displayTree(R.esq, nivel + 1);
-        }
-    }
+```{.c .executavel inclui="splay-no splay-splay"}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
 
-    public void display() {
-        System.out.println("Arvore Splay");
-        displayTree(root, 0);
-    }
+/* ... incluir aqui as funcoes da arvore splay ... */
 
-    public static void main(String[] args) {
-        Splay t = new Splay();
-        t.insert("5");
-        t.insert("3");
-        t.insert("4");
-        t.insert("2");
-        t.insert("6");
-        t.insert("1");
-        t.display();
-        t.find("4");
-        t.display();
-        t.find("3");
-        t.display();
-        t.remove("6");
-        t.display();
+void displayTree(ptno R, int nivel) {
+    int i;
+    if (R != NULL) {
+        displayTree(R->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf(" ");
+        printf("%s\n", R->info);
+        displayTree(R->esq, nivel + 1);
     }
+}
+
+void display(void) {
+    printf("Arvore Splay\n");
+    displayTree(root, 0);
+}
+
+int main(void) {
+    insert("5");
+    insert("3");
+    insert("4");
+    insert("2");
+    insert("6");
+    insert("1");
+    display();
+    find("4");
+    display();
+    find("3");
+    display();
+    removeNo("6");
+    display();
+    return 0;
 }
 ```
 
-O método `displayTree` imprime a árvore deitada, com a raiz à esquerda e a subárvore
+A função `displayTree` imprime a árvore deitada, com a raiz à esquerda e a subárvore
 direita no alto, um espaço por nível. O programa principal insere seis chaves,
 consulta duas delas e remove uma, imprimindo a árvore depois de cada etapa; observe
 que cada chave consultada aparece na raiz na impressão seguinte.
@@ -390,8 +409,9 @@ que cada chave consultada aparece na raiz na impressão seguinte.
 A @fig-sequencia-splay mostra, passo a passo, as transformações *top-down* feitas na
 consulta do valor 6 numa árvore com raiz 5. Como 6 é maior que 5 e menor que 7, o
 caso é um zig-zag, feito como dois zigs: o 5 é ligado à subárvore da esquerda
-(`L.dir = t`), o 7 é ligado à subárvore da direita (`R.esq = t`), e o 6, que é a raiz
-do meio, é encontrado. A montagem deixa o 6 na raiz, com o 5 (e o 3) à esquerda e o 7
+(`l->dir = t`, que na figura aparece como `L.dir = t`), o 7 é ligado à subárvore da
+direita (`r->esq = t`, na figura `R.esq = t`), e o 6, que é a raiz do meio, é
+encontrado. A montagem deixa o 6 na raiz, com o 5 (e o 3) à esquerda e o 7
 (com o 9 e o 8) à direita.
 
 ![Transformações *top-down* na consulta do valor 6 na árvore.](images/sequencia-Splay.png){#fig-sequencia-splay width=75% fig-alt="Quatro etapas. Na primeira, a árvore tem raiz 5, filhos 3 e 7; 7 tem os filhos 6 e 9, e 9 tem o filho 8; L e R apontam para o header. Depois de L.dir = t, o 5 fica pendurado no header como subárvore esquerda e t aponta para 7. Depois de R.esq = t, o 7 fica pendurado no header como subárvore direita e t aponta para 6. Na montagem, 6 é a raiz, com o filho esquerdo 5, que tem o filho 3, e o filho direito 7, que tem o filho 9, que tem o filho 8."}
@@ -405,7 +425,7 @@ $R$, o 6 é encontrado, e a montagem o deixa na raiz.
 No simulador a seguir, insira, consulte e remova as chaves que quiser. Repare como as
 chaves usadas vão para a raiz e como as consultas frequentes a uma mesma chave ficam
 baratas. Use-o também para conferir os exercícios. As chaves são números, comparadas
-como números (o programa do livro usa `String`).
+como números (o programa do livro usa cadeias de caracteres).
 :::
 
 ::: {.simulador tipo="splay" controles="completo"}

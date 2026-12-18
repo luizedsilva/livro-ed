@@ -5,7 +5,7 @@
 - Entender por que a altura de uma árvore rubro-negra é $O(\lg n)$
 - Reconhecer os casos de reestruturação após a inserção e após a remoção
 - Relacionar as árvores rubro-negras com as árvores SBB
-- Estudar uma implementação completa em Java
+- Estudar uma implementação completa em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — rubronegra.tex. -->
@@ -202,7 +202,7 @@ eliminado. Se $x$ é vermelho, basta pintá-lo de preto. Caso contrário, supond
   cores e uma rotação à esquerda no pai de $x$ eliminam o preto extra e encerram a
   reestruturação.
 
-Esses casos estão desenhados nos comentários do método `reestruturaRemove`, na
+Esses casos estão desenhados nos comentários da função `reestruturaRemove`, na
 implementação a seguir. Como na inserção, somente o caso 2 pode se repetir, subindo
 pela árvore, e os demais fazem no máximo três rotações; logo, a remoção também custa
 $O(\lg n)$.
@@ -244,245 +244,251 @@ número de apontadores verticais.
 
 ## Implementação
 
-A implementação a seguir, em Java, guarda chaves inteiras. Ela é dividida em partes,
-para facilitar a explicação.
+A implementação a seguir, em C, guarda chaves inteiras. Ela é dividida em partes,
+para facilitar a explicação; a última parte é o programa completo, que pode ser
+executado. A versão original desta implementação, em Java, está na
+@sec-java-rubro-negra.
 
 ### O nó da árvore
 
-Cada nó guarda a chave (`info`), a cor e três ponteiros: para os filhos esquerdo e
-direito e para o pai. O ponteiro para o pai é necessário porque a reestruturação sobe
-pela árvore, a partir do nó inserido ou removido. O sentinela `NIL` é um único nó
-preto, compartilhado por todas as folhas da árvore.
+Cada nó é um registro (`struct no`) que guarda a chave (`info`), a cor e três
+ponteiros: para os filhos esquerdo e direito e para o pai. O ponteiro para o pai é
+necessário porque a reestruturação sobe pela árvore, a partir do nó inserido ou
+removido. O sentinela `NIL` é um único nó preto, compartilhado por todas as folhas da
+árvore: ele é a variável global `sentinela`, e `NIL` é um ponteiro para ela.
 
-```java
-class Node {
+```{.c #rn-no}
+#define BLACK 0
+#define RED 1
 
-    public Node(Node pai, int info, int cor) {
-        this.pai = pai;
-        this.info = info;
-        this.esq = NIL;
-        this.dir = NIL;
-        this.cor = cor;
-    }
+typedef struct no *ptno;
 
-    static final int BLACK = 0;
-    static final int RED = 1;
-    static final Node NIL = new Node(null, 0, BLACK);
-    public Node esq;
-    public Node dir;
-    public Node pai;
-    public int cor;
-    public int info;
+struct no {
+    ptno esq;
+    ptno dir;
+    ptno pai;
+    int cor;
+    int info;
+};
+
+/* sentinela: no externo (folha) preto, compartilhado por toda a arvore */
+struct no sentinela = {NULL, NULL, NULL, BLACK, 0};
+ptno NIL = &sentinela;
+
+ptno criaNo(ptno pai, int info, int cor) {
+    ptno p = (ptno) malloc(sizeof (struct no));
+    p->pai = pai;
+    p->info = info;
+    p->esq = NIL;
+    p->dir = NIL;
+    p->cor = cor;
+    return p;
 }
 ```
 
-Todo nó novo é criado com os dois filhos apontando para `NIL`. O próprio `NIL` é
-criado quando o campo estático ainda não foi inicializado; por isso, os filhos do
-sentinela são `null`, e é isso que o método de impressão, mais adiante, não deve
-confundir com o fim da árvore.
+Todo nó novo é criado pela função `criaNo`, que aloca o registro com `malloc` e
+deixa os dois filhos apontando para `NIL`. Os filhos do próprio sentinela, por sua
+vez, são `NULL`; por isso, a função de impressão, mais adiante, testa o fim da árvore
+comparando com `NIL`, e não com `NULL`.
 
-### A classe da árvore e as rotações
+### A raiz da árvore e as rotações
 
-A classe `RNTexto` guarda a raiz da árvore. Os métodos apresentados nesta seção e nas
-seguintes ficam todos dentro dela; o fechamento da classe aparece no fim do programa.
+A raiz da árvore fica na variável global `raiz`, usada por todas as funções
+apresentadas nesta seção e nas seguintes. Assim, uma rotação feita na raiz pode
+atualizá-la diretamente, sem que seja preciso passar um ponteiro para ponteiro a cada
+função. No começo, a árvore está vazia, e `raiz` aponta para `NIL`; essa atribuição é
+feita no início da função `main`, no fim do programa.
 
-```java
-import java.util.Scanner;
+```{.c #rn-rotacoes}
+ptno raiz; /* raiz da arvore; comeca apontando para NIL */
 
-public class RNTexto {
+/*
+ * Rotacoes na Arvore Rubro-Negra
+ *    (A)x                            (B)y
+ *   /   \     rodaEsquerda(x)=>     /   \
+ *  a    (B)y  <=rodaDireita(y)    (A)x   c
+ *      /   \                     /   \
+ *     b     c                   a     b
+ */
+void rodaEsquerda(ptno A) {
+    ptno B = A->dir;
+    A->dir = B->esq;
+    if (B->esq != NIL)
+        B->esq->pai = A;
+    B->pai = A->pai;
+    if (A->pai != NULL) {
+        if (A == A->pai->esq)
+            A->pai->esq = B;
+        else
+            A->pai->dir = B;
+    } else
+        raiz = B;
+    B->esq = A;
+    A->pai = B;
+}
 
-    Node raiz;
-
-    public RNTexto() {
-        this.raiz = Node.NIL;
-    }
-
-    /*
-     * Rotacoes na Arvore Rubro-Negra
-     *    (A)x                            (B)y
-     *   /   \     rodaEsquerda(x)=>     /   \
-     *  a    (B)y  <=rodaDireita(y)    (A)x   c
-     *      /   \                     /   \
-     *     b     c                   a     b
-     */
-    private void rodaEsquerda(Node A) {
-        Node B = A.dir;
-        A.dir = B.esq;
-        if (B.esq != Node.NIL)
-            B.esq.pai = A;
-        B.pai = A.pai;
-        if (A.pai != null) {
-            if (A == A.pai.esq)
-                A.pai.esq = B;
-            else
-                A.pai.dir = B;
-        } else
-            raiz = B;
-        B.esq = A;
-        A.pai = B;
-    }
-
-    private void rodaDireita(Node B) {
-        Node A = B.esq;
-        B.esq = A.dir;
-        if (A.dir != Node.NIL)
-            A.dir.pai = B;
-        A.pai = B.pai;
-        if (B.pai != null) {
-            if (B == B.pai.dir)
-                B.pai.dir = A;
-            else
-                B.pai.esq = A;
-        } else
-            raiz = A;
-        A.dir = B;
-        B.pai = A;
-    }
+void rodaDireita(ptno B) {
+    ptno A = B->esq;
+    B->esq = A->dir;
+    if (A->dir != NIL)
+        A->dir->pai = B;
+    A->pai = B->pai;
+    if (B->pai != NULL) {
+        if (B == B->pai->dir)
+            B->pai->dir = A;
+        else
+            B->pai->esq = A;
+    } else
+        raiz = A;
+    A->dir = B;
+    B->pai = A;
+}
 ```
 
 Em `rodaEsquerda(A)`, o filho direito `B` sobe: a subárvore esquerda de `B` passa a ser
 a subárvore direita de `A`; `B` passa a ocupar o lugar de `A` junto ao pai de `A` (ou
 se torna a nova raiz, se `A` era a raiz); e, por fim, `A` passa a ser o filho esquerdo
 de `B`. Como cada nó conhece o seu pai, cada ligação é atualizada nos dois sentidos.
-O método `rodaDireita` é o simétrico.
+A função `rodaDireita` é a simétrica.
 
 ### Inserção
 
-O método `insere` desce pela árvore, como numa árvore binária de busca, procurando o
+A função `insere` desce pela árvore, como numa árvore binária de busca, procurando o
 pai do novo nó. Se a chave já existe, o nó encontrado é devolvido e nada é inserido.
-Caso contrário, o novo nó, vermelho, é ligado ao pai, e o método `reestruturaInsere`
-corrige as propriedades da árvore.
+Caso contrário, o novo nó, vermelho, é ligado ao pai, e a função `reestruturaInsere`
+corrige as propriedades da árvore. Como `insere` chama `reestruturaInsere`, esta é
+escrita antes, para que o compilador já a conheça.
 
-```java
-    /**
-     * RESTRUTURACAO APOS A INSERCAO
-     * -----------------------------
-     * Reestruturacao para manutencao das propriedades da Arvore
-     * Rubro-Negra, apos a insercao de z
-     */
-    private void reestruturaInsere(Node z) {
-        /* Verifica as propriedades da arvore Rubro-Negra */
-        while (z != raiz && z.pai.cor == Node.RED) {
-            /*
-             * Uma propriedade da arvore Rubro-Negra eh violada em dois casos:
-             *  a) a propriedade 2 se z eh a raiz da arvore.
-             *  b) a propriedade 4 se o pai de z tambem eh vermelho
-             *     (Duplo-Vermelho)
-             */
-            if (z.pai == z.pai.pai.esq) { /* z estah a esquerda do avo */
+```{.c #rn-insere}
+/*
+ * RESTRUTURACAO APOS A INSERCAO
+ * -----------------------------
+ * Reestruturacao para manutencao das propriedades da Arvore
+ * Rubro-Negra, apos a insercao de z
+ */
+void reestruturaInsere(ptno z) {
+    /* Verifica as propriedades da arvore Rubro-Negra */
+    while (z != raiz && z->pai->cor == RED) {
+        /*
+         * Uma propriedade da arvore Rubro-Negra eh violada em dois casos:
+         *  a) a propriedade 2 se z eh a raiz da arvore.
+         *  b) a propriedade 4 se o pai de z tambem eh vermelho
+         *     (Duplo-Vermelho)
+         */
+        if (z->pai == z->pai->pai->esq) { /* z estah a esquerda do avo */
 
-                Node y = z.pai.pai.dir; /* tio y de z */
+            ptno y = z->pai->pai->dir; /* tio y de z */
 
-                if (y.cor == Node.RED) {
-                    /*
-                     * () = vermelho, [] = preto e || = vermelho ou preto
-                     * a,b,c,d,e,f = representam subarvores quaisquer
-                     *
-                     *       [C]                 (C)z' (proxima iteracao)
-                     *      /   \               /   \
-                     *   (A)     (D)y        [A]     [D]
-                     *   / \     / \   ==>   / \     / \
-                     *  a  (B)z d   e       a  (B)  d   e
-                     *     / \                 / \
-                     *    b   c               b   c
-                     *
-                     * OU senao
-                     *
-                     *        [C]                 (C)z' (proxima iteracao)
-                     *       /   \               /   \
-                     *    (B)     (D)y        [B]     [D]
-                     *    / \     / \   ==>   / \     / \
-                     *  (A)z c   d   e      (A)  c   d   e
-                     *  / \                 / \
-                     * a   b               a   b
-                     */
+            if (y->cor == RED) {
+                /*
+                 * () = vermelho, [] = preto e || = vermelho ou preto
+                 * a,b,c,d,e,f = representam subarvores quaisquer
+                 *
+                 *       [C]                 (C)z' (proxima iteracao)
+                 *      /   \               /   \
+                 *   (A)     (D)y        [A]     [D]
+                 *   / \     / \   ==>   / \     / \
+                 *  a  (B)z d   e       a  (B)  d   e
+                 *     / \                 / \
+                 *    b   c               b   c
+                 *
+                 * OU senao
+                 *
+                 *        [C]                 (C)z' (proxima iteracao)
+                 *       /   \               /   \
+                 *    (B)     (D)y        [B]     [D]
+                 *    / \     / \   ==>   / \     / \
+                 *  (A)z c   d   e      (A)  c   d   e
+                 *  / \                 / \
+                 * a   b               a   b
+                 */
 
-                    /* O tio y de z eh vermelho - CASO 1 */
-                    z.pai.cor = Node.BLACK;
-                    y.cor = Node.BLACK;
-                    z.pai.pai.cor = Node.RED;
-                    z = z.pai.pai;
-                } else {
-                    /*
-                     *       [C]              [C]            [B]
-                     *      /   \            /   \          /   \
-                     *   (A)     d        (B)     d       (A)z  (C)
-                     *   / \        ==>   / \        ==>  / \   / \
-                     *  a  (B)z         (A)z c           a   b c   d
-                     *     / \          / \
-                     *    b   c        a   b
-                     *
-                     *    [CASO 2]        [CASO 3]
-                     */
+                /* O tio y de z eh vermelho - CASO 1 */
+                z->pai->cor = BLACK;
+                y->cor = BLACK;
+                z->pai->pai->cor = RED;
+                z = z->pai->pai;
+            } else {
+                /*
+                 *       [C]              [C]            [B]
+                 *      /   \            /   \          /   \
+                 *   (A)     d        (B)     d       (A)z  (C)
+                 *   / \        ==>   / \        ==>  / \   / \
+                 *  a  (B)z         (A)z c           a   b c   d
+                 *     / \          / \
+                 *    b   c        a   b
+                 *
+                 *    [CASO 2]        [CASO 3]
+                 */
 
-                    /* O tio y de z eh preto */
-                    if (z == z.pai.dir) {
-                        /* Torna z um filho esquerdo - CASO 2 */
-                        z = z.pai;
-                        rodaEsquerda(z);
-                    }
-                    /* recolore e roda - CASO 3 */
-                    z.pai.cor = Node.BLACK;
-                    z.pai.pai.cor = Node.RED;
-                    rodaDireita(z.pai.pai);
+                /* O tio y de z eh preto */
+                if (z == z->pai->dir) {
+                    /* Torna z um filho esquerdo - CASO 2 */
+                    z = z->pai;
+                    rodaEsquerda(z);
                 }
-            } else { /* z estah a direita do seu avo */
-                /* Codigo simetrico a clausula THEN */
+                /* recolore e roda - CASO 3 */
+                z->pai->cor = BLACK;
+                z->pai->pai->cor = RED;
+                rodaDireita(z->pai->pai);
+            }
+        } else { /* z estah a direita do seu avo */
+            /* Codigo simetrico a clausula THEN */
 
-                Node y = z.pai.pai.esq;
-                if (y.cor == Node.RED) {
-                    /* O tio eh vermelho */
-                    z.pai.cor = Node.BLACK;
-                    y.cor = Node.BLACK;
-                    z.pai.pai.cor = Node.RED;
-                    z = z.pai.pai;
-                } else {
-                    /* O tio eh preto */
-                    if (z == z.pai.esq) {
-                        z = z.pai;
-                        rodaDireita(z);
-                    }
-                    z.pai.cor = Node.BLACK;
-                    z.pai.pai.cor = Node.RED;
-                    rodaEsquerda(z.pai.pai);
+            ptno y = z->pai->pai->esq;
+            if (y->cor == RED) {
+                /* O tio eh vermelho */
+                z->pai->cor = BLACK;
+                y->cor = BLACK;
+                z->pai->pai->cor = RED;
+                z = z->pai->pai;
+            } else {
+                /* O tio eh preto */
+                if (z == z->pai->esq) {
+                    z = z->pai;
+                    rodaDireita(z);
                 }
+                z->pai->cor = BLACK;
+                z->pai->pai->cor = RED;
+                rodaEsquerda(z->pai->pai);
             }
         }
-        raiz.cor = Node.BLACK;
     }
+    raiz->cor = BLACK;
+}
 
-    /* Insercao de um node na arvore Rubro-Negra */
-    public Node insere(int info) {
-        Node corrente, pai, x;
-        /* Encontra o pai do node a ser inserido */
-        corrente = raiz;
-        pai = null;
-        while (corrente != Node.NIL) {
-            if (info == corrente.info) {
-                return (corrente);
-            }
-            pai = corrente;
-            if (info < corrente.info) {
-                corrente = corrente.esq;
-            } else {
-                corrente = corrente.dir;
-            }
+/* Insercao de um no na arvore Rubro-Negra */
+ptno insere(int info) {
+    ptno corrente, pai, x;
+    /* Encontra o pai do no a ser inserido */
+    corrente = raiz;
+    pai = NULL;
+    while (corrente != NIL) {
+        if (info == corrente->info) {
+            return corrente;
         }
-        /* Cria novo node e preenche com os dados */
-        x = new Node(pai, info, Node.RED);
-        /* insere node na arvore */
-        if (pai != null) {
-            if (info < pai.info) {
-                pai.esq = x;
-            } else {
-                pai.dir = x;
-            }
+        pai = corrente;
+        if (info < corrente->info) {
+            corrente = corrente->esq;
         } else {
-            raiz = x;
+            corrente = corrente->dir;
         }
-        reestruturaInsere(x);
-        return (x);
     }
+    /* Cria novo no e preenche com os dados */
+    x = criaNo(pai, info, RED);
+    /* insere no na arvore */
+    if (pai != NULL) {
+        if (info < pai->info) {
+            pai->esq = x;
+        } else {
+            pai->dir = x;
+        }
+    } else {
+        raiz = x;
+    }
+    reestruturaInsere(x);
+    return x;
+}
 ```
 
 A repetição de `reestruturaInsere` continua enquanto o pai de `z` for vermelho. Note
@@ -493,165 +499,167 @@ caso 1 sobe até a raiz.
 
 ### Remoção
 
-O método `retira` recebe o nó `z` que deve ser removido. Se `z` tem no máximo um filho
+A função `retira` recebe o nó `z` que deve ser removido. Se `z` tem no máximo um filho
 interno, o próprio `z` é retirado; caso contrário, é retirado o seu sucessor `y`, e a
 chave de `y` é copiada para `z`. O nó `x`, único filho do nó retirado, ocupa o lugar
 dele. Se o nó retirado era preto, `reestruturaRemove(x)` corrige as propriedades,
-seguindo os quatro casos vistos antes.
+seguindo os quatro casos vistos antes. Por fim, o nó retirado da árvore é liberado
+com `free`.
 
-```java
-    /*
-     * RESTRUTURACAO APOS A REMOCAO
-     * ----------------------------
-     * Reestruturacao para manutencao das propriedades da Arvore apos a
-     * remocao. O parametro x = o unico filho do no removido y (antes da
-     * remocao de y) ou, se y nao tinha filhos, x eh uma sentinela NIL.
-     */
-    private void reestruturaRemove(Node x) {
-        while (x != raiz && x.cor == Node.BLACK) {
-            if (x == x.pai.esq) {
-                Node w = x.pai.dir;
+```{.c #rn-remove}
+/*
+ * RESTRUTURACAO APOS A REMOCAO
+ * ----------------------------
+ * Reestruturacao para manutencao das propriedades da Arvore apos a
+ * remocao. O parametro x = o unico filho do no removido y (antes da
+ * remocao de y) ou, se y nao tinha filhos, x eh uma sentinela NIL.
+ */
+void reestruturaRemove(ptno x) {
+    while (x != raiz && x->cor == BLACK) {
+        if (x == x->pai->esq) {
+            ptno w = x->pai->dir;
+            /*
+             * CASO 1: O irmao w de x eh vermelho
+             *        [B]                 [D]
+             *       /   \               /   \
+             *    [A]x    (D)w        (B)     [E]
+             *    / \     / \   ==>   / \     / \
+             *   a   b  [C] [E]     [A] [C]  e   f
+             *          / \ / \     / \ / \
+             *         c  d e  f   a  b c  d
+             */
+            if (w->cor == RED) {
+                w->cor = BLACK;
+                x->pai->cor = RED;
+                rodaEsquerda(x->pai);
+                w = x->pai->dir;
+            }
+            /*
+             * CASO 2: O irmao w de x eh preto e ambos filhos de w pretos
+             *        |B|                 |B|x' (proxima iteracao)
+             *       /   \               /   \
+             *    [A]x    [D]w        [A]     (D)
+             *    / \     / \   ==>   / \     / \
+             *   a   b  [C] [E]      a   b  [C] [E]
+             *          / \ / \             / \ / \
+             *         c  d e  f           c  d e  f
+             */
+            if (w->esq->cor == BLACK && w->dir->cor == BLACK) {
+                w->cor = RED;
+                x = x->pai;
+            } else {
                 /*
-                 * CASO 1: O irmao w de x eh vermelho
-                 *        [B]                 [D]
+                 * CASO 3: O irmao w de x eh preto, o filho a esquerda
+                 *         de w eh vermelho e o filho a direita de w
+                 *         eh preto
+                 *        |B|                 |B|
                  *       /   \               /   \
-                 *    [A]x    (D)w        (B)     [E]
+                 *    [A]x    [D]w        [A]     [C]w' (na sequencia)
                  *    / \     / \   ==>   / \     / \
-                 *   a   b  [C] [E]     [A] [C]  e   f
+                 *   a   b  (C) [E]      a   b   c  (D)
+                 *          / \ / \                 / \
+                 *         c  d e  f               d  [E]
+                 *                                    / \
+                 *                                   e   f
+                 */
+                if (w->dir->cor == BLACK) {
+                    w->esq->cor = BLACK;
+                    w->cor = RED;
+                    rodaDireita(w);
+                    w = x->pai->dir;
+                }
+                /*
+                 * CASO 4: O irmao w de x eh preto, e o filho da direita
+                 *         de w eh vermelho.
+                 *        |B|                 |D|
+                 *       /   \               /   \
+                 *    [A]x    [D]w        [B]     [E]
+                 *    / \     / \   ==>   / \     / \
+                 *   a   b  |C| (E)     [A] |C|  e   f
                  *          / \ / \     / \ / \
                  *         c  d e  f   a  b c  d
                  */
-                if (w.cor == Node.RED) {
-                    w.cor = Node.BLACK;
-                    x.pai.cor = Node.RED;
-                    rodaEsquerda(x.pai);
-                    w = x.pai.dir;
-                }
-                /*
-                 * CASO 2: O irmao w de x eh preto e ambos filhos de w pretos
-                 *        |B|                 |B|x' (proxima iteracao)
-                 *       /   \               /   \
-                 *    [A]x    [D]w        [A]     (D)
-                 *    / \     / \   ==>   / \     / \
-                 *   a   b  [C] [E]      a   b  [C] [E]
-                 *          / \ / \             / \ / \
-                 *         c  d e  f           c  d e  f
-                 */
-                if (w.esq.cor == Node.BLACK && w.dir.cor == Node.BLACK) {
-                    w.cor = Node.RED;
-                    x = x.pai;
-                } else {
-                    /*
-                     * CASO 3: O irmao w de x eh preto, o filho a esquerda
-                     *         de w eh vermelho e o filho a direita de w
-                     *         eh preto
-                     *        |B|                 |B|
-                     *       /   \               /   \
-                     *    [A]x    [D]w        [A]     [C]w' (na sequencia)
-                     *    / \     / \   ==>   / \     / \
-                     *   a   b  (C) [E]      a   b   c  (D)
-                     *          / \ / \                 / \
-                     *         c  d e  f               d  [E]
-                     *                                    / \
-                     *                                   e   f
-                     */
-                    if (w.dir.cor == Node.BLACK) {
-                        w.esq.cor = Node.BLACK;
-                        w.cor = Node.RED;
-                        rodaDireita(w);
-                        w = x.pai.dir;
-                    }
-                    /*
-                     * CASO 4: O irmao w de x eh preto, e o filho da direita
-                     *         de w eh vermelho.
-                     *        |B|                 |D|
-                     *       /   \               /   \
-                     *    [A]x    [D]w        [B]     [E]
-                     *    / \     / \   ==>   / \     / \
-                     *   a   b  |C| (E)     [A] |C|  e   f
-                     *          / \ / \     / \ / \
-                     *         c  d e  f   a  b c  d
-                     */
-                    w.cor = x.pai.cor;
-                    x.pai.cor = Node.BLACK;
-                    w.dir.cor = Node.BLACK;
-                    rodaEsquerda(x.pai);
-                    x = raiz;
-                }
+                w->cor = x->pai->cor;
+                x->pai->cor = BLACK;
+                w->dir->cor = BLACK;
+                rodaEsquerda(x->pai);
+                x = raiz;
+            }
+        } else {
+            /* Codigo simetrico: x eh filho direito */
+            ptno w = x->pai->esq;
+            if (w->cor == RED) {
+                w->cor = BLACK;
+                x->pai->cor = RED;
+                rodaDireita(x->pai);
+                w = x->pai->esq;
+            }
+            if (w->dir->cor == BLACK && w->esq->cor == BLACK) {
+                w->cor = RED;
+                x = x->pai;
             } else {
-                /* Codigo simetrico: x eh filho direito */
-                Node w = x.pai.esq;
-                if (w.cor == Node.RED) {
-                    w.cor = Node.BLACK;
-                    x.pai.cor = Node.RED;
-                    rodaDireita(x.pai);
-                    w = x.pai.esq;
+                if (w->esq->cor == BLACK) {
+                    w->dir->cor = BLACK;
+                    w->cor = RED;
+                    rodaEsquerda(w);
+                    w = x->pai->esq;
                 }
-                if (w.dir.cor == Node.BLACK && w.esq.cor == Node.BLACK) {
-                    w.cor = Node.RED;
-                    x = x.pai;
-                } else {
-                    if (w.esq.cor == Node.BLACK) {
-                        w.dir.cor = Node.BLACK;
-                        w.cor = Node.RED;
-                        rodaEsquerda(w);
-                        w = x.pai.esq;
-                    }
-                    w.cor = x.pai.cor;
-                    x.pai.cor = Node.BLACK;
-                    w.esq.cor = Node.BLACK;
-                    rodaDireita(x.pai);
-                    x = raiz;
-                }
+                w->cor = x->pai->cor;
+                x->pai->cor = BLACK;
+                w->esq->cor = BLACK;
+                rodaDireita(x->pai);
+                x = raiz;
             }
         }
-        x.cor = Node.BLACK;
     }
+    x->cor = BLACK;
+}
 
-    /* Remove node da arvore Rubro-Negra */
-    public void retira(Node z) {
-        Node x, y;
-        if (z == null || z == Node.NIL) {
-            return;
-        }
-        if (z.esq == Node.NIL || z.dir == Node.NIL) {
-            /* z tem um filho que eh um no externo (NIL) */
-            y = z;
-        } else {
-            /* encontra o sucessor y (menor dos maiores) de z na arvore */
-            y = z.dir;
-            while (y.esq != Node.NIL) {
-                y = y.esq;
-            }
-        }
-        /* x eh o unico filho de y */
-        if (y.esq != Node.NIL) {
-            x = y.esq;
-        } else {
-            x = y.dir;
-        }
-        /* remove y do seu pai */
-        x.pai = y.pai;
-        if (y.pai != null) {
-            if (y == y.pai.esq) {
-                y.pai.esq = x;
-            } else {
-                y.pai.dir = x;
-            }
-        } else {
-            raiz = x;
-        }
-        if (y != z) {
-            z.info = y.info;
-        }
-        if (y.cor == Node.BLACK) {
-            reestruturaRemove(x);
+/* Remove no da arvore Rubro-Negra */
+void retira(ptno z) {
+    ptno x, y;
+    if (z == NULL || z == NIL) {
+        return;
+    }
+    if (z->esq == NIL || z->dir == NIL) {
+        /* z tem um filho que eh um no externo (NIL) */
+        y = z;
+    } else {
+        /* encontra o sucessor y (menor dos maiores) de z na arvore */
+        y = z->dir;
+        while (y->esq != NIL) {
+            y = y->esq;
         }
     }
+    /* x eh o unico filho de y */
+    if (y->esq != NIL) {
+        x = y->esq;
+    } else {
+        x = y->dir;
+    }
+    /* remove y do seu pai */
+    x->pai = y->pai;
+    if (y->pai != NULL) {
+        if (y == y->pai->esq) {
+            y->pai->esq = x;
+        } else {
+            y->pai->dir = x;
+        }
+    } else {
+        raiz = x;
+    }
+    if (y != z) {
+        z->info = y->info;
+    }
+    if (y->cor == BLACK) {
+        reestruturaRemove(x);
+    }
+    free(y); /* libera o no retirado da arvore */
+}
 ```
 
 Um detalhe importante: quando o nó retirado não tem filhos internos, `x` é o próprio
-sentinela `NIL`, e a linha `x.pai = y.pai` grava temporariamente no sentinela o pai do
+sentinela `NIL`, e a linha `x->pai = y->pai` grava temporariamente no sentinela o pai do
 nó removido. É isso que permite a `reestruturaRemove` encontrar o pai e o irmão de `x`
 mesmo quando `x` é uma folha. Os casos 1, 3 e 4 do comentário correspondem aos casos
 descritos na seção sobre a remoção; no caso 4, a atribuição `x = raiz` encerra a
@@ -659,90 +667,90 @@ repetição.
 
 ### Busca, impressão e programa principal
 
-O método `busca` é a pesquisa comum numa árvore binária de busca, que para ao
-encontrar o sentinela `NIL`. O método `mostraArvore` imprime a árvore deitada, com a
-raiz à esquerda e a subárvore direita no alto, escrevendo os nós vermelhos entre
-parênteses e os pretos entre colchetes.
+A função `busca` é a pesquisa comum numa árvore binária de busca, que para ao encontrar
+o sentinela `NIL` e devolve `NULL` se a chave não está na árvore. A função `apaga`
+procura a chave e retira o nó encontrado. A função `mostraArvore` imprime a árvore
+deitada, com a raiz à esquerda e a subárvore direita no alto, escrevendo os nós
+vermelhos entre parênteses e os pretos entre colchetes.
 
-<!-- Revisar: em mostraArvore, o teste original era (T != null); como os filhos
-dos nós apontam para o sentinela NIL, e não para null, o programa imprimia as
-folhas NIL como [0]. O teste foi trocado por (T != Node.NIL). Também foram
-retirados os atributos não usados changed e contaImagem, e a linha final
-"y = null;" de retira, que não tinha efeito. -->
+```{.c .executavel inclui="rn-no rn-rotacoes rn-insere rn-remove" entrada="10 20 30 0"}
+#include <stdio.h>
+#include <stdlib.h>
 
-```java
-    /* Encontra o node que contem info na arvore Rubro-Negra */
-    public Node busca(int info) {
-        Node corrente = raiz;
-        while (corrente != Node.NIL) {
-            if (info == corrente.info) {
-                return (corrente);
+/* ... incluir aqui as funcoes da arvore rubro-negra ... */
+
+/* Encontra o no que contem info na arvore Rubro-Negra */
+ptno busca(int info) {
+    ptno corrente = raiz;
+    while (corrente != NIL) {
+        if (info == corrente->info) {
+            return corrente;
+        } else {
+            if (info < corrente->info) {
+                corrente = corrente->esq;
             } else {
-                if (info < corrente.info) {
-                    corrente = corrente.esq;
-                } else {
-                    corrente = corrente.dir;
-                }
+                corrente = corrente->dir;
             }
         }
-        return null;
     }
+    return NULL;
+}
 
-    public void apaga(int info) {
-        Node x = busca(info);
-        if (x != null) {
-            retira(x);
+void apaga(int info) {
+    ptno x = busca(info);
+    if (x != NULL) {
+        retira(x);
+    }
+}
+
+void mostraArvore(ptno T, int level) {
+    if (T != NIL) {
+        int i;
+        mostraArvore(T->dir, level + 1);
+        for (i = 0; i < level; i++) {
+            printf("   ");
         }
-    }
-
-    public void mostraArvore(Node T, int level) {
-        if (T != Node.NIL) {
-            int i;
-            mostraArvore(T.dir, level + 1);
-            for (i = 0; i < level; i++) {
-                System.out.printf("   ");
-            }
-            if (T.cor == Node.BLACK) {
-                System.out.printf("[%d]\n", T.info);
-            } else {
-                System.out.printf("(%d)\n", T.info);
-            }
-            mostraArvore(T.esq, level + 1);
+        if (T->cor == BLACK) {
+            printf("[%d]\n", T->info);
+        } else {
+            printf("(%d)\n", T->info);
         }
+        mostraArvore(T->esq, level + 1);
     }
+}
 
-    public void mostra() {
-        mostraArvore(raiz, 0);
-    }
+void mostra(void) {
+    mostraArvore(raiz, 0);
+}
 
-    public static void main(String[] args) {
-        RNTexto A = new RNTexto();
-        Scanner in = new Scanner(System.in);
-        int num;
-        System.out.println("Arvore Rubro-Negra");
-        System.out.println("------------------");
-        System.out.println("OBS: (x) = vermelho, [x] = preto");
-        do {
-            num = in.nextInt();
-            if (num != 0) {
-                if (A.busca(num) != null)
-                    A.apaga(num);
-                else
-                    A.insere(num);
-                A.mostra();
-            }
-        } while (num != 0);
-    }
+int main(void) {
+    int num;
+    raiz = NIL;
+    printf("Arvore Rubro-Negra\n");
+    printf("------------------\n");
+    printf("OBS: (x) = vermelho, [x] = preto\n");
+    do {
+        if (scanf("%d", &num) != 1)
+            num = 0; /* fim da entrada: termina como se lesse 0 */
+        if (num != 0) {
+            if (busca(num) != NULL)
+                apaga(num);
+            else
+                insere(num);
+            mostra();
+        }
+    } while (num != 0);
+    return 0;
 }
 ```
 
-O programa principal lê números inteiros até encontrar o zero. Cada número lido que
-ainda não está na árvore é inserido; cada número que já está na árvore é removido.
-Depois de cada operação, a árvore é impressa, o que permite acompanhar as rotações e as
-mudanças de cor. Por exemplo, a entrada `10 20 30 0` insere o 10 (raiz preta), o 20
-(filho direito vermelho) e o 30; a inserção do 30 cria dois vermelhos seguidos com tio
-preto (o sentinela), e uma rotação à esquerda no 10 deixa o 20 na raiz, preto, com os
-filhos 10 e 30 vermelhos:
+O programa principal lê números inteiros até encontrar o zero (ou o fim da entrada).
+Cada número lido que ainda não está na árvore é inserido; cada número que já está na
+árvore é removido. Depois de cada operação, a árvore é impressa, o que permite
+acompanhar as rotações e as mudanças de cor. Por exemplo, a entrada `10 20 30 0` insere
+o 10 (raiz preta), o 20 (filho direito vermelho) e o 30; a inserção do 30 cria dois
+vermelhos seguidos com tio preto (o sentinela), e uma rotação à esquerda no 10 deixa o
+20 na raiz, preto, com os filhos 10 e 30 vermelhos:
 
 ```text
    (30)
@@ -764,7 +772,7 @@ filhos 10 e 30 vermelhos:
 6. Usando o @lem-altura-rn, calcule a altura máxima de uma árvore rubro-negra com um
    milhão de chaves e compare-a com a altura de uma árvore binária completa com o mesmo
    número de chaves.
-7. Acrescente à classe `RNTexto` um método que verifique se a árvore satisfaz as
+7. Acrescente ao programa uma função que verifique se a árvore satisfaz as
    propriedades 4 e 5, devolvendo a altura de pretos da raiz ou $-1$ se alguma
    propriedade for violada.
 8. Compare as árvores AVL (@sec-avl) e rubro-negras quanto à informação de

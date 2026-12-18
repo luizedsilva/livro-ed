@@ -4,8 +4,8 @@
 - Entender o espalhamento como partição de um conjunto de chaves em classes
 - Conhecer a tabela de espalhamento e as formas de tratar colisões
 - Construir funções de espalhamento para chaves numéricas e alfanuméricas
-- Implementar tabelas de espalhamento com encadeamento externo (em C) e com endereço
-  aberto (em Java)
+- Implementar em C tabelas de espalhamento com encadeamento externo e com endereço
+  aberto
 - Conhecer o algoritmo MD5, uma função de espalhamento criptográfica
 :::
 
@@ -388,142 +388,139 @@ $$
 
 A soma pode ser calculada sem potências, pelo esquema de Horner: começando com
 $\mathit{soma} = 0$, faz-se $\mathit{soma} \leftarrow 31 \cdot \mathit{soma} + s[i]$
-para cada caractere, da esquerda para a direita.
+para cada caractere, da esquerda para a direita. É assim que a função `h` do programa
+a seguir, em C, calcula exatamente o mesmo valor que o `hashCode` do Java.
 
-#### Programa exemplo em Java com espalhamento interno
+#### Programa exemplo em C com espalhamento interno
 
 O programa a seguir implementa uma tabela de espalhamento com **endereço aberto**
-(espalhamento interno) para chaves do tipo `String`. As colisões são tratadas por
-**tentativa linear** (*linear probing*): se o encaixe $h(k)$ está ocupado, tenta-se o
-encaixe seguinte, $(h(k) + 1) \bmod N$, depois $(h(k) + 2) \bmod N$, e assim por
-diante, dando a volta no vetor.
+(espalhamento interno) para chaves que são cadeias de caracteres. As colisões são
+tratadas por **tentativa linear** (*linear probing*): se o encaixe $h(k)$ está
+ocupado, tenta-se o encaixe seguinte, $(h(k) + 1) \bmod N$, depois
+$(h(k) + 2) \bmod N$, e assim por diante, dando a volta no vetor.
 
-Cada posição do vetor `tabela` contém uma chave ou uma de duas marcas especiais:
-`VAZIO` (`""`), para um encaixe que nunca foi ocupado, e `RETIRADO` (`"."`), para um
-encaixe cuja chave foi removida. A distinção é importante: a pesquisa precisa
-**continuar** quando encontra um encaixe `RETIRADO`, pois a chave procurada pode ter
-sido colocada adiante dele antes da remoção, mas pode **parar** num encaixe `VAZIO`.
-Já a inserção pode reaproveitar tanto os encaixes vazios quanto os retirados.
+A tabela tem `TAMANHO` encaixes (aqui, 10). Cada posição do vetor `tabela` é um
+ponteiro para uma chave ou para uma de duas marcas especiais: `VAZIO` (`""`), para um
+encaixe que nunca foi ocupado, e `RETIRADO` (`"."`), para um encaixe cuja chave foi
+removida. A distinção é importante: a pesquisa precisa **continuar** quando encontra
+um encaixe `RETIRADO`, pois a chave procurada pode ter sido colocada adiante dele
+antes da remoção, mas pode **parar** num encaixe `VAZIO`. Já a inserção pode
+reaproveitar tanto os encaixes vazios quanto os retirados. As chaves são comparadas
+com `strcmp`, e a tabela guarda uma cópia de cada chave inserida, alocada com
+`malloc`, que é liberada com `free` quando a chave é removida.
 
-Os métodos da classe `TabelaHash` são:
+As funções da tabela são:
 
+- `iniciaTabela`: marca todos os encaixes como `VAZIO`;
 - `h`: calcula o valor de espalhamento da chave como o `hashCode` do Java e o
-  converte num encaixe; para fins didáticos, mostra também o valor calculado pelo
-  próprio `hashCode`, que deve ser igual;
+  converte num encaixe, mostrando os dois. A soma é feita com `unsigned int`, de 32
+  bits, em que o estouro "dá a volta" de forma bem definida (com `int`, o estouro tem
+  comportamento indefinido em C); no fim, os 32 bits são interpretados como um `int`
+  com sinal, como no Java, e o encaixe é o valor absoluto do resto da divisão pelo
+  número de encaixes, pois a soma pode ficar negativa;
 - `pesquisa`: devolve a posição da chave na tabela ou, se ela não estiver lá, o
   tamanho da tabela (uma posição inválida);
 - `insere`: procura, a partir do encaixe inicial, um encaixe vazio ou retirado para
   a chave, avisando se ela já estiver cadastrada ou se a tabela estiver cheia;
-- `retira`: marca como `RETIRADO` o encaixe da chave;
+- `retira`: libera a cópia da chave e marca o seu encaixe como `RETIRADO`;
 - `mostra`: mostra o conteúdo da tabela;
 - `valido`: indica se um índice é uma posição válida da tabela.
 
-<!-- Revisar: no original, h calculava a soma com Math.pow(31, ...) em ponto
-flutuante, o que satura o resultado em Integer.MAX_VALUE para nomes a partir de 7
-letras (todos esses nomes caiam no mesmo encaixe) e nao reproduz o hashCode do Java.
-O calculo foi trocado pelo esquema de Horner com aritmetica int, que coincide com
-String.hashCode(), e o encaixe passou a ser Math.abs(soma % tabela.length), pois a
-soma pode ficar negativa. Nos laços de pesquisa e insere, o teste i < tabela.length
-passou para o inicio da condicao (o original o fazia por ultimo). Foi acrescentado
-import java.util.Scanner, e as duas classes publicas devem ficar em arquivos
-separados (TabelaHash.java e HashEnderecoAberto.java). -->
+```{.c #hash-tabela}
+#define TAMANHO 10
 
-```java
-public class TabelaHash {
+char VAZIO[] = "";
+char RETIRADO[] = ".";
+char *tabela[TAMANHO];
 
-    String tabela[];
-    final String VAZIO = "";
-    final String RETIRADO = ".";
+void iniciaTabela(void) {
+    int i;
+    for (i = 0; i < TAMANHO; i++)
+        tabela[i] = VAZIO;
+}
 
-    public TabelaHash(int tamanho) {
-        tabela = new String[tamanho];
-        for (int i = 0; i < tamanho; i++) {
-            tabela[i] = VAZIO;
+int h(char *chave) {
+    unsigned int soma = 0;     /* 32 bits: o estouro da a volta */
+    int i, valor, pos;
+    for (i = 0; chave[i]; i++)
+        soma = 31 * soma + (unsigned char) chave[i];
+    /* interpreta os 32 bits como um int com sinal, como o Java */
+    if (soma < 0x80000000u)
+        valor = (int) soma;
+    else
+        valor = -(int) (0xFFFFFFFFu - soma) - 1;
+    pos = abs(valor % TAMANHO);
+    printf("HASHCODE\n");
+    printf("Soma = %d pos = %d\n", valor, pos);
+    return pos;
+}
+
+int pesquisa(char *chave) {
+    int i, inicial;
+    inicial = h(chave);
+    i = 0;
+    while (i < TAMANHO
+            && strcmp(tabela[(inicial + i) % TAMANHO], VAZIO) != 0
+            && strcmp(tabela[(inicial + i) % TAMANHO], chave) != 0)
+        i++;
+    if (i < TAMANHO
+            && strcmp(tabela[(inicial + i) % TAMANHO], chave) == 0)
+        return (inicial + i) % TAMANHO;
+    else
+        return TAMANHO;
+}
+
+void mostra(void) {
+    int i;
+    printf("\nTABELA\n");
+    printf("%3s\t%-20s\n", "#", "Chave");
+    printf("------------------------------\n");
+    for (i = 0; i < TAMANHO; i++)
+        printf("%3d\t%-20s\n", i, tabela[i]);
+    printf("\n");
+}
+
+void insere(char *chave) {
+    int i, inicial;
+    inicial = h(chave);
+    printf("Posicao inicial = %d\n", inicial);
+    i = 0;
+    while (i < TAMANHO
+            && strcmp(tabela[(inicial + i) % TAMANHO], VAZIO) != 0
+            && strcmp(tabela[(inicial + i) % TAMANHO], RETIRADO) != 0
+            && strcmp(tabela[(inicial + i) % TAMANHO], chave) != 0)
+        i++;
+    if (i < TAMANHO) {
+        if (strcmp(tabela[(inicial + i) % TAMANHO], chave) == 0)
+            printf("Chave ja cadastrada!\n");
+        else {
+            tabela[(inicial + i) % TAMANHO] = (char *) malloc(strlen(chave) + 1);
+            strcpy(tabela[(inicial + i) % TAMANHO], chave);
         }
-    }
+    } else
+        printf("Tabela cheia!\n");
+    mostra();
+}
 
-    public int h(String chave) {
-        int soma = 0;
-        for (int i = 0; i < chave.length(); i++) {
-            soma = 31 * soma + chave.charAt(i);
-        }
-        int pos = Math.abs(soma % tabela.length);
-        System.out.println("HASHCODE");
-        System.out.println("Soma = " + soma + " pos = " + pos);
-        System.out.println("Hashcode java = " + chave.hashCode());
-        return pos;
-    }
+void retira(char *chave) {
+    int i = pesquisa(chave);
+    if (i != TAMANHO) {
+        free(tabela[i]);
+        tabela[i] = RETIRADO;
+    } else
+        printf("Chave nao encontrada!\n");
+    mostra();
+}
 
-    public int pesquisa(String chave) {
-        int i, inicial;
-        inicial = h(chave);
-        i = 0;
-        while (i < tabela.length
-                && tabela[(inicial + i) % tabela.length].compareTo(VAZIO) != 0
-                && tabela[(inicial + i) % tabela.length].compareTo(chave) != 0) {
-            i++;
-        }
-        if (i < tabela.length
-                && tabela[(inicial + i) % tabela.length].compareTo(chave) == 0) {
-            return (inicial + i) % tabela.length;
-        } else {
-            return tabela.length;
-        }
-    }
-
-    public void insere(String chave) {
-        int i, inicial;
-        inicial = h(chave);
-        System.out.println("Posicao inicial = " + inicial);
-        i = 0;
-        while (i < tabela.length
-                && tabela[(inicial + i) % tabela.length].compareTo(VAZIO) != 0
-                && tabela[(inicial + i) % tabela.length].compareTo(RETIRADO) != 0
-                && tabela[(inicial + i) % tabela.length].compareTo(chave) != 0) {
-            i++;
-        }
-        if (i < tabela.length) {
-            if (tabela[(inicial + i) % tabela.length].compareTo(chave) == 0) {
-                System.out.println("Chave ja cadastrada!");
-            } else {
-                tabela[(inicial + i) % tabela.length] = chave;
-            }
-        } else {
-            System.out.println("Tabela cheia!");
-        }
-        mostra();
-    }
-
-    public void retira(String chave) {
-        int i = pesquisa(chave);
-        if (i != tabela.length) {
-            tabela[i] = RETIRADO;
-        } else {
-            System.out.println("Chave nao encontrada!");
-        }
-        mostra();
-    }
-
-    public void mostra() {
-        System.out.println("\nTABELA");
-        System.out.printf("%3s\t%-20s\n", "#", "Chave");
-        System.out.println("------------------------------");
-        for (int i = 0; i < tabela.length; i++) {
-            System.out.printf("%3d\t%-20s\n", i, tabela[i]);
-        }
-        System.out.println("");
-    }
-
-    boolean valido(int i) {
-        return i >= 0 && i < tabela.length;
-    }
+bool valido(int i) {
+    return i >= 0 && i < TAMANHO;
 }
 ```
 
-A expressão `(inicial + i) % tabela.length` é a tentativa linear: ela dá o encaixe
-inicial mais `i` posições, voltando ao começo do vetor depois da última posição. A
-variável `i` conta as tentativas; depois de `tabela.length` tentativas, todos os
-encaixes já foram examinados.
+A expressão `(inicial + i) % TAMANHO` é a tentativa linear: ela dá o encaixe inicial
+mais `i` posições, voltando ao começo do vetor depois da última posição. A variável
+`i` conta as tentativas; depois de `TAMANHO` tentativas, todos os encaixes já foram
+examinados.
 
 A inserção tem uma limitação: ela para no primeiro encaixe `RETIRADO` que encontra,
 sem verificar se a chave já existe mais adiante. Se uma chave for inserida, outra
@@ -531,50 +528,50 @@ chave anterior a ela no mesmo "caminho" de tentativas for removida, e a primeira
 inserida de novo, ela ficará duplicada. Uma versão mais cuidadosa pesquisaria a chave
 antes de inserir.
 
-A classe `HashEnderecoAberto` contém o programa principal. Ele cria uma tabela de 10
-encaixes e lê repetidamente uma opção, (I)nsere, (R)etira ou (B)usca, seguida de um
-nome, até que a opção F (fim) seja digitada.
+O programa principal inicia a tabela e lê repetidamente uma opção, (I)nsere,
+(R)etira ou (B)usca, seguida de um nome, até que a opção F (fim) seja digitada ou a
+entrada termine.
 
-```java
-import java.util.Scanner;
+```{.c .executavel inclui="hash-tabela" entrada="I THAIS\nI EDU\nI BIA\nI NEUSA\nI ALEXANDRE\nR EDU\nB EDU\nF"}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
 
-public class HashEnderecoAberto {
+/*... incluir aqui as funcoes da tabela de espalhamento ...*/
 
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        TabelaHash tabhash = new TabelaHash(10);
-        String chave;
-        String opcao;
+int main(void) {
+    char chave[30], opcao[10];
+    int i;
 
-        System.out.println("Tabela Hash com Endereco Aberto");
-        System.out.println("-------------------------------");
-        System.out.println("Opcoes: (I)nsere, (R)etira, (B)usca, (F)im!\n");
-        System.out.print("Digite a opcao:");
-        opcao = scanner.next();
-        while (opcao.compareTo("F") != 0) {
-            System.out.print("Digite um nome: ");
-            chave = scanner.next();
-            if (opcao.compareTo("I") == 0) {
-                System.out.println("INSERCAO");
-                tabhash.insere(chave);
-            }
-            if (opcao.compareTo("R") == 0) {
-                System.out.println("REMOCAO");
-                tabhash.retira(chave);
-            }
-            if (opcao.compareTo("B") == 0) {
-                System.out.println("PESQUISA");
-                int i = tabhash.pesquisa(chave);
-                if (tabhash.valido(i)) {
-                    System.out.println("Chave encontrada na posicao " + i);
-                } else {
-                    System.out.println("Chave nao encontrada");
-                }
-            }
-            System.out.print("Digite a opcao:");
-            opcao = scanner.next();
+    iniciaTabela();
+    printf("Tabela Hash com Endereco Aberto\n");
+    printf("-------------------------------\n");
+    printf("Opcoes: (I)nsere, (R)etira, (B)usca, (F)im!\n\n");
+    printf("Digite a opcao:");
+    while (scanf("%9s", opcao) == 1 && strcmp(opcao, "F") != 0) {
+        printf("Digite um nome: ");
+        if (scanf("%29s", chave) != 1)
+            break;
+        if (strcmp(opcao, "I") == 0) {
+            printf("INSERCAO\n");
+            insere(chave);
         }
+        if (strcmp(opcao, "R") == 0) {
+            printf("REMOCAO\n");
+            retira(chave);
+        }
+        if (strcmp(opcao, "B") == 0) {
+            printf("PESQUISA\n");
+            i = pesquisa(chave);
+            if (valido(i))
+                printf("Chave encontrada na posicao %d\n", i);
+            else
+                printf("Chave nao encontrada\n");
+        }
+        printf("Digite a opcao:");
     }
+    return 0;
 }
 ```
 
@@ -582,7 +579,9 @@ Por exemplo, inserindo os nomes THAIS, EDU, BIA, NEUSA e ALEXANDRE, a tabela fic
 como na @tbl-hash-exemplo. O nome EDU, cujo `hashCode` é 68502, vai para o encaixe
 $68502 \bmod 10 = 2$, e BIA (`hashCode` 65754) vai para o encaixe 4. Se EDU for
 removido em seguida, o encaixe 2 passa a conter a marca `RETIRADO` (`.`), e uma busca
-por EDU responde "Chave nao encontrada".
+por EDU responde "Chave nao encontrada" (é a entrada já preparada para o programa
+acima). A versão original desta implementação, em Java, está na
+@sec-java-espalhamento.
 
 | Encaixe | 0     | 1 | 2   | 3 | 4   | 5 | 6         | 7     | 8 | 9 |
 |:-------:|:-----:|:-:|:---:|:-:|:---:|:-:|:---------:|:-----:|:-:|:-:|
@@ -666,163 +665,174 @@ O MD5 opera sobre **palavras** de 32 bits e calcula o resumo em cinco passos:
 5. **Saída**: o resumo é a concatenação de $A$, $B$, $C$ e $D$, começando pelo byte
    menos significativo de $A$ e terminando pelo byte mais significativo de $D$.
 
-A implementação em Java a seguir segue esses passos. Os valores iniciais dos
-registradores ficam em `INIT_A` a `INIT_D`, os deslocamentos de cada rodada em
-`SHIFT_AMTS`, e a tabela de constantes $T$ é calculada com a função seno no bloco
-`static`. O método `computeMD5` faz o preenchimento (passos 1 e 2) e processa os
-blocos (passos 3 a 5): o `switch` escolhe, conforme a rodada (`div16`), a função
-auxiliar e a ordem em que as palavras do bloco são usadas. O método `toHexString`
-converte o resumo em texto hexadecimal, e `main` calcula o resumo de algumas cadeias
-de teste.
+A implementação em C a seguir segue esses passos. As palavras de 32 bits são do tipo
+`unsigned int`, em que as somas são feitas módulo $2^{32}$, como pede o algoritmo. Os
+valores iniciais dos registradores ficam em `INIT_A` a `INIT_D`, os deslocamentos de
+cada rodada em `SHIFT_AMTS`, e a tabela de constantes $T$ está escrita diretamente no
+programa, como na RFC 1321: calculá-la com a função `sin` de `math.h` pode dar um valor
+errado no último dígito, se a biblioteca matemática não for precisa o bastante, e um
+único bit errado muda todo o resumo. A função `rotateLeft` faz a rotação circular. A
+função `computeMD5` faz o preenchimento (passos 1 e 2) e processa os blocos (passos 3
+a 5): o `switch` escolhe, conforme a rodada (`div16`), a função auxiliar e a ordem em
+que as palavras do bloco são usadas. A função `toHexString` converte o resumo em texto
+hexadecimal, e `main` calcula o resumo de algumas cadeias de teste.
 
-<!-- Revisar: no original, o comentário inicial do programa continha a cópia
-integral, em inglês, do documento RFC 1321; ele foi substituído pelo resumo dos
-passos do algoritmo, no texto acima, e por uma referência à RFC no comentário. O
-código Java não foi alterado. -->
-
-```java
+```{.c .executavel}
 /*
 MD5 - Message Digest (Sintese de Mensagem) - versao 5
 RFC 1321 - Descreve o algoritmo (R. Rivest, abril de 1992)
-Implementacao em JAVA
+Implementacao em C
 */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-package md5;
+/* unsigned int com 32 bits: as somas sao feitas modulo 2^32 */
+#define INIT_A 0x67452301u
+#define INIT_B 0xEFCDAB89u
+#define INIT_C 0x98BADCFEu
+#define INIT_D 0x10325476u
 
-class MD5
-{
-
-  private static final int INIT_A = 0x67452301;
-  private static final int INIT_B = (int)0xEFCDAB89L;
-  private static final int INIT_C = (int)0x98BADCFEL;
-  private static final int INIT_D = 0x10325476;
-
-  private static final int[] SHIFT_AMTS = {
+int SHIFT_AMTS[16] = {
     7, 12, 17, 22,
     5,  9, 14, 20,
     4, 11, 16, 23,
     6, 10, 15, 21
-  };
+};
 
-  private static final int[] TABLE_T = new int[64];
-  static
-  {
-    for (int i = 0; i < 64; i++)
-      TABLE_T[i] = (int)(long)((1L << 32) * Math.abs(Math.sin(i + 1)));
-  }
+/* TABLE_T[i] = parte inteira de 2^32 * |sen(i + 1)| (RFC 1321) */
+unsigned int TABLE_T[64] = {
+    0xD76AA478, 0xE8C7B756, 0x242070DB, 0xC1BDCEEE,
+    0xF57C0FAF, 0x4787C62A, 0xA8304613, 0xFD469501,
+    0x698098D8, 0x8B44F7AF, 0xFFFF5BB1, 0x895CD7BE,
+    0x6B901122, 0xFD987193, 0xA679438E, 0x49B40821,
+    0xF61E2562, 0xC040B340, 0x265E5A51, 0xE9B6C7AA,
+    0xD62F105D, 0x02441453, 0xD8A1E681, 0xE7D3FBC8,
+    0x21E1CDE6, 0xC33707D6, 0xF4D50D87, 0x455A14ED,
+    0xA9E3E905, 0xFCEFA3F8, 0x676F02D9, 0x8D2A4C8A,
+    0xFFFA3942, 0x8771F681, 0x6D9D6122, 0xFDE5380C,
+    0xA4BEEA44, 0x4BDECFA9, 0xF6BB4B60, 0xBEBFBC70,
+    0x289B7EC6, 0xEAA127FA, 0xD4EF3085, 0x04881D05,
+    0xD9D4D039, 0xE6DB99E5, 0x1FA27CF8, 0xC4AC5665,
+    0xF4292244, 0x432AFF97, 0xAB9423A7, 0xFC93A039,
+    0x655B59C3, 0x8F0CCC92, 0xFFEFF47D, 0x85845DD1,
+    0x6FA87E4F, 0xFE2CE6E0, 0xA3014314, 0x4E0811A1,
+    0xF7537E82, 0xBD3AF235, 0x2AD7D2BB, 0xEB86D391
+};
 
-  public static byte[] computeMD5(byte[] message)
-  {
-    int messageLenBytes = message.length;
-    int numBlocks = ((messageLenBytes + 8) >>> 6) + 1;
+unsigned int rotateLeft(unsigned int x, int s) {
+    return (x << s) | (x >> (32 - s));
+}
+
+void computeMD5(unsigned char *message, int messageLenBytes,
+                unsigned char md5[16]) {
+    int numBlocks = ((messageLenBytes + 8) >> 6) + 1;
     int totalLen = numBlocks << 6;
-    byte[] paddingBytes = new byte[totalLen - messageLenBytes];
-    paddingBytes[0] = (byte)0x80;
+    int paddingLen = totalLen - messageLenBytes;
+    unsigned char *paddingBytes;
+    unsigned long long messageLenBits;
+    unsigned int a, b, c, d, f, temp, n, buffer[16];
+    unsigned int originalA, originalB, originalC, originalD;
+    int i, j, index, div16, bufferIndex, count;
 
-    long messageLenBits = (long)messageLenBytes << 3;
-    for (int i = 0; i < 8; i++)
-    {
-      paddingBytes[paddingBytes.length - 8 + i] = (byte)messageLenBits;
-      messageLenBits >>>= 8;
+    /* passos 1 e 2: preenchimento e comprimento */
+    paddingBytes = (unsigned char *) calloc(paddingLen, 1);
+    paddingBytes[0] = 0x80;
+    messageLenBits = (unsigned long long) messageLenBytes << 3;
+    for (i = 0; i < 8; i++) {
+        paddingBytes[paddingLen - 8 + i] = (unsigned char) messageLenBits;
+        messageLenBits >>= 8;
     }
 
-    int a = INIT_A;
-    int b = INIT_B;
-    int c = INIT_C;
-    int d = INIT_D;
-    int[] buffer = new int[16];
-    for (int i = 0; i < numBlocks; i ++)
-    {
-      int index = i << 6;
-      for (int j = 0; j < 64; j++, index++)
-        buffer[j >>> 2] = ((int)((index < messageLenBytes) ? message[index] :
-        paddingBytes[index - messageLenBytes]) << 24) | (buffer[j >>> 2] >>> 8);
-      int originalA = a;
-      int originalB = b;
-      int originalC = c;
-      int originalD = d;
-      for (int j = 0; j < 64; j++)
-      {
-        int div16 = j >>> 4;
-        int f = 0;
-        int bufferIndex = j;
-        switch (div16)
-        {
-          case 0:
-            f = (b & c) | (~b & d);
-            break;
+    /* passo 3: inicializacao do buffer */
+    a = INIT_A;
+    b = INIT_B;
+    c = INIT_C;
+    d = INIT_D;
 
-          case 1:
-            f = (b & d) | (c & ~d);
-            bufferIndex = (bufferIndex * 5 + 1) & 0x0F;
-            break;
-
-          case 2:
-            f = b ^ c ^ d;
-            bufferIndex = (bufferIndex * 3 + 5) & 0x0F;
-            break;
-
-          case 3:
-            f = c ^ (b | ~d);
-            bufferIndex = (bufferIndex * 7) & 0x0F;
-            break;
+    /* passo 4: processamento em blocos de 16 palavras */
+    for (i = 0; i < numBlocks; i++) {
+        index = i << 6;
+        for (j = 0; j < 64; j++, index++)
+            buffer[j >> 2] = ((unsigned int) ((index < messageLenBytes) ?
+                message[index] : paddingBytes[index - messageLenBytes]) << 24)
+                | (buffer[j >> 2] >> 8);
+        originalA = a;
+        originalB = b;
+        originalC = c;
+        originalD = d;
+        for (j = 0; j < 64; j++) {
+            div16 = j >> 4;
+            f = 0;
+            bufferIndex = j;
+            switch (div16) {
+            case 0:
+                f = (b & c) | (~b & d);
+                break;
+            case 1:
+                f = (b & d) | (c & ~d);
+                bufferIndex = (bufferIndex * 5 + 1) & 0x0F;
+                break;
+            case 2:
+                f = b ^ c ^ d;
+                bufferIndex = (bufferIndex * 3 + 5) & 0x0F;
+                break;
+            case 3:
+                f = c ^ (b | ~d);
+                bufferIndex = (bufferIndex * 7) & 0x0F;
+                break;
+            }
+            temp = b + rotateLeft(a + f + buffer[bufferIndex] +
+                    TABLE_T[j], SHIFT_AMTS[(div16 << 2) | (j & 3)]);
+            a = d;
+            d = c;
+            c = b;
+            b = temp;
         }
-        int temp = b + Integer.rotateLeft(a + f + buffer[bufferIndex] +
-                TABLE_T[j], SHIFT_AMTS[(div16 << 2) | (j & 3)]);
-        a = d;
-        d = c;
-        c = b;
-        b = temp;
-      }
-
-      a += originalA;
-      b += originalB;
-      c += originalC;
-      d += originalD;
+        a += originalA;
+        b += originalB;
+        c += originalC;
+        d += originalD;
     }
+    free(paddingBytes);
 
-    byte[] md5 = new byte[16];
-    int count = 0;
-    for (int i = 0; i < 4; i++)
-    {
-      int n = (i == 0) ? a : ((i == 1) ? b : ((i == 2) ? c : d));
-      for (int j = 0; j < 4; j++)
-      {
-        md5[count++] = (byte)n;
-        n >>>= 8;
-      }
+    /* passo 5: saida, do byte menos significativo de A
+       ao mais significativo de D */
+    count = 0;
+    for (i = 0; i < 4; i++) {
+        n = (i == 0) ? a : ((i == 1) ? b : ((i == 2) ? c : d));
+        for (j = 0; j < 4; j++) {
+            md5[count++] = (unsigned char) n;
+            n >>= 8;
+        }
     }
-    return md5;
-  }
+}
 
-  public static String toHexString(byte[] b)
-  {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < b.length; i++)
-    {
-      sb.append(String.format("%02X", b[i] & 0xFF));
-    }
-    return sb.toString();
-  }
+void toHexString(unsigned char *b, int tam, char *s) {
+    int i;
+    for (i = 0; i < tam; i++)
+        sprintf(s + 2 * i, "%02X", b[i]);
+}
 
-  public static void main(String[] args)
-  {
-    String[] testStrings = { "", "a", "abc", "acb", "message digest",
+int main(void) {
+    char *testStrings[] = { "", "a", "abc", "acb", "message digest",
         "abcdefghijklmnopqrstuvwxyz",
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
         "123456789012345678901234567890123456789012345678" };
-    for (String s : testStrings)
-      System.out.println("0x" + toHexString(computeMD5(s.getBytes())) + " <== \"" +
-       s + "\"");
-    return;
-  }
-
+    unsigned char md5[16];
+    char hex[33];
+    int i;
+    for (i = 0; i < 8; i++) {
+        computeMD5((unsigned char *) testStrings[i],
+                   strlen(testStrings[i]), md5);
+        toHexString(md5, 16, hex);
+        printf("0x%s <== \"%s\"\n", hex, testStrings[i]);
+    }
+    return 0;
 }
 ```
 
-Como o arquivo declara o pacote `md5`, ele deve ficar num diretório `md5`; o
-programa é compilado com `javac md5/MD5.java` e executado com `java md5.MD5`. A saída
-é:
+A saída do programa é:
 
 ```text
 0xD41D8CD98F00B204E9800998ECF8427E <== ""
@@ -838,7 +848,8 @@ programa é compilado com `javac md5/MD5.java` e executado com `java md5.MD5`. A
 Observe as cadeias "abc" e "acb": elas diferem apenas pela troca de duas letras, mas
 os resumos são completamente diferentes. Essa propriedade, chamada **efeito
 avalanche**, é desejável em qualquer função de espalhamento criptográfica, e resolve
-de forma radical o problema das permutações visto na função `hstr`.
+de forma radical o problema das permutações visto na função `hstr`. A versão original
+desta implementação, em Java, está na @sec-java-espalhamento.
 
 ::: {.callout-warning title="MD5 não é mais seguro"}
 Desde 2004 são conhecidos métodos eficientes para produzir duas mensagens diferentes
@@ -846,8 +857,8 @@ com o mesmo resumo MD5. Por isso, o MD5 não deve ser usado em aplicações de
 segurança, como assinaturas digitais ou armazenamento de senhas; nesses casos,
 usam-se funções mais recentes, como as da família SHA-2 (por exemplo, SHA-256). O
 MD5 ainda é útil para detectar alterações acidentais em arquivos e como exemplo
-didático. Em Java, a biblioteca padrão oferece essas funções pela classe
-`java.security.MessageDigest`.
+didático. A biblioteca padrão do C não oferece essas funções; em Java, elas estão na
+classe `java.security.MessageDigest`.
 :::
 
 ## Exercícios
@@ -863,16 +874,16 @@ didático. Em Java, a biblioteca padrão oferece essas funções pela classe
 4. Calcule, à mão, os valores da primeira e da segunda versão de `hstr` para as
    chaves ROMA e AMOR. Em qual versão elas colidem?
 5. Calcule o `hashCode` do Java para as cadeias "BIA" e "ANA", usando a fórmula e o
-   esquema de Horner. Confira com o programa em Java.
-6. Na classe `TabelaHash`, por que a remoção marca o encaixe como `RETIRADO`, em vez
+   esquema de Horner. Confira com o programa em C (função `h`).
+6. Na tabela com endereço aberto, por que a remoção marca o encaixe como `RETIRADO`, em vez
    de simplesmente deixá-lo `VAZIO`? Dê um exemplo em que deixar o encaixe vazio
    faria a pesquisa falhar.
-7. Corrija o método `insere` da classe `TabelaHash` para que ele não permita chaves
+7. Corrija a função `insere` da tabela com endereço aberto para que ele não permita chaves
    duplicadas mesmo quando houver encaixes `RETIRADO` no caminho de tentativas.
-8. Modifique a classe `TabelaHash` para usar **tentativa quadrática**, em que a
+8. Modifique as funções da tabela com endereço aberto para usar **tentativa quadrática**, em que a
    $i$-ésima tentativa examina o encaixe $(h(k) + i^2) \bmod N$. Compare o
    comportamento com o da tentativa linear quando muitas chaves caem no mesmo
    encaixe.
 9. Escreva um programa em Java que calcule o resumo MD5 de uma cadeia usando a
-   classe `java.security.MessageDigest` e compare o resultado com o da classe `MD5`
+   classe `java.security.MessageDigest` e compare o resultado com o do programa em C
    deste capítulo.

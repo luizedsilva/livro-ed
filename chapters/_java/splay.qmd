@@ -1,0 +1,169 @@
+## Árvores *splay* {#sec-java-splay}
+
+Implementação em Java da árvore *splay* *top-down* do @sec-splay, com chaves do tipo
+`String`.
+
+<!-- Revisar: no método remove, foi acrescentado o teste (root == null), pois
+splay sobre uma árvore vazia gerava NullPointerException. -->
+
+A classe `Node` e o início da classe `Splay`, com `insert`, `remove`, `find` e `isEmpty`:
+
+```java
+class Node {
+    Node(String info) {
+        this.info = info;
+        esq = dir = null;
+    }
+    String info;  // campo de informacao
+    Node esq;     // subarvore esquerda
+    Node dir;     // subarvore direita
+}
+
+public class Splay {
+    private Node root;
+
+    public Splay() {
+        root = null;
+    }
+
+    public void insert(String info) {
+        Node n;
+        int c;
+        if (root == null) {
+            root = new Node(info);
+            return;
+        }
+        splay(info);
+        if ((c = info.compareTo(root.info)) == 0) {
+            return;
+        }
+        n = new Node(info);
+        if (c < 0) {
+            n.esq = root.esq;
+            n.dir = root;
+            root.esq = null;
+        } else {
+            n.dir = root.dir;
+            n.esq = root;
+            root.dir = null;
+        }
+        root = n;
+    }
+
+    public void remove(String info) {
+        Node x;
+        if (root == null) return;
+        splay(info);
+        if (info.compareTo(root.info) != 0) {
+            return;
+        }
+        if (root.esq == null) {
+            root = root.dir;
+        } else {
+            x = root.dir;
+            root = root.esq;
+            splay(info);
+            root.dir = x;
+        }
+    }
+
+    public String find(String info) {
+        if (root == null) return null;
+        splay(info);
+        if (root.info.compareTo(info) != 0) return null;
+        return root.info;
+    }
+
+    public boolean isEmpty() {
+        return root == null;
+    }
+```
+
+O método `splay`, que desce pela árvore dividindo-a em três partes:
+
+```java
+    private static Node header = new Node(null); // For splay
+
+    private void splay(String info) {
+        Node l, r, t, y;
+        l = r = header;
+        t = root;
+        header.esq = header.dir = null;
+        for (;;) {
+            if (info.compareTo(t.info) < 0) {
+                if (t.esq == null) break;
+                if (info.compareTo(t.esq.info) < 0) {
+                    System.out.println("Roda Esquerda ");
+                    y = t.esq;
+                    t.esq = y.dir;
+                    y.dir = t;
+                    t = y;
+                    if (t.esq == null) break;
+                }
+                System.out.println("Liga Direita ");
+                r.esq = t;
+                r = t;
+                t = t.esq;
+            } else if (info.compareTo(t.info) > 0) {
+                if (t.dir == null) break;
+                if (info.compareTo(t.dir.info) > 0) {
+                    System.out.println("Roda Direita ");
+                    y = t.dir;
+                    t.dir = y.esq;
+                    y.esq = t;
+                    t = y;
+                    if (t.dir == null) break;
+                }
+                System.out.println("Liga Esquerda ");
+                l.dir = t;
+                l = t;
+                t = t.dir;
+            } else {
+                break;
+            }
+        }
+        System.out.println("Montagem ");
+        l.dir = t.esq;
+        r.esq = t.dir;
+        t.esq = header.dir;
+        t.dir = header.esq;
+        root = t;
+    }
+```
+
+A impressão e o programa principal:
+
+```java
+    public void displayTree(Node R, int nivel) {
+        if (R != null) {
+            displayTree(R.dir, nivel + 1);
+            for (int i = 0; i < nivel; i++)
+                System.out.print(" ");
+            System.out.println(R.info);
+            displayTree(R.esq, nivel + 1);
+        }
+    }
+
+    public void display() {
+        System.out.println("Arvore Splay");
+        displayTree(root, 0);
+    }
+
+    public static void main(String[] args) {
+        Splay t = new Splay();
+        t.insert("5");
+        t.insert("3");
+        t.insert("4");
+        t.insert("2");
+        t.insert("6");
+        t.insert("1");
+        t.display();
+        t.find("4");
+        t.display();
+        t.find("3");
+        t.display();
+        t.remove("6");
+        t.display();
+    }
+}
+```

@@ -4,7 +4,7 @@
 - Entender o objetivo das árvores de busca balanceadas
 - Definir a propriedade de balanceamento da árvore AVL e o fator de balanceamento
 - Aplicar as rotações direita, esquerda, esquerda-direita e direita-esquerda
-- Implementar a inserção numa árvore AVL em Java
+- Implementar a inserção numa árvore AVL em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoreAVL.tex. -->
@@ -220,213 +220,241 @@ Limpar esvazia a árvore.
 
 ### Implementação
 
-A implementação a seguir, em Java, guarda chaves do tipo `String`. A classe `No` tem
-os campos `info` (a chave), `fb` (o fator de balanceamento) e as subárvores `esq` e
-`dir`.
+A implementação a seguir, em C, guarda chaves que são cadeias de caracteres
+(`char *`). A estrutura `struct no` tem os campos `info` (a chave), `fb` (o fator de
+balanceamento) e as subárvores `esq` e `dir`. A função `novoNo` aloca um nó com
+`malloc`, guarda nele uma cópia da chave, alocada com `malloc` e copiada com `strcpy`,
+e devolve o nó com fator 0 e as duas subárvores vazias.
 
-```java
-class No {
-    String info;
-    int fb;  // fator de balanceamento (esquerda-direita)
-    No esq;  // subarvore esquerda
-    No dir;  // subarvore direita
+```{.c #avl-no}
+typedef struct no *ptno;
 
-    public No(String info) {
-        this.info = info;
-        fb = 0;
-        esq = null;
-        dir = null;
-    }
+struct no {
+    char *info;
+    int fb;     /* fator de balanceamento (esquerda-direita) */
+    ptno esq;   /* subarvore esquerda */
+    ptno dir;   /* subarvore direita */
+};
+
+ptno novoNo(char *info) {
+    ptno p = (ptno) malloc(sizeof (struct no));
+    p->info = (char *) malloc(strlen(info) + 1);
+    strcpy(p->info, info);
+    p->fb = 0;
+    p->esq = NULL;
+    p->dir = NULL;
+    return p;
 }
 ```
 
-Os quatro métodos de rotação recebem o nó desregulado `A`, reorganizam os apontadores
+As quatro funções de rotação recebem o nó desregulado `A`, reorganizam os apontadores
 como na @fig-avl-operacoes e devolvem a nova raiz da subárvore. Nas rotações simples, o
-fator de `A` passa a ser 0 (o da nova raiz é zerado pelo método `insereNo`). Nas
+fator de `A` passa a ser 0 (o da nova raiz é zerado pela função `insereNo`). Nas
 rotações duplas, os fatores são ajustados de acordo com o fator do neto, como descrito
-na seção anterior.
+na seção anterior. Antes delas são declaradas duas variáveis globais: `raiz`, a raiz
+da árvore, e `altera`, explicada a seguir.
 
-```java
-class AvlTexto {
-    No raiz;
-    boolean altera;
+```{.c #avl-rotacoes}
+ptno raiz = NULL;
+bool altera;
 
-    public AvlTexto() {
-        raiz = null;
-    }
+ptno rotacaoDir(ptno A) {
+    printf("Rotacao Direita\n");
+    ptno E = A->esq;
+    A->esq = E->dir;
+    E->dir = A;
+    A->fb = 0;
+    return E;
+}
 
-    public No rotacaoDir(No A) {
-        System.out.println("Rotacao Direita");
-        No E = A.esq;
-        A.esq = E.dir;
-        E.dir = A;
-        A.fb = 0;
-        return E;
-    }
+ptno rotacaoEsq(ptno A) {
+    printf("Rotacao Esquerda\n");
+    ptno D = A->dir;
+    A->dir = D->esq;
+    D->esq = A;
+    A->fb = 0;
+    return D;
+}
 
-    public No rotacaoEsq(No A) {
-        System.out.println("Rotacao Esquerda");
-        No D = A.dir;
-        A.dir = D.esq;
-        D.esq = A;
-        A.fb = 0;
-        return D;
-    }
+ptno rotacaoEsqDir(ptno A) {
+    printf("Rotacao Esquerda Direita\n");
+    ptno E = A->esq;
+    ptno D = E->dir;
+    E->dir = D->esq;
+    D->esq = E;
+    A->esq = D->dir;
+    D->dir = A;
+    A->fb = (D->fb == 1) ? -1 : 0;
+    E->fb = (D->fb == -1) ? 1 : 0;
+    D->fb = 0;
+    return D;
+}
 
-    public No rotacaoEsqDir(No A) {
-        System.out.println("Rotacao Esquerda Direita");
-        No E = A.esq;
-        No D = E.dir;
-        E.dir = D.esq;
-        D.esq = E;
-        A.esq = D.dir;
-        D.dir = A;
-        A.fb = (D.fb == 1) ? -1 : 0;
-        E.fb = (D.fb == -1) ? 1 : 0;
-        D.fb = 0;
-        return D;
-    }
-
-    public No rotacaoDirEsq(No A) {
-        System.out.println("Rotacao Direita Esquerda");
-        No D = A.dir;
-        No E = D.esq;
-        D.esq = E.dir;
-        E.dir = D;
-        A.dir = E.esq;
-        E.esq = A;
-        A.fb = (E.fb == -1) ? 1 : 0;
-        D.fb = (E.fb == 1) ? -1 : 0;
-        E.fb = 0;
-        return E;
-    }
+ptno rotacaoDirEsq(ptno A) {
+    printf("Rotacao Direita Esquerda\n");
+    ptno D = A->dir;
+    ptno E = D->esq;
+    D->esq = E->dir;
+    E->dir = D;
+    A->dir = E->esq;
+    E->esq = A;
+    A->fb = (E->fb == -1) ? 1 : 0;
+    D->fb = (E->fb == 1) ? -1 : 0;
+    E->fb = 0;
+    return E;
+}
 ```
 
-O método recursivo `insereNo` desce pela árvore como na inserção numa árvore binária de
-busca. O atributo `altera` indica se a altura da subárvore em que o nó foi inserido
-aumentou: ele é verdadeiro logo após a criação do novo nó e, na volta da recursão, cada
-nó do caminho atualiza o seu fator de balanceamento conforme as regras vistas. Quando o
+A função recursiva `insereNo` desce pela árvore como na inserção numa árvore binária de
+busca, comparando as chaves com `strcmp`, e devolve a nova raiz da subárvore, que quem
+a chamou atribui ao apontador correspondente (`raiz->esq`, `raiz->dir` ou a própria
+raiz). Dentro da função, o parâmetro `raiz` é a raiz da subárvore e esconde a variável
+global de mesmo nome. A variável `altera` indica se a altura da subárvore em que o nó foi inserido
+aumentou: ela é verdadeira logo após a criação do novo nó e, na volta da recursão, cada
+nó do caminho atualiza o seu fator de balanceamento conforme as regras vistas. Ela é
+global porque é compartilhada por todas as chamadas recursivas: o valor atribuído numa
+chamada mais profunda precisa ser visto pelas chamadas que esperam o seu retorno. Quando o
 fator passa a ser 0 ou quando é feita uma rotação, a altura da subárvore volta a ser a
 de antes da inserção, e `altera` passa a ser falso, de modo que os nós acima não são
-mais modificados. Para decidir entre a rotação simples e a dupla, o método consulta o
+mais modificados. Para decidir entre a rotação simples e a dupla, a função consulta o
 fator do filho: se ele tem o mesmo sinal que o do nó desregulado, basta a rotação
 simples; caso contrário, é preciso a dupla. Chaves duplicadas não são inseridas.
 
-```java
-    public No insereNo(No raiz, String info) {
-        if (raiz == null) {
-            raiz = new No(info);
-            altera = true;
-        } else if (info.compareTo(raiz.info) < 0) {
-            raiz.esq = insereNo(raiz.esq, info);
-            if (altera) {
-                switch (raiz.fb) {
-                    case -1:
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
-                    case 0:
-                        raiz.fb = 1;
-                        break;
-                    case 1:
-                        if (raiz.esq.fb == 1) {
-                            raiz = rotacaoDir(raiz);
-                        } else {
-                            raiz = rotacaoEsqDir(raiz);
-                        }
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
-                }
+```{.c #avl-insere}
+ptno insereNo(ptno raiz, char *info) {
+    if (raiz == NULL) {
+        raiz = novoNo(info);
+        altera = true;
+    } else if (strcmp(info, raiz->info) < 0) {
+        raiz->esq = insereNo(raiz->esq, info);
+        if (altera) {
+            switch (raiz->fb) {
+                case -1:
+                    raiz->fb = 0;
+                    altera = false;
+                    break;
+                case 0:
+                    raiz->fb = 1;
+                    break;
+                case 1:
+                    if (raiz->esq->fb == 1)
+                        raiz = rotacaoDir(raiz);
+                    else
+                        raiz = rotacaoEsqDir(raiz);
+                    raiz->fb = 0;
+                    altera = false;
+                    break;
             }
-        } else if (info.compareTo(raiz.info) > 0) {
-            raiz.dir = insereNo(raiz.dir, info);
-            if (altera) {
-                switch (raiz.fb) {
-                    case 1:
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
-                    case 0:
-                        raiz.fb = -1;
-                        break;
-                    case -1:
-                        if (raiz.dir.fb == -1) {
-                            raiz = rotacaoEsq(raiz);
-                        } else {
-                            raiz = rotacaoDirEsq(raiz);
-                        }
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
-                }
-            }
-        } else {
-            System.out.println("Chave duplicada");
-            altera = false;
         }
-        return raiz;
+    } else if (strcmp(info, raiz->info) > 0) {
+        raiz->dir = insereNo(raiz->dir, info);
+        if (altera) {
+            switch (raiz->fb) {
+                case 1:
+                    raiz->fb = 0;
+                    altera = false;
+                    break;
+                case 0:
+                    raiz->fb = -1;
+                    break;
+                case -1:
+                    if (raiz->dir->fb == -1)
+                        raiz = rotacaoEsq(raiz);
+                    else
+                        raiz = rotacaoDirEsq(raiz);
+                    raiz->fb = 0;
+                    altera = false;
+                    break;
+            }
+        }
+    } else {
+        printf("Chave duplicada\n");
+        altera = false;
     }
+    return raiz;
+}
 ```
 
-Os demais métodos fazem os percursos em pré-ordem, em ordem e em pós-ordem
-(@sec-arvores), e o método `mostra` escreve a árvore "deitada", com a raiz à esquerda,
-a subárvore direita em cima e o fator de balanceamento ao lado de cada chave. O método
-`insere` é o ponto de entrada da inserção, a partir da raiz.
+As demais funções fazem os percursos em pré-ordem, em ordem e em pós-ordem
+(@sec-arvores), e a função `mostra` escreve a árvore "deitada", com a raiz à esquerda,
+a subárvore direita em cima e o fator de balanceamento ao lado de cada chave; a função
+`mostraArvore` chama `mostra` a partir da raiz. A função `insere` é o ponto de entrada
+da inserção, a partir da raiz, e a função `libera` devolve à memória, com `free`, as
+chaves e os nós da árvore no fim do programa.
 
-```java
-    public void mostraPreOrdem(No n) {
-        if (n != null) {
-            System.out.println(n.info);
-            mostraPreOrdem(n.esq);
-            mostraPreOrdem(n.dir);
-        }
-    }
+```{.c .executavel inclui="avl-no avl-rotacoes avl-insere"}
+/*---------------------------------------------------------
+ Implementacao da Arvore AVL
+ ---------------------------------------------------------*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
 
-    public void mostraEmOrdem(No n) {
-        if (n != null) {
-            mostraEmOrdem(n.esq);
-            System.out.println(n.info);
-            mostraEmOrdem(n.dir);
-        }
-    }
+/* ... incluir aqui as funcoes da arvore AVL ... */
 
-    public void mostraPosOrdem(No n) {
-        if (n != null) {
-            mostraPosOrdem(n.esq);
-            mostraPosOrdem(n.dir);
-            System.out.println(n.info);
-        }
+void mostraPreOrdem(ptno n) {
+    if (n != NULL) {
+        printf("%s\n", n->info);
+        mostraPreOrdem(n->esq);
+        mostraPreOrdem(n->dir);
     }
+}
 
-    public void mostra(No n, int nivel) {
-        if (n != null) {
-            mostra(n.dir, nivel + 1);
-            for (int i = 0; i < nivel; i++)
-                System.out.print("  ");
-            System.out.println(n.info + " " + n.fb);
-            mostra(n.esq, nivel + 1);
-        }
+void mostraEmOrdem(ptno n) {
+    if (n != NULL) {
+        mostraEmOrdem(n->esq);
+        printf("%s\n", n->info);
+        mostraEmOrdem(n->dir);
     }
+}
 
-    public void mostra() {
-        mostra(raiz, 0);
+void mostraPosOrdem(ptno n) {
+    if (n != NULL) {
+        mostraPosOrdem(n->esq);
+        mostraPosOrdem(n->dir);
+        printf("%s\n", n->info);
     }
+}
 
-    public void insere(String s) {
-        altera = true;
-        raiz = insereNo(raiz, s);
+void mostra(ptno n, int nivel) {
+    int i;
+    if (n != NULL) {
+        mostra(n->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("  ");
+        printf("%s %d\n", n->info, n->fb);
+        mostra(n->esq, nivel + 1);
     }
+}
 
-    public static void main(String args[]) {
-        AvlTexto A = new AvlTexto();
-        A.insere("a");
-        A.insere("b");
-        A.insere("c");
-        A.insere("d");
-        A.insere("e");
-        A.mostra();
+void mostraArvore(void) {
+    mostra(raiz, 0);
+}
+
+void insere(char *s) {
+    altera = true;
+    raiz = insereNo(raiz, s);
+}
+
+void libera(ptno n) {
+    if (n != NULL) {
+        libera(n->esq);
+        libera(n->dir);
+        free(n->info);
+        free(n);
     }
+}
+
+int main(void) {
+    insere("a");
+    insere("b");
+    insere("c");
+    insere("d");
+    insere("e");
+    mostraArvore();
+    libera(raiz);
+    return 0;
 }
 ```
 
@@ -444,6 +472,8 @@ b -1
 
 As duas rotações esquerdas acontecem na inserção de "c" (no nó "a") e na de "e" (no nó
 "c"), exatamente como nas inserções de 3 e de 5 da @fig-exemplo-avl.
+
+A versão original desta implementação, em Java, está na @sec-java-avl.
 
 ## Exclusão em árvore AVL
 
@@ -469,10 +499,10 @@ de modo que podem ser necessárias rotações em vários nós do caminho até a 
 5. Seja $N(h)$ o menor número de nós de uma árvore AVL de altura $h$. Mostre que
    $N(h) = N(h-1) + N(h-2) + 1$ e use esse fato para concluir que a altura de uma
    árvore AVL com $n$ nós é $O(\log n)$.
-6. Acrescente à classe `AvlTexto` um método que calcule a altura de cada nó e confira se
+6. Acrescente ao programa uma função que calcule a altura de cada nó e confira se
    o campo `fb` de todos os nós está correto.
-7. Altere o método `main` para inserir as chaves de 1 a 8 como `String` e compare a
-   saída com a @fig-avl-8. Por que é preciso cuidado com chaves como "10", comparadas
-   como texto?
+7. Altere a função `main` para inserir as chaves de 1 a 8 como cadeias de caracteres
+   e compare a saída com a @fig-avl-8. Por que é preciso cuidado com chaves como "10",
+   comparadas como texto?
 8. Implemente a exclusão numa árvore AVL e mostre uma situação em que ela exige
    rotações em dois nós diferentes.
