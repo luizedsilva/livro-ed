@@ -32,16 +32,17 @@ A largura da lombada está em `capa-livro-ed/gerar.py` (`LOMBADA`) e em `capa-li
 | | 5. Recursão | `recursao.tex` |
 | | 6. Listas | `lista.tex` |
 | III. Árvores | 7. Árvores | `arvore.tex` |
+| | 8. Árvore binária de busca (`chapters/7b-arvore-busca.qmd`) | `arvore.tex`, ampliado |
 | **Estrutura de Dados II** | | |
-| IV. Análise de algoritmos e ordenação | 8. Complexidade de algoritmos | `complexidade.tex` |
-| | 9. Ordenação e pesquisa | `classificacao.tex` |
-| V. Árvores balanceadas | 10. Árvores SBB | `arvoreSBB.tex` |
-| | 11. Árvores AVL | `arvoreAVL.tex` |
-| | 12. Árvores rubro-negras | `rubronegra.tex` |
-| | 13. Árvores *splay* | `arvoreSplay.tex` |
-| VI. Pesquisa digital, em disco e por espalhamento | 14. Árvores digitais | `arvoredigital.tex` |
-| | 15. Árvores B | `arvoreB.tex` |
-| | 16. Espalhamento (*hashing*) | `espalhamento.tex` |
+| IV. Análise de algoritmos e ordenação | 9. Complexidade de algoritmos | `complexidade.tex` |
+| | 10. Ordenação e pesquisa | `classificacao.tex` |
+| V. Árvores balanceadas | 11. Árvores SBB | `arvoreSBB.tex` |
+| | 12. Árvores AVL | `arvoreAVL.tex` |
+| | 13. Árvores rubro-negras | `rubronegra.tex` |
+| | 14. Árvores *splay* | `arvoreSplay.tex` |
+| VI. Pesquisa digital, em disco e por espalhamento | 15. Árvores digitais | `arvoredigital.tex` |
+| | 16. Árvores B | `arvoreB.tex` |
+| | 17. Espalhamento (*hashing*) | `espalhamento.tex` |
 | Apêndice | Sobre o autor | — |
 
 As figuras (`chapters/images/*.png`) foram convertidas dos `.eps` das pastas `Figuras/` das notas de aula, a 200 dpi. Os originais editáveis estão nos `.odg` dessas pastas.
@@ -51,6 +52,15 @@ Trechos que precisam de conferência do autor estão marcados nos capítulos com
 ```bash
 grep -n "Revisar" chapters/*.qmd
 ```
+
+## Programas executáveis e simuladores
+
+Na versão HTML:
+
+- blocos ```` ```{.c .executavel entrada="..."} ```` viram um editor em que o leitor compila e executa o programa em C no navegador (compilador xcc em WebAssembly; filtro `c-executavel.lua`, detalhes em `xcc/LEIAME.md`);
+- divs `::: {.simulador tipo="abb" valores="..." roteiro="..."}` viram simuladores animados (filtro `simuladores.lua`, código em `simuladores/`). Hoje há o `abb` (árvore binária de busca: inserir, buscar, remover e caminhamentos).
+
+No PDF e no EPUB os programas são impressos como código comum e os simuladores não aparecem. Para testar localmente use `quarto preview` (os programas em C não rodam abrindo o HTML direto do disco).
 
 ## Publicação
 

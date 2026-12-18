@@ -1,0 +1,13 @@
+diff --git a/libsrc/stdio/vfscanf.c b/libsrc/stdio/vfscanf.c
+index b3259ba..630bf0e 100644
+--- a/libsrc/stdio/vfscanf.c
++++ b/libsrc/stdio/vfscanf.c
+@@ -185,7 +185,7 @@ static bool read_store_string(FILE *fp, int order, VaList *va) {
+   size_t n = order > 0 ? order : SIZE_MAX;
+   for (size_t i = 0; i < n; ++i) {
+     int c = fgetc(fp);
+-    if (c == '\0') {
++    if (c == EOF || c == '\0') {
+       if (i == 0)
+         return false;
+       break;

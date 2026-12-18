@@ -1,0 +1,437 @@
+# Árvore binária de busca {#sec-arvore-busca}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Reconhecer a propriedade que define a árvore binária de busca
+- Consultar, inserir e remover valores, acompanhando cada operação passo a passo
+- Implementar as operações em C e executá-las
+- Relacionar o custo das operações com a altura da árvore
+:::
+
+<!-- Base: notas de aula de Estrutura de Dados I — arvore.tex (seção de árvore binária
+de busca), ampliada com a consulta, a remoção em C e a análise de custo. Simulador
+baseado no sketch p5.js "Binary Search Tree", de Luiz Eduardo da Silva
+(https://editor.p5js.org/luizedsilva/sketches/A9GSR1OHN). -->
+
+Guardar um conjunto de valores para depois procurá-los é uma das tarefas mais comuns
+da computação. As estruturas que vimos até aqui resolvem bem só uma parte dela. Num
+**vetor ordenado**, a busca binária (@sec-ordenacao) encontra um valor com poucas
+comparações, mas cada inserção obriga a deslocar os elementos maiores para abrir
+espaço. Numa **lista encadeada** (@sec-listas), a inserção apenas troca alguns
+ponteiros, mas a busca precisa percorrer os nós um a um.
+
+A **árvore binária de busca** reúne as duas vantagens: os nós são encadeados por
+ponteiros, como na lista, e são organizados de forma que cada comparação descarte uma
+parte da estrutura, como na busca binária.
+
+## Definição
+
+A árvore binária (@sec-arvores) é indicada para a manutenção **ordenada** de dados. Se
+usarmos o critério de que os valores maiores que um nó ficam no seu ramo direito, e
+os valores menores no seu ramo esquerdo, a árvore, quando percorrida em ordem,
+apresentará todos os seus dados ordenados.
+
+::: {#def-arvore-busca}
+## Árvore binária de busca
+Uma **árvore binária de busca** é uma árvore binária em que, para todo nó, os
+valores da subárvore esquerda são menores que o valor do nó, e os valores da
+subárvore direita são maiores que ele.
+:::
+
+A @fig-insercao mostra uma árvore binária de busca com os valores 1, 2, 3, 4, 5, 7 e 8.
+Observe que a propriedade vale em **toda** subárvore, e não só na raiz: os valores
+maiores que 4 (5, 7 e 8) estão à direita de 4, e o valor 1, que é menor que 2, está à
+esquerda de 2. Neste capítulo, os valores guardados na árvore são distintos; tentar
+inserir um valor que já está na árvore não muda nada.
+
+![Árvore binária de busca construída com a inserção de 4, 2, 1, 3, 7, 5 e 8.](images/insercao.png){#fig-insercao width=40% fig-alt="Árvore com raiz 4; à esquerda, o nó 2, com os filhos 1 e 3; à direita, o nó 7, com os filhos 5 e 8."}
+
+Em C, cada nó é um registro com o valor e os ponteiros para as duas subárvores, como
+no @sec-arvores; uma subárvore vazia é o ponteiro `NULL`:
+
+```c
+typedef struct no *ptno;
+
+struct no {
+    int info;
+    ptno esq, dir;
+};
+```
+
+::: {.content-visible when-format="html"}
+Nas animações deste capítulo, o desenho segue a mesma regra da @fig-insercao: cada nó
+ocupa uma coluna própria, na ordem do caminhamento em ordem, e uma linha conforme o
+seu nível. Use os botões ▶ (executar), ▶| (próximo passo) e ◀ (passo anterior) para
+acompanhar cada operação.
+:::
+
+## Consulta
+
+Para procurar um valor na árvore, basta acompanhar a ordenação dos elementos em
+relação ao valor procurado. Para procurar o valor 3 na árvore da @fig-insercao,
+compara-se 3 com a raiz, 4. Como 3 é menor que 4, o valor 3, se estiver presente na
+árvore, estará na subárvore esquerda de 4. Compara-se então 3 com 2, a raiz dessa
+subárvore; como 3 é maior, a busca continua à direita de 2, onde o 3 é encontrado.
+Essa verificação se repete até que o valor procurado seja encontrado ou que se chegue
+a uma subárvore vazia, o que indica que o valor não está na árvore. A cada
+comparação, descarta-se uma subárvore inteira.
+
+::: {.simulador tipo="abb" valores="4 2 1 3 7 5 8" roteiro="buscar 3; buscar 6"}
+**Consulta.** A busca de 3 termina num nó; a busca de 6 termina numa subárvore vazia
+(à direita de 5), sem encontrar o valor. Em amarelo, o caminho percorrido.
+:::
+
+Como cada passo só desce para um dos filhos, a busca não precisa de pilha nem de
+recursão: um laço que troca o ponteiro `a` pelo filho adequado é suficiente.
+
+```c
+ptno busca(ptno a, int x) {
+    while (a && x != a->info)
+        if (x < a->info)
+            a = a->esq;
+        else
+            a = a->dir;
+    return a;
+}
+```
+
+A função devolve o ponteiro para o nó que contém `x` ou `NULL`, se `x` não está na
+árvore. A versão recursiva é a tradução direta da definição:
+
+```c
+ptno busca_rec(ptno a, int x) {
+    if (!a || x == a->info)
+        return a;
+    if (x < a->info)
+        return busca_rec(a->esq, x);
+    return busca_rec(a->dir, x);
+}
+```
+
+## Inserção
+
+A inserção dos valores 4, 2, 1, 3, 7, 5 e 8, nessa ordem, dá como resultado a árvore
+da @fig-insercao. O 4 é a raiz; o 2, menor que 4, vai para a esquerda; o 1, menor
+que 4 e menor que 2, vai para a esquerda de 2; o 3, menor que 4 e maior que 2, vai
+para a direita de 2; e assim por diante. Cada novo valor faz o mesmo caminho de uma
+consulta: desce pela árvore, comparado com os nós do caminho, até encontrar uma
+subárvore vazia, onde é colocado como **folha**.
+
+::: {.simulador tipo="abb" roteiro="inserir 4 2 1 3 7 5 8"}
+**Inserção** de 4, 2, 1, 3, 7, 5 e 8 a partir da árvore vazia. O valor a inserir
+(tracejado) desce comparado com os nós do caminho até uma subárvore vazia.
+:::
+
+A função `insere` recebe o **endereço** do ponteiro para a raiz (`ptno *a`), pela
+mesma razão que a função `retira` do @sec-listas: ao chegar a uma subárvore vazia,
+ela precisa alterar o ponteiro que apontava para essa subárvore (o campo `esq` ou
+`dir` do pai, ou a própria raiz), fazendo-o apontar para o novo nó.
+
+```c
+void insere(ptno *a, int x) {
+    if (!*a) {
+        *a = (ptno) malloc(sizeof (struct no));
+        (*a)->info = x;
+        (*a)->esq = (*a)->dir = NULL;
+    } else if (x < (*a)->info)
+        insere(&(*a)->esq, x);
+    else if (x > (*a)->info)
+        insere(&(*a)->dir, x);
+}
+```
+
+Se `x` é igual ao valor do nó, nenhuma das duas condições vale, e a função termina sem
+inserir nada.
+
+### Os valores em ordem
+
+Pela definição, num caminhamento em ordem (@sec-arvores) todos os valores da
+subárvore esquerda são processados antes do nó, e todos os da subárvore direita,
+depois dele. Por isso, a árvore binária de busca percorrida em ordem dá como
+resultado os dados **ordenados**: na @fig-insercao, 1, 2, 3, 4, 5, 7 e 8. Inserir os
+valores numa árvore e depois percorrê-la em ordem é, portanto, um método de
+ordenação.
+
+::: {.simulador tipo="abb" valores="4 2 1 3 7 5 8" roteiro="emordem"}
+**Caminhamento em ordem.** Os nós em amarelo têm chamadas recursivas pendentes; os
+já processados ficam em azul. A saída cresce em ordem crescente.
+:::
+
+## Remoção
+
+Para remover um valor, primeiro é preciso encontrá-lo, como na consulta. Achado o
+nó, temos de analisar dois casos.
+
+**Caso 1:** o nó a ser removido tem uma ou as duas subárvores vazias. Nesse caso, a
+remoção é feita ligando o pai do nó diretamente à subárvore não vazia (ou a uma
+subárvore vazia, se o nó for uma folha). Na @fig-arvoreremocao1, o nó 7, que só tem
+a subárvore esquerda, é removido, e o seu filho 5 passa a ocupar o seu lugar como
+filho direito de 4.
+
+![Remoção de um nó com uma subárvore vazia: o nó 7 é substituído pela sua única subárvore.](images/arvoreremocao1.png){#fig-arvoreremocao1 width=75% fig-alt="À esquerda, a árvore com raiz 4, filhos 2 e 7, netos 1 e 3 sob o 2 e 5 sob o 7, com uma seta indicando o nó 7. À direita, depois da remoção, o nó 5 aparece como filho direito de 4."}
+
+::: {.simulador tipo="abb" valores="4 2 7 1 3 5" roteiro="remover 3; remover 7"}
+**Caso 1.** O 3 é uma folha: basta retirá-lo. O 7 tem só a subárvore esquerda, que
+sobe para o seu lugar.
+:::
+
+**Caso 2:** nenhuma das subárvores do nó é vazia. Nesse caso, o nó a ser removido
+deve ser substituído pelo valor seguinte na ordem em que a árvore está organizada.
+O valor seguinte é o **menor dos maiores**, ou seja, o menor valor da subárvore
+direita do nó a ser removido: a partir do filho direito, desce-se sempre para a
+esquerda, até um nó sem filho esquerdo. Esse valor é copiado para o nó, e o nó em
+que ele estava é removido; como esse nó não tem filho esquerdo (senão não seria o
+menor), a sua remoção cai no caso 1. Na @fig-arvoreremocao2, a raiz 4 tem as duas
+subárvores; o menor valor da subárvore direita é 5, que sobe para o lugar de 4.
+
+![Remoção de um nó com os dois filhos: o valor 4 é substituído pelo 5, o menor valor da sua subárvore direita.](images/arvoreremocao2.png){#fig-arvoreremocao2 width=80% fig-alt="À esquerda, a árvore com raiz 4, filhos 2 e 7, netos 1, 3, 5 e 8, com uma seta indicando a raiz. À direita, depois da remoção, a raiz é 5, e o nó 7 tem apenas o filho direito 8."}
+
+::: {.simulador tipo="abb" valores="40 20 70 10 30 60 80 50 65 55" roteiro="remover 40"}
+**Caso 2.** O 40 tem as duas subárvores. A partir do 70, desce-se para a esquerda até
+o 50, que não tem filho esquerdo; o 50 é copiado para a raiz, e o nó onde ele estava
+é removido (o seu filho 55 sobe).
+:::
+
+Seria igualmente correto usar o **maior dos menores**, isto é, o maior valor da
+subárvore esquerda. Em C, a função `retira` segue os dois casos:
+
+```c
+void retira(ptno *a, int x) {
+    ptno p;
+    if (!*a)
+        return;                       /* x nao esta na arvore */
+    if (x < (*a)->info)
+        retira(&(*a)->esq, x);
+    else if (x > (*a)->info)
+        retira(&(*a)->dir, x);
+    else if (!(*a)->esq || !(*a)->dir) {
+        p = *a;                       /* caso 1: no maximo um filho */
+        *a = (*a)->esq ? (*a)->esq : (*a)->dir;
+        free(p);
+    } else {
+        p = (*a)->dir;                /* caso 2: os dois filhos */
+        while (p->esq)
+            p = p->esq;               /* menor dos maiores */
+        (*a)->info = p->info;
+        retira(&(*a)->dir, p->info);
+    }
+}
+```
+
+No caso 1, o ponteiro `*a`, que é o campo do pai (ou a raiz), passa a apontar para o
+único filho do nó, ou para `NULL` se o nó é uma folha, e o nó é liberado com `free`.
+No caso 2, depois de copiar o menor valor da subárvore direita, a função remove esse
+valor da subárvore direita com uma chamada recursiva, que cai no caso 1.
+
+## Programa completo
+
+O programa a seguir reúne as operações. Ele lê da entrada uma sequência de comandos:
+uma letra (`i` para inserir, `b` para buscar, `r` para remover) seguida de um ou
+mais valores, aos quais o comando se aplica. No fim, mostra os valores em ordem e
+desenha a árvore "deitada", com a raiz à esquerda e a subárvore direita em cima: a
+função `mostra` escreve primeiro a subárvore direita, depois o nó, recuado conforme
+o seu nível, e por fim a subárvore esquerda.
+
+<!-- Revisar: o programa exemplo original (com char e só a inserção) foi
+substituído por este, com int, consulta e remoção. -->
+
+```{.c .executavel entrada="i 4 2 1 3 7 5 8\nb 3 6\nr 7 4"}
+/*+--------------------------------------------------------+
+  | Arvore binaria de busca                                |
+  | Por Luiz Eduardo da Silva                              |
+  +--------------------------------------------------------+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+typedef struct no *ptno;
+
+struct no {
+    int info;
+    ptno esq, dir;
+};
+
+ptno busca(ptno a, int x) {
+    while (a && x != a->info)
+        if (x < a->info)
+            a = a->esq;
+        else
+            a = a->dir;
+    return a;
+}
+
+void insere(ptno *a, int x) {
+    if (!*a) {
+        *a = (ptno) malloc(sizeof (struct no));
+        (*a)->info = x;
+        (*a)->esq = (*a)->dir = NULL;
+    } else if (x < (*a)->info)
+        insere(&(*a)->esq, x);
+    else if (x > (*a)->info)
+        insere(&(*a)->dir, x);
+}
+
+void retira(ptno *a, int x) {
+    ptno p;
+    if (!*a)
+        return;                       /* x nao esta na arvore */
+    if (x < (*a)->info)
+        retira(&(*a)->esq, x);
+    else if (x > (*a)->info)
+        retira(&(*a)->dir, x);
+    else if (!(*a)->esq || !(*a)->dir) {
+        p = *a;                       /* caso 1: no maximo um filho */
+        *a = (*a)->esq ? (*a)->esq : (*a)->dir;
+        free(p);
+    } else {
+        p = (*a)->dir;                /* caso 2: os dois filhos */
+        while (p->esq)
+            p = p->esq;               /* menor dos maiores */
+        (*a)->info = p->info;
+        retira(&(*a)->dir, p->info);
+    }
+}
+
+void em_ordem(ptno a) {
+    if (a) {
+        em_ordem(a->esq);
+        printf("%d ", a->info);
+        em_ordem(a->dir);
+    }
+}
+
+void mostra(ptno a, int nivel) {
+    if (a) {
+        int i;
+        mostra(a->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("    ");
+        printf("%d\n", a->info);
+        mostra(a->esq, nivel + 1);
+    }
+}
+
+void destroi(ptno a) {
+    if (a) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
+}
+
+int main(void) {
+    ptno T = NULL;
+    char palavra[20], op = 'i';
+    while (scanf("%19s", palavra) == 1) {
+        if (!isdigit(palavra[0]) && palavra[0] != '-') {
+            op = palavra[0];          /* i: insere, b: busca, r: retira */
+            continue;
+        }
+        int x = atoi(palavra);
+        switch (op) {
+            case 'i': insere(&T, x); break;
+            case 'r': retira(&T, x); printf("retira %d\n", x); break;
+            case 'b': printf("busca %d: %s\n", x,
+                             busca(T, x) ? "encontrado" : "nao encontrado");
+                      break;
+        }
+    }
+    printf("\nEm ordem: ");
+    em_ordem(T);
+    printf("\n\n");
+    mostra(T, 0);
+    destroi(T);
+    return 0;
+}
+```
+
+Com a entrada
+
+```text
+i 4 2 1 3 7 5 8
+b 3 6
+r 7 4
+```
+
+o programa insere os valores da @fig-insercao, procura o 3 e o 6, remove o 7 e o 4 e
+escreve:
+
+```text
+busca 3: encontrado
+busca 6: nao encontrado
+retira 7
+retira 4
+
+Em ordem: 1 2 3 5 8
+
+    8
+5
+        3
+    2
+        1
+```
+
+Girando o desenho 90 graus no sentido horário, obtemos a árvore com raiz 5: o 7, que
+tinha só um filho, foi substituído pelo 8 (caso 1), e o 4, que tinha dois filhos, pelo
+5, o menor da sua subárvore direita (caso 2).
+
+## Custo das operações
+
+A consulta, a inserção e a remoção percorrem um único caminho da raiz para baixo: o
+número de comparações é, no máximo, a **altura** da árvore (o número de níveis). A
+altura, porém, depende da ordem em que os valores foram inseridos. Os mesmos sete
+valores, inseridos na ordem 4, 2, 6, 1, 3, 5, 7, formam uma árvore com três níveis;
+inseridos em ordem crescente, formam uma árvore com sete níveis, em que cada nó só
+tem o filho direito: a árvore **degenera** numa lista encadeada.
+
+::: {.simulador tipo="abb" roteiro="inserir 4 2 6 1 3 5 7; limpar; inserir 1 2 3 4 5 6 7"}
+**A ordem de inserção importa.** Os mesmos valores formam uma árvore cheia, com
+altura 3, ou uma árvore degenerada, com altura 7.
+:::
+
+Uma árvore binária com $n$ nós tem altura de pelo menos $\lceil \log_2 (n + 1) \rceil$,
+porque o nível $k$ comporta no máximo $2^{k-1}$ nós; e de no máximo $n$, quando cada
+nível tem um só nó. Assim, a busca numa árvore binária de busca custa entre
+$O(\log n)$ comparações, no melhor caso, e $O(n)$, no pior (@sec-complexidade). Quando
+os valores chegam em ordem aleatória, a altura esperada fica próxima do melhor caso:
+em média, uma busca faz cerca de $1{,}39 \log_2 n$ comparações. Mas dados que chegam
+já ordenados, ou quase, não são raros na prática. As **árvores balanceadas** dos
+próximos capítulos (@sec-sbb, @sec-avl, @sec-rubro-negra) reorganizam a árvore a cada
+inserção e remoção para garantir altura $O(\log n)$ em qualquer caso.
+
+::: {.content-visible when-format="html"}
+## Experimente
+
+No simulador abaixo, digite um ou mais valores e escolha a operação; **Aleatória**
+monta uma árvore com dez valores sorteados. Antes de executar, tente prever o
+resultado: onde o valor vai entrar, que caminho a busca vai fazer, qual valor vai
+substituir o nó removido.
+
+::: {.simulador tipo="abb" valores="50 30 70 20 40 60 80" controles="completo"}
+**Simulador livre.** Enter no campo de valores também insere.
+:::
+:::
+
+## Exercícios
+
+1. Desenhe a árvore binária de busca obtida com a inserção dos valores 50, 30, 70,
+   20, 40, 60, 80, 35 e 45, nessa ordem. Em seguida, desenhe a árvore depois da
+   remoção de 20, de 30 e de 50, nessa ordem. Confira as respostas com o programa
+   completo.
+2. Em que ordens os valores 1, 2, 3 e 4 podem ser inseridos para formar uma árvore com
+   altura 4? E com a menor altura possível?
+3. Refaça a remoção do caso 2 usando o **maior dos menores** (o maior valor da
+   subárvore esquerda). Remova 40 da árvore obtida com a inserção de 40, 20, 70,
+   10, 30, 60, 80, 50, 65 e 55, com as duas regras: as árvores resultantes são
+   iguais?
+4. Escreva versões iterativas de `insere` e de `retira`, sem recursão.
+5. Escreva funções que devolvam o menor e o maior valor de uma árvore binária de
+   busca. Quantas comparações elas fazem, no pior caso?
+6. Escreva uma função que mostre, em ordem crescente, apenas os valores entre `a` e
+   `b` (inclusive), sem visitar as subárvores que certamente estão fora do
+   intervalo.
+7. Escreva uma função que verifique se uma árvore binária qualquer é uma árvore
+   binária de busca. Cuidado: comparar cada nó apenas com os seus dois filhos não é
+   suficiente; por quê?
+8. Modifique o programa completo para contar as comparações feitas em cada busca.
+   Insira os números de 1 a 1000 em ordem crescente e depois em ordem aleatória, e
+   compare o número de comparações para buscar o 1000.

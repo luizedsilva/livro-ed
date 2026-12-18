@@ -146,7 +146,7 @@ as que apenas a consultam (`pilhavazia` e `pilhacheia`) podem recebê-la por val
 
 <!-- Revisar: `desempilha` não devolvia valor quando a pilha estava vazia; acrescentado `return 0`. Removido `fflush(stdin)`, cujo comportamento não é definido pelo padrão C, e `main` passou a ser `int main(void)`. -->
 
-```c
+```{.c .executavel entrada="13"}
 #include <stdio.h>
 
 #define MAX 20

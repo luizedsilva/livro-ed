@@ -10,7 +10,7 @@
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoreSBB.tex. -->
 
-No @sec-arvores, estudamos as árvores binárias de busca. Nelas, o custo de uma busca é
+No @sec-arvore-busca, estudamos as árvores binárias de busca. Nelas, o custo de uma busca é
 proporcional à altura da árvore, que depende da ordem em que as chaves foram
 inseridas: se as chaves chegarem em ordem crescente, por exemplo, a árvore degenera
 numa lista, e a busca passa a custar $O(n)$ comparações (@sec-complexidade). Este e os
@@ -341,7 +341,7 @@ para o filho antigo, pois a atribuição `filho.esq = insereSBB(...)` (ou
 está à esquerda do pai exatamente quando a sua chave é menor que a do pai.
 
 Os métodos `busca`, `mostra` e `emOrdem` são os mesmos de uma árvore binária de busca
-comum (@sec-arvores): a busca não precisa considerar a inclinação dos apontadores. O
+comum (@sec-arvore-busca): a busca não precisa considerar a inclinação dos apontadores. O
 método `mostra` escreve a árvore "deitada", com a raiz à esquerda e a subárvore direita
 em cima. Para as inserções de 1 a 8, o programa escreve:
 

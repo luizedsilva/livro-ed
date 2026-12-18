@@ -1,0 +1,72 @@
+-- =========================================================
+-- Filtro: simuladores.lua
+-- Simuladores animados das estruturas de dados (pasta simuladores/).
+--
+-- Uso no .qmd:
+--
+--   ::: {.simulador tipo="abb" valores="4 2 7" roteiro="inserir 1 3; buscar 3"}
+--   Texto curto que aparece acima do simulador (opcional).
+--   :::
+--
+-- Atributos:
+--   tipo       "abb" (árvore binária de busca)
+--   valores    estrutura inicial, montada sem animação
+--   roteiro    operações animadas, separadas por ";"
+--              (inserir, buscar, remover, preordem, emordem, posordem, limpar)
+--   controles  "roteiro" (padrão: só os botões de reprodução) ou "completo"
+--              (o leitor também digita valores e escolhe as operações)
+--
+-- HTML: o div vira o simulador. Formatos impressos: o div some (o texto do
+-- capítulo deve fazer sentido sem ele; use as figuras estáticas).
+-- =========================================================
+
+local carregados = {}
+
+local function escape_html(s)
+  return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
+end
+
+local function raiz()
+  local offset = quarto.project and quarto.project.offset
+  if offset == nil or offset == "" then return "" end
+  return offset:gsub("/$", "") .. "/"
+end
+
+local function carrega(tipo)
+  local dir = raiz() .. "simuladores/"
+  if not carregados["css"] then
+    carregados["css"] = true
+    quarto.doc.include_text("in-header",
+      '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
+  end
+  if not carregados[tipo] then
+    carregados[tipo] = true
+    quarto.doc.include_text("in-header",
+      '<script src="' .. dir .. tipo .. '.js" defer></script>')
+  end
+end
+
+local function div(el)
+  if not el.classes:includes("simulador") then return nil end
+  if not quarto.doc.is_format("html:js") then return {} end
+
+  local tipo = el.attributes["tipo"] or "abb"
+  carrega(tipo)
+  local attrs = ""
+  for _, a in ipairs({ "valores", "roteiro", "controles" }) do
+    if el.attributes[a] then
+      attrs = attrs .. " data-" .. a .. '="' .. escape_html(el.attributes[a]) .. '"'
+    end
+  end
+  local blocos = {}
+  if #el.content > 0 then
+    table.insert(blocos, pandoc.Div(el.content, pandoc.Attr("", { "simulador-legenda" })))
+  end
+  table.insert(blocos, pandoc.RawBlock("html",
+    '<div class="sim-' .. escape_html(tipo) .. '"' .. attrs .. '></div>'))
+  return pandoc.Div(blocos, pandoc.Attr(el.identifier or "", { "simulador-ed" }))
+end
+
+return {
+  { Div = div }
+}

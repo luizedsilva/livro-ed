@@ -10,7 +10,7 @@
 <!-- Base: notas de aula de Estrutura de Dados II — arvoredigital.tex. -->
 
 Em todas as árvores de pesquisa estudadas até aqui (as árvores binárias de busca do
-@sec-arvores e as árvores balanceadas dos capítulos seguintes), cada passo da pesquisa
+@sec-arvore-busca e as árvores balanceadas dos capítulos seguintes), cada passo da pesquisa
 compara a chave procurada, **inteira**, com a chave guardada num nó. A **árvore
 digital** é diferente: nela, a chave é dividida nas suas partes constituintes, e são
 essas partes que determinam a localização da chave na árvore.

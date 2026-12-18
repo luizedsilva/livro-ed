@@ -12,7 +12,7 @@
 O objetivo principal das árvores de busca modificadas (AVL, SBB, rubro-negra etc.) é
 implementar algum mecanismo que torne a operação de consulta de um valor na árvore a
 mais barata possível, computacionalmente falando. Numa árvore binária de busca comum
-(@sec-arvores), o custo da busca é proporcional à altura da árvore, que, no pior caso,
+(@sec-arvore-busca), o custo da busca é proporcional à altura da árvore, que, no pior caso,
 pode chegar a $n$.
 
 Para garantir um tempo de busca menor, usam-se algoritmos que mantêm a altura da árvore

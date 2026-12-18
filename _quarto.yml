@@ -1,5 +1,14 @@
 project:
   type: book
+  # compilador C no navegador (filtro c-executavel.lua)
+  resources:
+    - xcc/cc.wasm
+    - xcc/xcc-fs.json
+    - xcc/xcc-*.js
+    - xcc/xcc-editor.css
+    - xcc/LICENSE-xcc
+    - simuladores/*.js
+    - simuladores/*.css
 
 lang: pt-BR
 
@@ -17,6 +26,8 @@ number-depth: 2
 
 filters:
   - dedicatoria.lua
+  - c-executavel.lua
+  - simuladores.lua
 
 syntax-highlighting: github
 
@@ -47,6 +58,7 @@ book:
     - part: "Árvores"
       chapters:
         - chapters/7-arvores.qmd
+        - chapters/7b-arvore-busca.qmd
     # ---------- Estrutura de Dados II ----------
     - part: "Análise de algoritmos e ordenação"
       chapters:
