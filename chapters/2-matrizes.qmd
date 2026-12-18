@@ -218,6 +218,12 @@ int main(void)
 }
 ```
 
+::: {.simulador tipo="matriz" modo="linear" tamanho="3 4" valores="12 13 14 15 23 24 35 54 45 34 78 65"}
+**A matriz do programa e o vetor que a representa.** As linhas, com cores alternadas,
+ficam uma depois da outra no vetor; a cada passo, o elemento `matriz[i][j]` é ligado
+à posição `i*4 + j` do vetor.
+:::
+
 O mesmo raciocínio vale para matrizes com mais dimensões. Numa matriz
 tridimensional com $L$ linhas, $C$ colunas e $P$ planos, indexada a partir de 0, por
 exemplo, cada valor de $i$ corresponde a $C \cdot P$ elementos, e
@@ -306,6 +312,12 @@ atribuições de valores diferentes de zero fora dela, que tornariam a matriz n�
 diagonal. O programa principal lê apenas os elementos da diagonal, mas mostra a matriz
 completa, $N \times N$, como se ela estivesse inteira na memória.
 
+::: {.simulador tipo="matriz" modo="diagonal" tamanho="3" valores="5 7 9"}
+**O programa principal mostrando a matriz diagonal com os valores 5, 7 e 9.** Os
+elementos guardados estão em azul; para os demais, em cinza, `CONSUL` devolve 0 sem
+consultar o vetor.
+:::
+
 ### Matriz triangular
 
 Uma **matriz triangular** é aquela em que os elementos acima ou abaixo da diagonal
@@ -344,6 +356,11 @@ $$
 M[i, j] = T\left[ j + \frac{i (i + 1)}{2} \right], \quad i \geq j.
 $$
 
+::: {.simulador tipo="matriz" modo="triangular" tamanho="4"}
+**Uma matriz triangular inferior $4 \times 4$ guardada num vetor de 10 posições.**
+Acompanhe a fórmula a cada elemento consultado.
+:::
+
 ### Matriz simétrica e antissimétrica
 
 Uma matriz $S$ é **simétrica** se e somente se $S[i, j] = S[j, i]$ para todos os $i$ e
@@ -352,6 +369,12 @@ casos, os elementos acima da diagonal podem ser obtidos a partir dos que estão 
 dela, e a matriz pode ser representada por um vetor que guarda apenas o triângulo
 inferior, como no caso anterior. Para consultar um elemento com $i < j$, basta
 consultar o elemento $[j, i]$ (trocando o sinal, no caso antissimétrico).
+
+::: {.simulador tipo="matriz" modo="simetrica" tamanho="4"}
+**Uma matriz simétrica $4 \times 4$.** Para um elemento acima da diagonal (em azul
+claro), a consulta é desviada para o elemento simétrico, no triângulo inferior, que
+está no vetor.
+:::
 
 ### Matriz tridiagonal
 
@@ -379,6 +402,10 @@ Por exemplo, os elementos da linha 1 são $M[1,0]$, $M[1,1]$ e $M[1,2]$, que fic
 posições 2, 3 e 4 de $T$, logo depois dos dois elementos da linha 0. Uma **matriz
 faixa** generaliza essa ideia, com um número maior de diagonais relevantes em torno da
 diagonal principal.
+
+::: {.simulador tipo="matriz" modo="tridiagonal" tamanho="5"}
+**Uma matriz tridiagonal $5 \times 5$ guardada em $3 \cdot 5 - 2 = 13$ posições.**
+:::
 
 ### Matriz esparsa
 
@@ -417,6 +444,17 @@ Para consultar o elemento $[i, j]$ nessa representação, é preciso procurar no
 tupla com a linha $i$ e a coluna $j$; se ela não existir, o elemento é nulo. Com
 alocação dinâmica (@sec-listas), é possível desenvolver representações de matrizes
 esparsas que armazenam somente os valores relevantes, sem um limite fixo de elementos.
+
+::: {.simulador tipo="matriz" modo="esparsa" tamanho="5" valores="2,0,5 0,1,3 4,2,7 1,3,8 3,3,1"}
+**Uma matriz esparsa $5 \times 5$ com 5 tuplas.** Cada consulta procura a tupla,
+uma a uma (as examinadas ficam em amarelo); um elemento nulo só é descoberto depois
+de examinar todas.
+:::
+
+::: {.simulador tipo="matriz" modo="triangular" tamanho="5" controles="completo"}
+**Experimente.** Escolha o tipo de matriz e o tamanho e clique em Percorrer; ou
+clique num elemento da matriz para ver onde ele está no vetor.
+:::
 
 ## Exercícios
 

@@ -370,3 +370,20 @@
 .col-svg .col-ptr { font: italic 11px system-ui, sans-serif; fill: #8a94a3; }
 .col-svg .rec-tit { font: 600 10px system-ui, sans-serif; fill: #8a94a3; text-transform: uppercase; letter-spacing: .03em; }
 .col-svg .abb-vazia { font-size: 12px; }
+
+/* ---------- matrizes (matriz.js) ---------- */
+.mat-svg text { dominant-baseline: central; }
+.mat-svg.clicavel { cursor: pointer; }
+.mat-cel rect { stroke: #8a9bb5; stroke-width: 1; }
+.mat-svg .mat-cel text { font: 600 12px var(--bs-font-monospace, monospace); fill: #1f2933; text-anchor: middle; }
+.mat-cel.zero rect { fill: #f3f4f6; stroke: #d5dae1; } .mat-svg .mat-cel.zero text { fill: #b0b8c3; font-weight: 400; }
+.mat-cel.guardado rect, .mat-cel.par rect { fill: #dbe6f5; }
+.mat-cel.impar rect { fill: #e6f5e9; stroke: #7fb08a; }
+.mat-cel.espelho rect { fill: #f0f5fb; stroke: #b8c8dc; stroke-dasharray: 3 2; }
+.mat-cel.examinado rect { fill: #fff3d6; stroke: #c98a1a; }
+.mat-cel.sel rect { fill: #f5b84a; stroke: #a8650a; stroke-width: 2.6; }
+.mat-cel.origem rect { stroke: #6a4c93; stroke-width: 2.6; }
+.mat-liga { fill: none; stroke: #a8650a; stroke-width: 2; }
+.mat-liga.espelho { stroke: #6a4c93; stroke-dasharray: 4 3; }
+.mat-svg .mat-idx { font: 10px system-ui, sans-serif; fill: #8a94a3; text-anchor: middle; }
+.mat-svg .mat-nome { font: italic 700 13px var(--bs-font-monospace, monospace); fill: #57606a; }
