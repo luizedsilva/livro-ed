@@ -1,7 +1,8 @@
 ## Recursão {#sec-java-recursao}
 
-Versões em Java dos programas do @sec-recursao. As funções recursivas viram métodos
-`static`, chamados pelo método `main` da mesma classe.
+Versões em Java dos programas do @sec-recursao. As funções recursivas viram métodos de
+instância: o método `main` cria um objeto da classe e chama o método sobre ele, e cada
+chamada recursiva é feita sobre o mesmo objeto (`this`).
 
 ### Cálculo do fatorial
 
@@ -13,7 +14,7 @@ bits que não cabem são descartados), enquanto em C o seu comportamento é inde
 ```java
 public class Fatorial {
 
-    static int fat(int n) {
+    public int fat(int n) {
         if (n == 0)
             return 1;
         else
@@ -21,7 +22,8 @@ public class Fatorial {
     }
 
     public static void main(String[] args) {
-        System.out.printf("O fatorial de %d eh %d\n", 5, fat(5));
+        Fatorial f = new Fatorial();
+        System.out.printf("O fatorial de %d eh %d\n", 5, f.fat(5));
     }
 }
 ```
@@ -39,7 +41,7 @@ torres são do tipo `char`, como no C; a saída é igual à do programa em C, e 
 ```java
 public class Hanoi {
 
-    static void hanoi(int n, char a, char b, char c) {
+    public void hanoi(int n, char a, char b, char c) {
         if (n == 1)
             System.out.printf("\n mover 1 de %c para %c", a, c);
         else {
@@ -50,7 +52,8 @@ public class Hanoi {
     }
 
     public static void main(String[] args) {
-        hanoi(4, 'A', 'B', 'C');
+        Hanoi h = new Hanoi();
+        h.hanoi(4, 'A', 'B', 'C');
         System.out.printf("\n");
     }
 }

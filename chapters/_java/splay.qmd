@@ -82,7 +82,7 @@ public class Splay {
 O método `splay`, que desce pela árvore dividindo-a em três partes:
 
 ```java
-    private static Node header = new Node(null); // For splay
+    private final Node header = new Node(null); // For splay
 
     private void splay(String info) {
         Node l, r, t, y;

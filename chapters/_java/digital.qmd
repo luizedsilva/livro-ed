@@ -6,7 +6,11 @@ Implementação em Java da árvore digital e da árvore PATRICIA do @sec-arvore-
 virou new ArrayList<>() (tipo genérico), os métodos estáticos de TrieNo passaram a
 ser chamados pelo nome da classe, e contemPalavra, na classe Trie, passou a converter
 a palavra para minúsculas, como já fazia adicionaPalavra; sem isso, contemPalavra
-("Pedro") daria falso para uma palavra inserida como "Pedro". -->
+("Pedro") daria falso para uma palavra inserida como "Pedro". Depois, para seguir a
+orientação a objetos, obtemPalavras e contemPalavra deixaram de ser estáticos (são
+chamados no nó: raiz.obtemPalavras(...)), e os campos estáticos listaPalavras e
+temPalavra foram retirados: a lista é criada em Trie.obtemPalavras e passada como
+parâmetro, e contemPalavra devolve o resultado da chamada recursiva. -->
 
 A classe `TrieNo`, com os atributos do nó e o método `adicionaPalavra`:
 
@@ -24,9 +28,6 @@ class TrieNo {
     private boolean temFilho;
     private char caracter;
     private Map<Character, TrieNo> filhos = new HashMap<>();
-
-    // Variavel usada no metodo de pesquisa
-    private static List<String> listaPalavras = new ArrayList<>();
 
     public TrieNo() {
         temFilho = false;
@@ -78,53 +79,40 @@ Foi acrescentado o caso else que apenas marca o filho como fim de palavra. -->
 Os métodos `obtemPalavras` e `contemPalavra` da classe `TrieNo`:
 
 ```java
-    // Metodo estatico que retorna a lista de palavras na Trie.
-    // Chamado com a raiz e valores em branco
-    public static List<String> obtemPalavras(TrieNo no, String car) {
+    // Adiciona a lista as palavras da Trie a partir deste no.
+    // Chamado na raiz com valores em branco
+    public void obtemPalavras(String car, List<String> listaPalavras) {
 
-        car += no.caracter;
+        car += caracter;
         // Percorre a Trie adicionando caracteres ao string ate que uma
         // palavra eh encontrada.
-        if (no.fimPalavra) {
+        if (fimPalavra) {
             listaPalavras.add(car.trim());
         }
         // Se ainda restam letras, continua percorrendo a Trie.
-        if (no.temFilho) {
-            for (Character c : no.filhos.keySet()) {
-                obtemPalavras(no.filhos.get(c), car);
+        if (temFilho) {
+            for (Character c : filhos.keySet()) {
+                filhos.get(c).obtemPalavras(car, listaPalavras);
             }
-        } // Se o fim de um ramo da arvore eh encontrado, reinicia o string.
-        else {
-            car = "";
         }
-
-        // Ordena e retorna a lista de palavras
-        Collections.sort(listaPalavras);
-        return listaPalavras;
     }
 
-    static boolean temPalavra = false;
-
-    public static boolean contemPalavra(TrieNo no, String palavra) {
+    public boolean contemPalavra(String palavra) {
 
         char letter = palavra.charAt(0);
+        TrieNo filho = filhos.get(letter);
         // Se o no corrente nao contem a proxima letra, a palavra nao esta
         // na lista.
-        if (no.filhos.get(letter) == null) {
-            temPalavra = false;
+        if (filho == null) {
+            return false;
         } // Se eh ultima letra da palavra, verifica se o no esta marcado
           // com fimPalavra.
         else if (palavra.length() == 1) {
-            if (no.filhos.get(letter).fimPalavra == true) {
-                temPalavra = true;
-            } else {
-                temPalavra = false;
-            }
+            return filho.fimPalavra;
         } // Se tem mais letras, procura recursivamente as proximas letras
         else {
-            contemPalavra(no.filhos.get(letter), palavra.substring(1));
+            return filho.contemPalavra(palavra.substring(1));
         }
-        return temPalavra;
     }
 }
 ```
@@ -149,13 +137,16 @@ class Trie {
         raiz.adicionaPalavra(palavra.toLowerCase());
     }
 
+    // Retorna a lista ordenada de palavras da Trie
     public List<String> obtemPalavras() {
-        listaPalavras = TrieNo.obtemPalavras(raiz, "");
+        listaPalavras = new ArrayList<>();
+        raiz.obtemPalavras("", listaPalavras);
+        Collections.sort(listaPalavras);
         return listaPalavras;
     }
 
     public boolean contemPalavra(String word) {
-        return TrieNo.contemPalavra(raiz, word.toLowerCase());
+        return raiz.contemPalavra(word.toLowerCase());
     }
 }
 
@@ -288,7 +279,7 @@ Os métodos de impressão e o programa principal:
 ```java
     private void escreveBinario(char k) {
         int mask = 0x80;
-        int chave = (char) k;
+        int chave = k;
         System.out.print("[");
         for (int i = 0; i < 8; i++) {
             if ((mask & chave) == mask)

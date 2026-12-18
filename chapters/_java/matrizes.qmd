@@ -1,19 +1,22 @@
 ## Matrizes {#sec-java-matrizes}
 
 Versões em Java dos programas do @sec-matrizes. Cada programa é uma classe completa, que
-deve ficar num arquivo com o nome da classe (por exemplo, `Sinais.java`). As saídas são
-iguais às dos programas em C.
+deve ficar num arquivo com o nome da classe (por exemplo, `Sinais.java`). Os dados ficam
+em campos privados do objeto e as operações são métodos de instância; o método `main` só
+cria o objeto e chama os seus métodos. As saídas são iguais às dos programas em C.
 
 ### Matrizes nas linguagens de programação
 
 A matriz de sinais dos quadrantes, com 4 linhas e 2 colunas. Em Java, uma matriz
 bidimensional é um vetor de vetores, e os seus valores podem ser dados na declaração,
-como em C:
+como em C. A matriz é um campo do objeto, e o método `mostra` imprime a tabela:
 
 ```java
 public class Sinais {
-    public static void main(String[] args) {
-        char[][] sinais = {{'+', '+'}, {'-', '+'}, {'-', '-'}, {'+', '-'}};
+
+    private final char[][] sinais = {{'+', '+'}, {'-', '+'}, {'-', '-'}, {'+', '-'}};
+
+    public void mostra() {
         int i, j;
         System.out.printf("             X Y\n");
         for (i = 0; i < 4; i++) {
@@ -23,17 +26,24 @@ public class Sinais {
             System.out.printf("\n");
         }
     }
+
+    public static void main(String[] args) {
+        Sinais s = new Sinais();
+        s.mostra();
+    }
 }
 ```
 
-O vetor de registros com os campos `x` e `y`. O registro é a classe `Sinal`, e cada
-elemento do vetor é um objeto dessa classe, criado com `new`:
+O vetor de registros com os campos `x` e `y`. O registro é a classe `Sinal`, aninhada em
+`SinaisRegistro` (o `static` de `static class` só diz que um `Sinal` não depende de um
+objeto da classe externa), e cada elemento do vetor é um objeto dessa classe, criado com
+`new`. Os campos de `Sinal` são privados, mas a classe externa pode usá-los:
 
 ```java
 public class SinaisRegistro {
 
-    static class Sinal {
-        char x, y;
+    private static class Sinal {
+        private final char x, y;
 
         Sinal(char x, char y) {
             this.x = x;
@@ -41,15 +51,21 @@ public class SinaisRegistro {
         }
     }
 
-    public static void main(String[] args) {
-        Sinal[] sinais = {new Sinal('+', '+'), new Sinal('-', '+'),
-                          new Sinal('-', '-'), new Sinal('+', '-')};
+    private final Sinal[] sinais = {new Sinal('+', '+'), new Sinal('-', '+'),
+                                    new Sinal('-', '-'), new Sinal('+', '-')};
+
+    public void mostra() {
         int i;
         System.out.printf("             X Y\n");
         for (i = 0; i < 4; i++) {
             System.out.printf("Quadrante %d: ", i + 1);
             System.out.printf("%c %c\n", sinais[i].x, sinais[i].y);
         }
+    }
+
+    public static void main(String[] args) {
+        SinaisRegistro s = new SinaisRegistro();
+        s.mostra();
     }
 }
 ```
@@ -58,32 +74,46 @@ public class SinaisRegistro {
 
 O programa que mostra a matriz por meio de um vetor, com a fórmula `i * 4 + j`. Java não
 tem ponteiros nem permite ver a área de memória de uma matriz como um vetor, como faz a
-conversão `(int *) matriz` do C; por isso, o programa copia as linhas da matriz para o
-vetor, uma depois da outra (com `System.arraycopy`), que é a forma como o C as guarda na
-memória:
+conversão `(int *) matriz` do C; por isso, o método `lineariza` copia as linhas da
+matriz para o vetor, uma depois da outra (com `System.arraycopy`), que é a forma como o C
+as guarda na memória, e o método `mostra` percorre o vetor:
 
 ```java
 public class MatrizLinear {
-    public static void main(String[] args) {
-        int[][] matriz = {{12, 13, 14, 15}, {23, 24, 35, 54}, {45, 34, 78, 65}};
-        int[] vetor = new int[3 * 4];
-        int i, j;
+
+    private final int[][] matriz = {{12, 13, 14, 15}, {23, 24, 35, 54}, {45, 34, 78, 65}};
+    private final int[] vetor = new int[3 * 4];
+
+    public void lineariza() {
+        int i;
         for (i = 0; i < 3; i++)  // linha i nas posicoes i*4 a i*4+3
             System.arraycopy(matriz[i], 0, vetor, i * 4, 4);
+    }
+
+    public void mostra() {
+        int i, j;
         for (i = 0; i < 3; i++) {
             for (j = 0; j < 4; j++)
                 System.out.printf("%d ", vetor[i * 4 + j]);
             System.out.printf("\n");
         }
     }
+
+    public static void main(String[] args) {
+        MatrizLinear m = new MatrizLinear();
+        m.lineariza();
+        m.mostra();
+    }
 }
 ```
 
 ### Matriz diagonal
 
-As funções `CONSUL` e `ATRIB` da matriz diagonal, com o programa principal. O tipo
-`matdiag` é um vetor de `N` inteiros (`int[]`), e a leitura do teclado é feita com um
-`Scanner`:
+A matriz diagonal é a classe `MatrizDiagonal`: o tipo `matdiag` vira o campo privado `M`,
+um vetor de `N` inteiros (`int[]`), e as funções `CONSUL` e `ATRIB` viram métodos do
+objeto, que não recebem mais a matriz como parâmetro (a chamada `ATRIB(MD, i, i, x)` do C
+vira `MD.ATRIB(i, i, x)`). O programa principal cria a matriz `MD` com `new`, e a leitura
+do teclado é feita com um `Scanner`:
 
 ```java
 import java.util.Scanner;
@@ -92,8 +122,10 @@ public class MatrizDiagonal {
 
     static final int N = 3;
 
-    // funcao correspondente a expressao M[i][j], na matriz completa
-    static int CONSUL(int[] M, int i, int j) {
+    private final int[] M = new int[N];  // so a diagonal
+
+    // metodo correspondente a expressao M[i][j], na matriz completa
+    public int CONSUL(int i, int j) {
         if (i >= 0 && i < N && j >= 0 && j < N) {
             if (i == j)
                 return M[i];
@@ -104,8 +136,8 @@ public class MatrizDiagonal {
         return 0;
     }
 
-    // funcao correspondente a atribuicao M[i][j] = v, na matriz completa
-    static void ATRIB(int[] M, int i, int j, int v) {
+    // metodo correspondente a atribuicao M[i][j] = v, na matriz completa
+    public void ATRIB(int i, int j, int v) {
         if (i >= 0 && i < N && j >= 0 && j < N) {
             if (i == j)
                 M[i] = v;
@@ -117,17 +149,17 @@ public class MatrizDiagonal {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int[] MD = new int[N];
+        MatrizDiagonal MD = new MatrizDiagonal();
         int i, j;
         for (i = 0; i < N; i++) {
             int x;
             System.out.printf("M[%d,%d]? ", i, i);
             x = sc.nextInt();
-            ATRIB(MD, i, i, x);
+            MD.ATRIB(i, i, x);
         }
         for (i = 0; i < N; i++) {
             for (j = 0; j < N; j++)
-                System.out.printf("%4d", CONSUL(MD, i, j));
+                System.out.printf("%4d", MD.CONSUL(i, j));
             System.out.printf("\n");
         }
     }

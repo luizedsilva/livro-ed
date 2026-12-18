@@ -155,7 +155,10 @@ public class HashEnderecoAberto {
 <!-- Revisar: no original, o comentário inicial do programa continha a cópia
 integral, em inglês, do documento RFC 1321; ele foi substituído pelo resumo dos
 passos do algoritmo, no texto acima, e por uma referência à RFC no comentário. O
-código Java não foi alterado. -->
+código Java não foi alterado. Depois, para seguir a orientação a objetos, computeMD5
+e toHexString passaram a ser métodos de instância, a tabela T (antes TABLE_T,
+preenchida num bloco static) virou o campo tableT, preenchido no construtor, e o
+main cria um objeto MD5. -->
 
 A classe `MD5` (arquivo `md5/MD5.java`, compilado com `javac md5/MD5.java` e executado com `java md5.MD5`):
 
@@ -183,14 +186,15 @@ class MD5
     6, 10, 15, 21
   };
 
-  private static final int[] TABLE_T = new int[64];
-  static
+  private final int[] tableT = new int[64];
+
+  public MD5()
   {
     for (int i = 0; i < 64; i++)
-      TABLE_T[i] = (int)(long)((1L << 32) * Math.abs(Math.sin(i + 1)));
+      tableT[i] = (int)(long)((1L << 32) * Math.abs(Math.sin(i + 1)));
   }
 
-  public static byte[] computeMD5(byte[] message)
+  public byte[] computeMD5(byte[] message)
   {
     int messageLenBytes = message.length;
     int numBlocks = ((messageLenBytes + 8) >>> 6) + 1;
@@ -247,7 +251,7 @@ class MD5
             break;
         }
         int temp = b + Integer.rotateLeft(a + f + buffer[bufferIndex] +
-                TABLE_T[j], SHIFT_AMTS[(div16 << 2) | (j & 3)]);
+                tableT[j], SHIFT_AMTS[(div16 << 2) | (j & 3)]);
         a = d;
         d = c;
         c = b;
@@ -274,7 +278,7 @@ class MD5
     return md5;
   }
 
-  public static String toHexString(byte[] b)
+  public String toHexString(byte[] b)
   {
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < b.length; i++)
@@ -290,8 +294,9 @@ class MD5
         "abcdefghijklmnopqrstuvwxyz",
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
         "123456789012345678901234567890123456789012345678" };
+    MD5 m = new MD5();
     for (String s : testStrings)
-      System.out.println("0x" + toHexString(computeMD5(s.getBytes())) + " <== \"" +
+      System.out.println("0x" + m.toHexString(m.computeMD5(s.getBytes())) + " <== \"" +
        s + "\"");
     return;
   }

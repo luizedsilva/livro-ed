@@ -2,13 +2,36 @@
 
 Versões em Java das funções e do programa do @sec-ordenacao.
 
-As funções de ordenação viram métodos `static` com os mesmos nomes e parâmetros, que
-podem ser reunidos numa classe qualquer (por exemplo, `Ordenacao`), junto com um método
-`main` que os chame. O parâmetro `int *v` passa a ser uma referência a um vetor,
-`int[] v`; como em C, o método altera o próprio vetor recebido. O parâmetro `n` foi
-mantido, embora em Java o tamanho do vetor também pudesse ser obtido de `v.length`.
-Com as mesmas entradas, os métodos em Java escrevem exatamente as mesmas linhas que as
-funções em C.
+As funções de ordenação viram métodos de instância da classe `Ordenacao`, com os mesmos
+nomes e parâmetros. Os métodos que o usuário chama (`display` e os métodos de ordenação)
+são `public`; os auxiliares (`particao`, `ordena`, `partition`, `qSort` e `refaz`) são
+`private`, porque só são usados dentro da classe. Os métodos desta seção são escritos
+dentro da classe, no lugar do comentário:
+
+```java
+public class Ordenacao {
+    /* metodos de ordenacao desta secao */
+}
+```
+
+O parâmetro `int *v` passa a ser uma referência a um vetor, `int[] v`; como em C, o
+método altera o próprio vetor recebido. O parâmetro `n` foi mantido, embora em Java o
+tamanho do vetor também pudesse ser obtido de `v.length`. Com as mesmas entradas, os
+métodos em Java escrevem exatamente as mesmas linhas que as funções em C. Para usá-los,
+o programa cria um objeto da classe e chama os métodos por meio dele; a classe com o
+`main` pode ficar no mesmo arquivo `.java` (só a classe do `main` é `public`, e a
+palavra `public` sai de `class Ordenacao`) ou em outro arquivo, `TestaOrdenacao.java`:
+
+```java
+public class TestaOrdenacao {
+    public static void main(String[] args) {
+        int[] v = {21, 32, 45, 12, 8, 57};
+        Ordenacao ord = new Ordenacao();
+        ord.bublesort(v, v.length);
+        ord.display(v, v.length, -1);
+    }
+}
+```
 
 ### Métodos simples
 
@@ -17,79 +40,79 @@ posição `p`. As constantes `FALSE` e `TRUE` do C não são necessárias em Jav
 tipo `boolean`:
 
 ```java
-static void display(int[] v, int n, int p)
-{
-    int i;
-    for (i = 0; i < n; i++)
-        if (p == i)
-            System.out.printf("(%d)", v[i]);
-        else
-            System.out.printf(" %d ", v[i]);
-    System.out.printf("\n");
-}
+    public void display(int[] v, int n, int p)
+    {
+        int i;
+        for (i = 0; i < n; i++)
+            if (p == i)
+                System.out.printf("(%d)", v[i]);
+            else
+                System.out.printf(" %d ", v[i]);
+        System.out.printf("\n");
+    }
 ```
 
 O método da bolha (ordenação por troca). A variável `troca`, que em C é um inteiro com
 os valores `FALSE` e `TRUE`, passa a ser `boolean`:
 
 ```java
-static void bublesort(int[] v, int n)
-{
-    int i, salva;
-    boolean troca;
-    do {
-        troca = false;
-        for (i = 0; i < n - 1; i++) {
-            if (v[i] > v[i + 1]) {
-                salva = v[i];
-                v[i] = v[i + 1];
-                v[i + 1] = salva;
-                troca = true;
-                display(v, n, i);
+    public void bublesort(int[] v, int n)
+    {
+        int i, salva;
+        boolean troca;
+        do {
+            troca = false;
+            for (i = 0; i < n - 1; i++) {
+                if (v[i] > v[i + 1]) {
+                    salva = v[i];
+                    v[i] = v[i + 1];
+                    v[i + 1] = salva;
+                    troca = true;
+                    display(v, n, i);
+                }
             }
-        }
-    } while (troca);
-}
+        } while (troca);
+    }
 ```
 
 A ordenação por seleção:
 
 ```java
-static void selecao(int[] v, int n)
-{
-    int i, j, menor, salva;
-    for (i = 0; i < n - 1; i++) {
-        menor = i;
-        for (j = i + 1; j < n; j++)
-            if (v[j] < v[menor])
-                menor = j;
-        salva = v[i];
-        v[i] = v[menor];
-        v[menor] = salva;
-        display(v, n, i);
+    public void selecao(int[] v, int n)
+    {
+        int i, j, menor, salva;
+        for (i = 0; i < n - 1; i++) {
+            menor = i;
+            for (j = i + 1; j < n; j++)
+                if (v[j] < v[menor])
+                    menor = j;
+            salva = v[i];
+            v[i] = v[menor];
+            v[menor] = salva;
+            display(v, n, i);
+        }
     }
-}
 ```
 
 A ordenação por inserção:
 
 ```java
-static void insercao(int[] v, int n)
-{
-    int i, j, x;
-    i = 1;
-    while (i < n) {
-        x = v[i];
-        j = i - 1;
-        while (j >= 0 && x < v[j]) {
-            v[j + 1] = v[j];
-            j--;
+    public void insercao(int[] v, int n)
+    {
+        int i, j, x;
+        i = 1;
+        while (i < n) {
+            x = v[i];
+            j = i - 1;
+            while (j >= 0 && x < v[j]) {
+                v[j + 1] = v[j];
+                j--;
+            }
+            v[j + 1] = x;
+            i++;
+            display(v, n, i - 1);
         }
-        v[j + 1] = x;
-        i++;
-        display(v, n, i - 1);
     }
-}
 ```
 
 ### Métodos mais eficientes
@@ -97,30 +120,30 @@ static void insercao(int[] v, int n)
 O *shellsort*, com a sequência de incrementos $h = 3h + 1$:
 
 ```java
-static void shellsort(int[] v, int n)
-{
-    int i, j, h, x;
-    h = 1;
-    do
-        h = 3 * h + 1;
-    while (h < n);
-    do {
-        h = h / 3;
-        i = h;
-        while (i < n) {
-            x = v[i];
-            j = i - h;
-            while (j >= 0 && x < v[j]) {
-                v[j + h] = v[j];
-                j -= h;
+    public void shellsort(int[] v, int n)
+    {
+        int i, j, h, x;
+        h = 1;
+        do
+            h = 3 * h + 1;
+        while (h < n);
+        do {
+            h = h / 3;
+            i = h;
+            while (i < n) {
+                x = v[i];
+                j = i - h;
+                while (j >= 0 && x < v[j]) {
+                    v[j + h] = v[j];
+                    j -= h;
+                }
+                v[j + h] = x;
+                i++;
+                display(v, n, i - 1);
             }
-            v[j + h] = x;
-            i++;
-            display(v, n, i - 1);
-        }
-        System.out.printf("h = %d\n", h);
-    } while (h != 1);
-}
+            System.out.printf("h = %d\n", h);
+        } while (h != 1);
+    }
 ```
 
 O *quicksort* de Wirth. Em C, a função `particao` devolve os limites `i` e `j` dos dois
@@ -129,146 +152,149 @@ variáveis inteiras, `particao` devolve os dois valores num vetor de duas posiç
 `{i, j}`, que `ordena` copia para as suas variáveis locais `i` e `j`:
 
 ```java
-/* devolve {i, j}: os limites dos dois segmentos */
-static int[] particao(int esq, int dir, int[] v)
-{
-    int i, j, x, temp;
-    i = esq;
-    j = dir;
-    x = v[(i + j) / 2];  /* elemento pivo */
-    do {
-        while (x > v[i]) i++;
-        while (x < v[j]) j--;
-        if (i <= j) {
-            temp = v[i];
-            v[i] = v[j];
-            v[j] = temp;
-            i++;
-            j--;
-        }
-    } while (i <= j);
-    return new int[] {i, j};
-}
+    /* devolve {i, j}: os limites dos dois segmentos */
+    private int[] particao(int esq, int dir, int[] v)
+    {
+        int i, j, x, temp;
+        i = esq;
+        j = dir;
+        x = v[(i + j) / 2];  /* elemento pivo */
+        do {
+            while (x > v[i]) i++;
+            while (x < v[j]) j--;
+            if (i <= j) {
+                temp = v[i];
+                v[i] = v[j];
+                v[j] = temp;
+                i++;
+                j--;
+            }
+        } while (i <= j);
+        return new int[] {i, j};
+    }
 
-static void ordena(int esq, int dir, int[] v)
-{
-    int[] ij = particao(esq, dir, v);
-    int i = ij[0], j = ij[1];
-    if (esq < j) ordena(esq, j, v);
-    if (i < dir) ordena(i, dir, v);
-}
+    private void ordena(int esq, int dir, int[] v)
+    {
+        int[] ij = particao(esq, dir, v);
+        int i = ij[0], j = ij[1];
+        if (esq < j) ordena(esq, j, v);
+        if (i < dir) ordena(i, dir, v);
+    }
 
-static void quicksort(int[] v, int n)
-{
-    ordena(0, n - 1, v);
-}
+    public void quicksort(int[] v, int n)
+    {
+        ordena(0, n - 1, v);
+    }
 ```
 
 O *quicksort* segundo Cormen:
 
 ```java
-static int partition(int[] v, int p, int r)
-{
-    int x = v[r]; /* pivo */
-    int i = p - 1;
-    int j, temp;
-    for (j = p; j < r; j++) {
-        if (v[j] <= x) {
-            i++;
-            temp = v[i];
-            v[i] = v[j];
-            v[j] = temp;
+    private int partition(int[] v, int p, int r)
+    {
+        int x = v[r]; /* pivo */
+        int i = p - 1;
+        int j, temp;
+        for (j = p; j < r; j++) {
+            if (v[j] <= x) {
+                i++;
+                temp = v[i];
+                v[i] = v[j];
+                v[j] = temp;
+            }
+        }
+        temp = v[i + 1];
+        v[i + 1] = v[r];
+        v[r] = temp;
+        return i + 1;
+    }
+
+    private void qSort(int[] v, int p, int r)
+    {
+        if (p < r) {
+            int q = partition(v, p, r);
+            qSort(v, p, q - 1);
+            qSort(v, q + 1, r);
         }
     }
-    temp = v[i + 1];
-    v[i + 1] = v[r];
-    v[r] = temp;
-    return i + 1;
-}
 
-static void qSort(int[] v, int p, int r)
-{
-    if (p < r) {
-        int q = partition(v, p, r);
-        qSort(v, p, q - 1);
-        qSort(v, q + 1, r);
+    public void quickSort(int[] v, int n)
+    {
+        qSort(v, 0, n - 1);
     }
-}
-
-static void quickSort(int[] v, int n)
-{
-    qSort(v, 0, n - 1);
-}
 ```
 
 O *heapsort*. A variável `termino` de `refaz`, um inteiro em C, passa a ser `boolean`:
 
 ```java
-static void refaz(int[] v, int raiz, int folha)
-{
-    int max, temp;
-    boolean termino;
-    termino = false;
-    while ((raiz * 2 + 1 <= folha) && (!termino)) {
-        if (raiz * 2 + 1 == folha)
-            max = raiz * 2 + 1;
-        else if (v[raiz * 2 + 1] > v[raiz * 2 + 2])
-            max = raiz * 2 + 1;
-        else
-            max = raiz * 2 + 2;
-        if (v[raiz] < v[max]) {
-            temp = v[raiz];
-            v[raiz] = v[max];
-            v[max] = temp;
-            raiz = max;
-        } else
-            termino = true;
+    private void refaz(int[] v, int raiz, int folha)
+    {
+        int max, temp;
+        boolean termino;
+        termino = false;
+        while ((raiz * 2 + 1 <= folha) && (!termino)) {
+            if (raiz * 2 + 1 == folha)
+                max = raiz * 2 + 1;
+            else if (v[raiz * 2 + 1] > v[raiz * 2 + 2])
+                max = raiz * 2 + 1;
+            else
+                max = raiz * 2 + 2;
+            if (v[raiz] < v[max]) {
+                temp = v[raiz];
+                v[raiz] = v[max];
+                v[max] = temp;
+                raiz = max;
+            } else
+                termino = true;
+        }
     }
-}
 
-static void heapsort(int[] v, int n)
-{
-    int i, temp;
-    for (i = (n / 2) - 1; i >= 0; i--)
-        refaz(v, i, n - 1);
-    for (i = n - 1; i >= 1; i--) {
-        temp = v[0];
-        v[0] = v[i];
-        v[i] = temp;
-        refaz(v, 0, i - 1);
+    public void heapsort(int[] v, int n)
+    {
+        int i, temp;
+        for (i = (n / 2) - 1; i >= 0; i--)
+            refaz(v, i, n - 1);
+        for (i = n - 1; i >= 1; i--) {
+            temp = v[0];
+            v[0] = v[i];
+            v[i] = temp;
+            refaz(v, 0, i - 1);
+        }
     }
-}
 ```
 
 A ordenação parcial, por seleção:
 
 ```java
-static void selecaoparcial(int[] v, int n, int k)
-{
-    int i, j, menor, salva;
-    for (i = 0; i < k; i++) {
-        menor = i;
-        for (j = i + 1; j < n; j++)
-            if (v[j] < v[menor])
-                menor = j;
-        salva = v[i];
-        v[i] = v[menor];
-        v[menor] = salva;
-        display(v, n, i);
+    public void selecaoparcial(int[] v, int n, int k)
+    {
+        int i, j, menor, salva;
+        for (i = 0; i < k; i++) {
+            menor = i;
+            for (j = i + 1; j < n; j++)
+                if (v[j] < v[menor])
+                    menor = j;
+            salva = v[i];
+            v[i] = v[menor];
+            v[menor] = salva;
+            display(v, n, i);
+        }
     }
-}
 ```
 
 ### Quicksort externo
 
-O programa que simula o *quicksort* externo. O registro `treg` vira uma classe com o
-campo `k` (e um construtor, usado em `main` para preencher o arquivo); as constantes
-`tamArq` e `tamArea` viram atributos `static final`, e `INT_MIN` e `INT_MAX` viram
-`Integer.MIN_VALUE` e `Integer.MAX_VALUE`. Em C, as atribuições entre registros copiam
-os registros; em Java, copiam referências aos objetos, o que dá o mesmo resultado,
-porque nenhum registro é alterado depois de criado. Os comentários de `leDireto` e
-`escreveDireto` mostram como elas seriam escritas com a classe `RandomAccessFile`, no
-lugar de `fseek`, `fread` e `fwrite`.
+O programa que simula o *quicksort* externo. O arquivo simulado e as funções que o usam
+formam a classe `QuickSortExterno`: o vetor `arquivo`, que em C é uma variável global,
+vira um campo do objeto, e o construtor grava nele os dados recebidos. O registro `treg`
+vira uma classe aninhada, com o campo `k` e um construtor; as constantes `tamArq` e
+`tamArea` viram atributos `static final`, e `INT_MIN` e `INT_MAX` viram
+`Integer.MIN_VALUE` e `Integer.MAX_VALUE`. Só `qSortExterno` e `mostraArquivo`, que
+escreve um trecho do arquivo, são públicos; os demais métodos são auxiliares. Em C, as
+atribuições entre registros copiam os registros; em Java, copiam referências aos
+objetos, o que dá o mesmo resultado, porque nenhum registro é alterado depois de
+criado. Os comentários de `leDireto` e `escreveDireto` mostram como elas seriam escritas
+com a classe `RandomAccessFile`, no lugar de `fseek`, `fread` e `fwrite`.
 
 ```java
 /*
@@ -277,23 +303,31 @@ lugar de `fseek`, `fread` e `fwrite`.
  *
  * Por Luiz Eduardo da Silva
  */
-class treg {
-    int k;
-
-    treg(int k) {
-        this.k = k;
-    }
-}
-
 public class QuickSortExterno {
     static final int tamArq = 10;
     static final int tamArea = 3;
 
+    /* Registro do arquivo */
+    private static class treg {
+        int k;
+
+        treg(int k) {
+            this.k = k;
+        }
+    }
+
     /* Representa o arquivo. Numa implementacao real: RandomAccessFile arq; */
-    static treg[] arquivo = new treg[tamArq];
+    private final treg[] arquivo = new treg[tamArq];
+
+    /* Grava os dados no arquivo */
+    public QuickSortExterno(int[] dados) {
+        int k;
+        for (k = 0; k < dados.length; k++)
+            arquivo[k] = new treg(dados[k]);
+    }
 
     /* Simula a leitura direta (aleatoria) no arquivo */
-    static treg leDireto(int p) {
+    private treg leDireto(int p) {
         return arquivo[p];
         /* Numa implementacao real:
          * arq.seek(p * 4L);
@@ -301,7 +335,7 @@ public class QuickSortExterno {
     }
 
     /* Simula a escrita direta (aleatoria) no arquivo */
-    static void escreveDireto(int p, treg r) {
+    private void escreveDireto(int p, treg r) {
         arquivo[p] = r;
         /* Numa implementacao real:
          * arq.seek(p * 4L);
@@ -310,7 +344,7 @@ public class QuickSortExterno {
 
     /* Ordena Area[i..n-1] na memoria principal. Qualquer metodo
      * de ordenacao interna pode ser usado; aqui, SELECAO DIRETA */
-    static void ordena(treg[] Area, int i, int n) {
+    private void ordena(treg[] Area, int i, int n) {
         int x, y, menor;
         treg temp;
         for (x = i; x < n - 1; x++) {
@@ -324,7 +358,7 @@ public class QuickSortExterno {
         }
     }
 
-    static void mostraVetor(String s, treg[] v, int inicio, int fim) {
+    private void mostraVetor(String s, treg[] v, int inicio, int fim) {
         int i;
         System.out.printf("%s\n", s);
         for (i = inicio; i < fim; i++)
@@ -338,7 +372,12 @@ public class QuickSortExterno {
         System.out.printf("\n");
     }
 
-    static void qSortExterno(int a, int b) {
+    /* Mostra os registros inicio..fim-1 do arquivo */
+    public void mostraArquivo(String s, int inicio, int fim) {
+        mostraVetor(s, arquivo, inicio, fim);
+    }
+
+    public void qSortExterno(int a, int b) {
         int i, j, Li, Ls, Ei, Es, posArea;
         int Linf, Lsup;
         treg regCorrente;
@@ -411,11 +450,9 @@ public class QuickSortExterno {
 
     public static void main(String[] args) {
         int[] dados = {5, 3, 10, 6, 1, 7, 4};
-        int n = 7, k;
-        for (k = 0; k < n; k++)
-            arquivo[k] = new treg(dados[k]);
-        qSortExterno(0, n - 1);
-        mostraVetor("\n\nArquivo final", arquivo, 0, n);
+        QuickSortExterno q = new QuickSortExterno(dados);
+        q.qSortExterno(0, dados.length - 1);
+        q.mostraArquivo("\n\nArquivo final", 0, dados.length);
     }
 }
 ```

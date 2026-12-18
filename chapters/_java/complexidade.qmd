@@ -13,17 +13,28 @@ for (i = 0; i < n / 2; i++) {
 }
 ```
 
-A função `MAX`, que encontra o maior elemento de um vetor de inteiros, vira um método
-`static`; o parâmetro `int *A` passa a ser uma referência a um vetor, `int[] A`:
+A função `MAX`, que encontra o maior elemento de um vetor de inteiros, vira um método de
+instância de uma classe, aqui chamada `Algoritmos`; o parâmetro `int *A` passa a ser uma
+referência a um vetor, `int[] A`:
 
 ```java
-static int MAX(int[] A, int n) {
-    int i, temp = A[0];
-    for (i = 1; i < n; i++)
-        if (temp < A[i])
-            temp = A[i];
-    return temp;
+class Algoritmos {
+
+    public int MAX(int[] A, int n) {
+        int i, temp = A[0];
+        for (i = 1; i < n; i++)
+            if (temp < A[i])
+                temp = A[i];
+        return temp;
+    }
 }
+```
+
+O método é chamado sobre um objeto da classe, criado com `new`:
+
+```java
+Algoritmos alg = new Algoritmos();
+int maior = alg.MAX(A, n);
 ```
 
 Em Java, o tamanho do vetor também poderia ser obtido de `A.length`; o parâmetro `n`

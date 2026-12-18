@@ -1,68 +1,81 @@
 ## Pilhas {#sec-java-pilhas}
 
-Versões em Java dos programas do @sec-pilhas. Como no capítulo, as operações da pilha
-aparecem num bloco separado, que deve ser incluído no programa principal, dentro da
-classe, no lugar do comentário "incluir aqui". Em Java, as variáveis globais e as funções
-do C viram campos e métodos `static` da classe. As saídas são iguais às dos programas em C.
+Versões em Java dos programas do @sec-pilhas. A pilha é uma classe, `Pilha`, com os dados
+em campos privados e as operações como métodos do objeto; o programa principal é outra
+classe, que cria as pilhas com `new` e chama os seus métodos. Os dois blocos de cada
+programa podem ficar no mesmo arquivo `.java` (só a classe do programa principal é
+`public`, e o arquivo tem o nome dela) ou em arquivos separados, na mesma pasta
+(`Pilha.java` e o do programa). As saídas são iguais às dos programas em C.
 
 ### Pilha em vetor
 
-Declarações e operações da pilha guardada num vetor, com o vetor `pilha` e o índice
-`topo` como campos da classe (as "variáveis globais" do C). A função `pilhavazia` devolve
-um `boolean`, já que em Java um inteiro não pode ser usado como condição:
+A pilha guardada num vetor. O vetor `pilha` e o índice `topo`, que no C são variáveis
+globais, viram campos privados do objeto, e cada objeto `Pilha` é uma pilha
+independente. O construtor (o método com o nome da classe, chamado pelo `new`) já inicia
+a pilha vazia, chamando `iniciapilha`, que continua disponível para esvaziar a pilha. O
+método `pilhavazia` devolve um `boolean`, já que em Java um inteiro não pode ser usado
+como condição:
 
 ```java
-static final int MAX = 100;
-static int[] pilha = new int[MAX];
-static int topo;
+class Pilha {
 
-static void iniciapilha() {
-    topo = -1;
-}
+    static final int MAX = 100;
 
-static boolean pilhavazia() {
-    return topo == -1;
-}
+    private final int[] pilha = new int[MAX];
+    private int topo;
 
-static void empilha(int v) {
-    if (topo == MAX - 1)
-        System.out.printf("\nPILHA CHEIA!\n");
-    else
-        pilha[++topo] = v;
-}
-
-static int desempilha() {
-    if (topo == -1) {
-        System.out.printf("\nPILHA VAZIA!\n");
-        return 0;
+    public Pilha() {
+        iniciapilha();
     }
-    return pilha[topo--];
+
+    public void iniciapilha() {
+        topo = -1;
+    }
+
+    public boolean pilhavazia() {
+        return topo == -1;
+    }
+
+    public void empilha(int v) {
+        if (topo == MAX - 1)
+            System.out.printf("\nPILHA CHEIA!\n");
+        else
+            pilha[++topo] = v;
+    }
+
+    public int desempilha() {
+        if (topo == -1) {
+            System.out.printf("\nPILHA VAZIA!\n");
+            return 0;
+        }
+        return pilha[topo--];
+    }
 }
 ```
 
-A conversão para a base 2 (classe `Binario`, arquivo `Binario.java`). Os operadores `%`
-e `/` de Java, como os do C, truncam o resultado em direção a zero, de modo que o
-programa dá a mesma saída mesmo para números negativos; a condição `while (num)` do C
-vira `while (num != 0)`:
+A conversão para a base 2 (classe `Binario`, arquivo `Binario.java`), que usa a pilha
+`p`: a chamada `empilha(num % 2)` do C vira `p.empilha(num % 2)`. Os operadores `%` e `/`
+de Java, como os do C, truncam o resultado em direção a zero, de modo que o programa dá a
+mesma saída mesmo para números negativos; a condição `while (num)` do C vira
+`while (num != 0)`:
 
 ```java
 import java.util.Scanner;
 
 public class Binario {
-    //... incluir aqui as declaracoes e metodos de pilha
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
+        Pilha p = new Pilha();
         int num;
         System.out.printf("Digite um numero: ");
         num = sc.nextInt();
-        iniciapilha();
         while (num != 0) {
-            empilha(num % 2);
+            p.empilha(num % 2);
             num /= 2;
         }
         System.out.printf("\nCorrespondente binario: ");
-        while (!pilhavazia())
-            System.out.printf("%d", desempilha());
+        while (!p.pilhavazia())
+            System.out.printf("%d", p.desempilha());
         System.out.printf("\n");
     }
 }
@@ -70,45 +83,51 @@ public class Binario {
 
 ### A pilha como parâmetro
 
-O registro `pilha` vira a classe `Pilha`, com os campos `topo` e `itens`, e as operações
-recebem a pilha como parâmetro. Em Java, um objeto é sempre passado por referência (o
-parâmetro recebe o endereço do objeto, como o `pilha *p` do C), de modo que todas as
-operações recebem `Pilha p` e usam `p.topo` no lugar de `p->topo`; não há cópia do
-registro nas funções de consulta, como na passagem por valor do C:
+No C, o registro `pilha` (com os campos `topo` e `itens`) é passado como parâmetro para
+as operações, por endereço (`pilha *p`). Em Java, isso é o que a orientação a objetos já
+faz: o registro é a classe `Pilha`, e cada operação é um método chamado **sobre** uma
+pilha, que dentro do método é o objeto `this` (o papel do parâmetro `p` do C). Assim,
+`empilha(&pares, x)` vira `pares.empilha(x)`, e `p->topo` vira `this.topo`, ou só
+`topo`. Esta versão tem também o método `pilhacheia`:
 
 ```java
-static final int MAX = 20;
+class Pilha {
 
-static class Pilha {
-    int topo;
-    int[] itens = new int[MAX];
-}
+    static final int MAX = 20;
 
-static void iniciapilha(Pilha p) {
-    p.topo = -1;
-}
+    private final int[] itens = new int[MAX];
+    private int topo;
 
-static boolean pilhavazia(Pilha p) {
-    return p.topo == -1;
-}
-
-static boolean pilhacheia(Pilha p) {
-    return p.topo == MAX - 1;
-}
-
-static void empilha(Pilha p, int v) {
-    if (pilhacheia(p))
-        System.out.println("PILHA CHEIA!");
-    else
-        p.itens[++p.topo] = v;
-}
-
-static int desempilha(Pilha p) {
-    if (pilhavazia(p)) {
-        System.out.println("PILHA VAZIA!");
-        return 0;
+    public Pilha() {
+        iniciapilha();
     }
-    return p.itens[p.topo--];
+
+    public void iniciapilha() {
+        topo = -1;
+    }
+
+    public boolean pilhavazia() {
+        return topo == -1;
+    }
+
+    public boolean pilhacheia() {
+        return topo == MAX - 1;
+    }
+
+    public void empilha(int v) {
+        if (pilhacheia())
+            System.out.println("PILHA CHEIA!");
+        else
+            itens[++topo] = v;
+    }
+
+    public int desempilha() {
+        if (pilhavazia()) {
+            System.out.println("PILHA VAZIA!");
+            return 0;
+        }
+        return itens[topo--];
+    }
 }
 ```
 
@@ -121,26 +140,23 @@ não é um inteiro:
 import java.util.Scanner;
 
 public class ParesImpares {
-    //... incluir aqui as declaracoes e metodos de pilha
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         Pilha pares = new Pilha(), impares = new Pilha();
         int x;
-        iniciapilha(pares);
-        iniciapilha(impares);
         while (sc.hasNextInt()) {
             x = sc.nextInt();
             if (x % 2 == 0)
-                empilha(pares, x);
+                pares.empilha(x);
             else
-                empilha(impares, x);
+                impares.empilha(x);
         }
         System.out.printf("Pares, do ultimo ao primeiro:   ");
-        while (!pilhavazia(pares))
-            System.out.printf("%d ", desempilha(pares));
+        while (!pares.pilhavazia())
+            System.out.printf("%d ", pares.desempilha());
         System.out.printf("\nImpares, do ultimo ao primeiro: ");
-        while (!pilhavazia(impares))
-            System.out.printf("%d ", desempilha(impares));
+        while (!impares.pilhavazia())
+            System.out.printf("%d ", impares.desempilha());
         System.out.printf("\n");
     }
 }
@@ -148,9 +164,10 @@ public class ParesImpares {
 
 ### Avaliação de expressões
 
-A avaliação de expressões em notação posfixa (classe `Avalia`), com a mesma pilha. A
-expressão é uma `String`: `expr.charAt(i)` faz o papel de `expr[i]`, e o fim da
-expressão é dado por `expr.length()`, em vez do caractere nulo do C. O método
+A avaliação de expressões em notação posfixa (classe `Avalia`), com a mesma classe
+`Pilha`. A função `avalia` vira um método do objeto `Avalia`, que cria a sua pilha `P` a
+cada expressão. A expressão é uma `String`: `expr.charAt(i)` faz o papel de `expr[i]`, e
+o fim da expressão é dado por `expr.length()`, em vez do caractere nulo do C. O método
 `Character.isDigit` substitui a função `isdigit`, e `sc.next()` lê a próxima palavra da
 entrada, como `scanf("%99s", ...)`. Uma divisão por zero (como em `80/`) interrompe o
 programa nas duas linguagens: em Java, com a exceção `ArithmeticException`.
@@ -160,35 +177,33 @@ import java.util.Scanner;
 
 public class Avalia {
 
-    /*... incluir aqui as rotinas para PILHA ...*/
-
-    static int avalia(String expr) {
+    public int avalia(String expr) {
         int i, x, y;
         Pilha P = new Pilha();
-        iniciapilha(P);
         for (i = 0; i < expr.length(); i++) {
             if (Character.isDigit(expr.charAt(i)))
-                empilha(P, expr.charAt(i) - '0');
+                P.empilha(expr.charAt(i) - '0');
             else {
-                x = desempilha(P);       /* operando da direita */
-                y = desempilha(P);       /* operando da esquerda */
+                x = P.desempilha();       /* operando da direita */
+                y = P.desempilha();       /* operando da esquerda */
                 switch (expr.charAt(i)) {
-                    case '+': empilha(P, y + x); break;
-                    case '-': empilha(P, y - x); break;
-                    case '*': empilha(P, y * x); break;
-                    case '/': empilha(P, y / x); break;
+                    case '+': P.empilha(y + x); break;
+                    case '-': P.empilha(y - x); break;
+                    case '*': P.empilha(y * x); break;
+                    case '/': P.empilha(y / x); break;
                 }
             }
         }
-        return desempilha(P);
+        return P.desempilha();
     }
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
+        Avalia a = new Avalia();
         String expr;
         while (sc.hasNext()) {
             expr = sc.next();
-            System.out.printf("%s = %d\n", expr, avalia(expr));
+            System.out.printf("%s = %d\n", expr, a.avalia(expr));
         }
     }
 }
