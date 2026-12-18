@@ -113,6 +113,12 @@ maior está na penúltima, e assim por diante. No pior caso (vetor em ordem decr
 são feitas cerca de $n$ passagens com $n - 1$ comparações cada, ou seja, o método é
 $O(n^2)$.
 
+::: {.simulador tipo="ordenacao" metodo="bolha" valores="35 12 48 7 23 16"}
+**O método da bolha.** Cada par de vizinhos fora de ordem é trocado; ao fim de cada
+passagem, o maior elemento ainda não posicionado chega ao fim do vetor (em verde).
+Abaixo, as comparações e as trocas feitas até o momento.
+:::
+
 ### Ordenação por seleção
 
 Nos métodos de ordenação por seleção, a ordenação é feita pela seleção sucessiva do
@@ -141,6 +147,12 @@ A repetição interna procura a posição `menor` do menor elemento do segmento
 `v[i..n-1]`; em seguida, esse elemento é trocado com `v[i]`. Independentemente da
 entrada, o método faz $\frac{n(n-1)}{2}$ comparações, portanto é $\Theta(n^2)$, mas faz
 apenas $n - 1$ trocas.
+
+::: {.simulador tipo="ordenacao" metodo="selecao" valores="35 12 48 7 23 16"}
+**Ordenação por seleção, com o mesmo vetor.** Em azul, o menor elemento encontrado até
+o momento no segmento `v[i..n-1]`. Compare o número de trocas com o do método da
+bolha.
+:::
 
 ### Ordenação por inserção
 
@@ -171,6 +183,11 @@ elementos maiores que `x` são deslocados uma posição para a direita, abrindo 
 para `x`. No melhor caso (vetor já ordenado), a repetição interna não executa nenhuma
 vez, e o método é $O(n)$; no pior caso (vetor em ordem decrescente), é $O(n^2)$.
 
+::: {.simulador tipo="ordenacao" metodo="insercao" valores="35 12 48 7 23 16"}
+**Ordenação por inserção, com o mesmo vetor.** O elemento `x` sai do vetor (tracejado),
+os maiores que ele são deslocados para a direita, e `x` entra no espaço aberto.
+:::
+
 ## Métodos mais eficientes
 
 Apresentamos a seguir três métodos de ordenação, um de cada classe, que são mais
@@ -194,6 +211,11 @@ $\langle 5, 10, 18, 20, 12, 28 \rangle$. Com $k = 2$, há dois segmentos, o das 
 pares, $\langle 5, 18, 12 \rangle$, e o das ímpares, $\langle 10, 20, 28 \rangle$;
 depois de ordená-los, o vetor fica $\langle 5, 10, 12, 20, 18, 28 \rangle$. Por fim, com
 $k = 1$, é feita uma ordenação por inserção comum, que só precisa trocar o 20 e o 18.
+
+::: {.simulador tipo="ordenacao" metodo="shell" valores="20 12 28 5 10 18" incrementos="3 2 1"}
+**O exemplo da @fig-shellsort.** Com os incrementos 3, 2 e 1, cada passada ordena por
+inserção os segmentos de elementos a distância $h$ (destacados em azul).
+:::
 
 O método tem esse nome porque foi inventado por D. L. Shell, em 1959, e porque o
 desenho do exemplo lembra conchas (*shells*) apoiadas umas sobre as outras. Uma das
@@ -238,6 +260,11 @@ void shellsort(int *v, int n)
     } while (h != 1);
 }
 ```
+
+::: {.simulador tipo="ordenacao" metodo="shell" valores="44 9 31 70 18 3 56 25 61 12 37 50"}
+**O *shellsort* com os incrementos do código.** Com $n = 12$, o primeiro valor de
+$h = 3h + 1$ maior ou igual a $n$ é 13, e as passadas usam $h = 4$ e $h = 1$.
+:::
 
 ### Quicksort
 
@@ -301,6 +328,13 @@ mesma para cada segmento que tenha mais de um elemento. Em média, o *quicksort*
 $O(n \log n)$; no pior caso, quando o pivô escolhido é sempre o menor ou o maior
 elemento da partição, ele é $O(n^2)$.
 
+::: {.simulador tipo="ordenacao" metodo="quick" valores="38 81 22 48 13 69 93 14 45 58"}
+**O *quicksort* de Wirth.** O colchete marca a partição `v[esq..dir]` de cada chamada
+de `ordena`, e o pivô aparece em roxo. Ao fim de cada partição, os elementos de
+`v[esq..j]` (em azul) são menores ou iguais ao pivô, e os de `v[i..dir]` (em
+laranja), maiores ou iguais.
+:::
+
 #### Implementação segundo Cormen
 
 Cormen *et al.* [@cormen2002] apresentam outra forma de particionar: o pivô é o último
@@ -343,6 +377,12 @@ void quickSort(int *v, int n)
     qSort(v, 0, n - 1);
 }
 ```
+
+::: {.simulador tipo="ordenacao" metodo="cormen" valores="38 81 22 48 13 69 93 14 45 58"}
+**O *quicksort* de Cormen, com o mesmo vetor.** O pivô é o último elemento da
+partição; o segmento dos elementos menores ou iguais a ele (em azul) cresce a partir
+da esquerda, e o pivô termina logo depois dele, na sua posição definitiva.
+:::
 
 ### Heapsort
 
@@ -456,6 +496,13 @@ Como a árvore é completa, a sua altura é $\lfloor \log_2 n \rfloor$, e cada c
 `refaz` faz no máximo esse número de trocas. Assim, o *heapsort* é $O(n \log n)$ mesmo
 no pior caso.
 
+::: {.simulador tipo="ordenacao" metodo="heap" valores="15 8 23 4 42 16 9"}
+**O *heapsort*.** O vetor aparece também como árvore binária completa, com o índice de
+cada posição ao lado do nó. Na primeira fase, `refaz` monta o *heap*; na segunda, a
+raiz vai para o fim da árvore, que diminui, e `refaz` reinsere o valor que subiu
+para a raiz.
+:::
+
 ### Ordenação parcial
 
 O problema da **ordenação parcial** (relacionado, na literatura, ao problema de
@@ -500,6 +547,22 @@ void selecaoparcial(int *v, int n, int k)
 O custo passa a ser $O(kn)$ em vez de $O(n^2)$. Os outros métodos apresentados também
 podem ser modificados para produzir uma ordenação parcial dos dados; o *heapsort*, por
 exemplo, pode parar depois de retirar $k$ elementos do *heap*.
+
+::: {.simulador tipo="ordenacao" metodo="parcial" valores="16 22 18 25 12 20 17" k="3"}
+**A ordenação parcial da @tbl-ordenacao-parcial.** A repetição externa da seleção é
+executada só $k = 3$ vezes.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, escolha o método, digite o vetor (até 14 valores positivos) ou
+gere um vetor aleatório, e compare o número de comparações e de trocas dos métodos
+para a mesma entrada. Use-o também para conferir os exercícios 1, 4 e 5.
+:::
+
+::: {.simulador tipo="ordenacao" controles="completo"}
+**Experimente.** Digite o vetor, escolha o método e clique em Ordenar (ou tecle
+Enter); Aleatório gera um vetor de 8 valores.
+:::
 
 ## Ordenação externa
 

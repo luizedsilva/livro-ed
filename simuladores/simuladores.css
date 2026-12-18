@@ -273,3 +273,29 @@
 .hash-svg .hash-tent { font: italic 600 12px var(--bs-font-monospace, monospace); fill: #a8650a; }
 .hash-svg .hash-painel { font: 12px var(--bs-font-monospace, monospace); fill: #333; white-space: pre; }
 .hash-svg .hash-painel.forte { font-weight: 700; fill: #1f2933; }
+
+/* ---------- ordenação (ordenacao.js) ---------- */
+.ord-svg text { dominant-baseline: central; text-anchor: middle; }
+.ord-barra rect { fill: #b7c7de; stroke: #4a6fa5; stroke-width: 1.2; }
+.ord-barra text { font: 600 12px system-ui, sans-serif; fill: #1f2933; }
+.ord-barra.comp rect   { fill: #f5b84a; stroke: #a8650a; stroke-width: 2; }
+.ord-barra.troca rect  { fill: #f4a6a6; stroke: #b03030; stroke-width: 2; }
+.ord-barra.mudou rect  { fill: #f5b84a; stroke: #a8650a; stroke-width: 2; }
+.ord-barra.menor rect  { fill: #8fb3e8; stroke: #2f5f9e; stroke-width: 2.4; }
+.ord-barra.pivo rect   { fill: #c9b3ea; stroke: #6a4c93; stroke-width: 2.4; }
+.ord-barra.pronto rect { fill: #9fd9a8; stroke: #2e7d3a; }
+.ord-barra.ordenado rect, .ord-barra.segmento rect { fill: #dbe6f5; stroke: #2f5f9e; stroke-width: 2; }
+.ord-barra.esq rect    { fill: #cfe3f7; stroke: #2f5f9e; }
+.ord-barra.dir rect    { fill: #f7e3cf; stroke: #a8650a; }
+.ord-barra.fora        { opacity: .35; }
+.ord-barra.flut rect   { fill: #fff3d6; stroke: #a8650a; stroke-width: 2; stroke-dasharray: 4 2; }
+.ord-svg .ord-base { stroke: #8a94a3; stroke-width: 1.2; }
+.ord-svg .ord-ind  { font: 11px var(--bs-font-monospace, monospace); fill: #8a94a3; }
+.ord-svg .ord-tind { font: 10px var(--bs-font-monospace, monospace); fill: #8a94a3; text-anchor: start; }
+.ord-svg .ord-faixa { fill: none; stroke: #6a4c93; stroke-width: 1.5; }
+.ord-no circle { fill: #b7c7de; stroke: #4a6fa5; stroke-width: 1.6; }
+.ord-no text { font: 600 12px system-ui, sans-serif; fill: #1f2933; }
+.ord-no.troca circle { fill: #f4a6a6; stroke: #b03030; stroke-width: 2.4; }
+.ord-no.comp circle, .ord-no.mudou circle { fill: #f5b84a; stroke: #a8650a; stroke-width: 2.4; }
+.sim-k { width: 3.5em; }
+.abb-svg .rn-rotulo { font: italic 600 12px var(--bs-font-monospace, monospace); fill: #a8650a; text-anchor: middle; }

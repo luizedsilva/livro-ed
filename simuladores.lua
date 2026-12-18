@@ -14,7 +14,8 @@
 --              "sbb" (inserção na árvore SBB), "avl" (inserção na árvore AVL)
 --              "rn" (árvore rubro-negra: inserção e remoção) "splay" (top-down)
 --              "digital" (modo palavras, trie ou patricia) "arvoreb" (árvore B)
---              ou "hash" (espalhamento: modo externo ou aberto)
+--              "hash" (espalhamento: modo externo ou aberto)
+--              ou "ordenacao" (métodos de ordenação interna)
 --   modo       lista: "ponteiros" (padrão, malloc/free) ou "vetor" (com/dispo)
 --   preparo    lista: operações feitas sem animação, antes do roteiro
 --   inicial    splay: "abb" monta os valores como numa árvore binária de busca comum
@@ -22,6 +23,9 @@
 --   codigo     digital (trie, patricia): "livro" (tabela do livro) ou "ascii"
 --   ordem      arvoreb: ordem m da árvore B (padrão 2)
 --   funcao     hash (aberto): "hashcode" (padrão), "soma" ou "pesos"
+--   metodo     ordenacao: bolha, selecao, insercao, shell, quick, cormen, heap, parcial
+--   incrementos ordenacao (shell): incrementos, por exemplo "3 2 1"
+--   k          ordenacao (parcial): quantos elementos ordenar
 --   tamanho    pilha e fila: tamanho do vetor (MAX ou TAMFILA)
 --   valores    estrutura inicial, montada sem animação
 --   roteiro    operações animadas, separadas por ";"
@@ -34,6 +38,7 @@
 --              digital: inserir, buscar, listar (palavras), limpar
 --              arvoreb: inserir, remover, buscar, limpar, ordem
 --              hash: inserir, remover, buscar, limpar
+--              ordenacao: sem roteiro; ordena o vetor de valores pelo método
 --   controles  "roteiro" (padrão: só os botões de reprodução) ou "completo"
 --              (o leitor também digita valores e escolhe as operações)
 --
@@ -60,7 +65,7 @@ local function carrega(tipo)
     quarto.doc.include_text("in-header",
       '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
   end
-  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash") and not carregados["sim-base"] then
+  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao") and not carregados["sim-base"] then
     carregados["sim-base"] = true
     quarto.doc.include_text("in-header",
       '<script src="' .. dir .. 'sim-base.js" defer></script>')
@@ -79,7 +84,7 @@ local function div(el)
   local tipo = el.attributes["tipo"] or "abb"
   carrega(tipo)
   local attrs = ""
-  for _, a in ipairs({ "valores", "roteiro", "controles", "tamanho", "modo", "preparo", "inicial", "bits", "codigo", "ordem", "funcao" }) do
+  for _, a in ipairs({ "valores", "roteiro", "controles", "tamanho", "modo", "preparo", "inicial", "bits", "codigo", "ordem", "funcao", "metodo", "incrementos", "k" }) do
     if el.attributes[a] then
       attrs = attrs .. " data-" .. a .. '="' .. escape_html(el.attributes[a]) .. '"'
     end
