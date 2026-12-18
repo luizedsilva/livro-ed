@@ -160,6 +160,12 @@ nova raiz é criada, contendo apenas a chave central, e a árvore B cresce um n�
 Note que a árvore B cresce **para cima**, pela raiz, e não pelas folhas; é por isso
 que todas as folhas permanecem sempre no mesmo nível.
 
+::: {.simulador tipo="arvoreb" valores="3 7 10 16 20 9 25 29" roteiro="inserir 14"}
+**A inserção da @fig-b-insere, passo a passo.** A busca chega à folha cheia 16, 20,
+25, 29. Com o 14, ela ficaria com cinco registros: é dividida, e o 20, o registro
+central, sobe para a raiz. Cada registro é uma caixa que se move entre as páginas.
+:::
+
 ## Remoção na árvore B
 
 Quando a página que contém o registro a ser retirado é uma página folha, a operação é
@@ -212,6 +218,18 @@ ordem $m = 2$:
   tem exatamente $m$ registros, e nova fusão é feita, agora com a chave 30 da raiz: a
   página resultante, 10, 20, 30, 40, passa a ser a nova raiz, e a árvore diminui um
   nível.
+
+::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8" roteiro="remover 28"}
+**Remoção da chave 28: redistribuição.** A árvore é a da parte *a* da
+@fig-b-remove. A folha que fica com um só registro recebe o 20 da página pai, e o 17
+sobe da vizinha.
+:::
+
+::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8" roteiro="remover 52"}
+**Remoção da chave 52: duas fusões.** A partir da mesma árvore, a primeira fusão
+deixa a página pai com um só registro, e a segunda esvazia a raiz: a árvore diminui
+um nível.
+:::
 
 ## Árvore B\* {#sec-arvore-b-estrela}
 
@@ -745,6 +763,24 @@ ARVORE:
   Dir: 40
   Nivel1: 43 45 50 55
 ```
+
+::: {.simulador tipo="arvoreb" roteiro="inserir 20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8"}
+**A construção da árvore, inserção por inserção.** As vinte chaves do exemplo são
+inseridas, a partir de uma árvore vazia, como faz a classe `Main`. Observe as
+divisões de página e as duas vezes em que a raiz é dividida e a árvore cresce um
+nível.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira, pesquise e remova as chaves que quiser, numa árvore B
+de ordem 1, 2 ou 3 (mudar a ordem esvazia a árvore). Use-o também para conferir os
+exercícios 2, 3 e 4.
+:::
+
+::: {.simulador tipo="arvoreb" controles="completo"}
+**Experimente.** Digite uma ou mais chaves e use Inserir (ou Enter), Buscar e
+Remover. Limpar esvazia a árvore.
+:::
 
 ## Outra implementação
 

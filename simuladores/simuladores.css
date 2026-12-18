@@ -227,3 +227,22 @@
 .dig-cel.feito text  { fill: #8a94a3; }
 .dig-cel.atual rect  { fill: #f5b84a; stroke: #a8650a; }
 .dig-cel.difere rect { fill: #f4a6a6; stroke: #b03030; }
+
+/* ---------- árvore B (arvoreb.js) ---------- */
+.btr-pag .btr-fundo { fill: #fff; stroke: #4a6fa5; stroke-width: 1.6; }
+.btr-pag line { stroke: #b9c7da; stroke-width: 1; }
+.btr-pag.caminho .btr-fundo  { fill: #fff8e8; stroke: #c98a1a; }
+.btr-pag.atual .btr-fundo    { fill: #fff3d6; stroke: #a8650a; stroke-width: 3; }
+.btr-pag.mudou .btr-fundo    { fill: #eef8f0; stroke: #2e7d3a; stroke-width: 2.6; }
+.btr-pag.novo .btr-fundo     { fill: #eef8f0; stroke: #2e7d3a; stroke-width: 2.6; }
+.btr-pag.cheia .btr-fundo, .btr-pag.deficiente .btr-fundo { fill: #fdeeee; stroke: #b03030; stroke-width: 3; }
+.btr-pag.vizinha .btr-fundo  { fill: #f3eefb; stroke: #6a4c93; stroke-width: 2.6; }
+.btr-pag.solta .btr-fundo    { stroke-dasharray: 5 3; }
+.btr-chave rect { fill: #dbe6f5; stroke: #4a6fa5; stroke-width: 1; }
+.btr-chave text { font: 600 12px system-ui, sans-serif; fill: #1f2933; text-anchor: middle; dominant-baseline: central; }
+.btr-chave.achado rect, .btr-chave.novo rect { fill: #9fd9a8; stroke: #2e7d3a; stroke-width: 2; }
+.btr-chave.sobe rect    { fill: #f5b84a; stroke: #a8650a; stroke-width: 2; }
+.btr-chave.remover rect { fill: #f4a6a6; stroke: #b03030; stroke-width: 2; }
+.btr-svg .btr-raiz { font: italic 11px system-ui, sans-serif; fill: #8a94a3; dominant-baseline: central; }
+.sim-rot { font-size: .9em; color: #57606a; }
+.sim-sel { margin-left: .2em; }
