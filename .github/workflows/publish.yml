@@ -1,8 +1,12 @@
 name: Publish Quarto Book
 
+# Publicação automática desligada enquanto o repositório for privado (o
+# GitHub Pages não está ativado). Para voltar a publicar a cada push, depois
+# de tornar o repositório público e ativar o Pages (Settings > Pages >
+# Source: GitHub Actions), descomente as linhas de "push".
 on:
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
   workflow_dispatch:
 
 permissions:
