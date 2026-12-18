@@ -77,7 +77,7 @@ Nesta reestruturação, o avô de $x$ não é considerado: ela é usada quando $
 $x$, é a raiz da árvore. O nó $x$ está à esquerda (direita) do nó $y$, e a
 reestruturação é uma rotação simples, conforme a @fig-zig.
 
-![Operação zig: $x$ é filho esquerdo de $y$, a raiz.](images/zig.png){#fig-zig width=90% fig-alt="À esquerda, y é a raiz, com o filho esquerdo x e a subárvore T3; x tem T1 e T2. À direita, depois da rotação, x é a raiz, com T1 à esquerda e y à direita; y tem T2 e T3."}
+![Operação zig: $x$ é filho esquerdo de $y$, a raiz.](images/zig.png){#fig-zig width=90% fig-alt="À esquerda, y é a raiz, com o filho esquerdo x e a subárvore T4; x tem o filho esquerdo w e a subárvore T3; w tem T1 e T2. À direita, depois da rotação, x é a raiz, com w à esquerda e y à direita; w tem T1 e T2, e y tem T3 e T4."}
 
 A operação *splay* consiste em repetir as reestruturações zig-zig e zig-zag sobre o nó
 $x$, que sobe dois níveis a cada passo, até que $x$ se torne a raiz da árvore $T$. Se o

@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<script>window.EXCALIDRAW_ASSET_PATH = "https://cdn.jsdelivr.net/npm/@excalidraw/excalidraw@0.18.0/dist/prod/";</script>
+<script type="module">
+import { exportToSvg } from "https://esm.sh/@excalidraw/excalidraw@0.18.0?deps=react@19.0.0,react-dom@19.0.0";
+const q = new URLSearchParams(location.search);
+const files = q.get("files").split(",");
+const escala = Number(q.get("escala") || 3);
+// garante que as fontes do Excalidraw estejam carregadas antes de desenhar
+async function carregaFontes(els) {
+  const nomes = {1:"Virgil",2:"Helvetica",3:"Cascadia",5:"Excalifont",6:"Nunito",7:"Lilita One",8:"Comic Shanns",9:"Liberation Sans"};
+  const txt = els.filter(e => e.type === "text").map(e => e.text).join("") + "abcABC0123";
+  for (const ff of new Set(els.filter(e => e.type === "text").map(e => e.fontFamily)))
+    if (nomes[ff]) { try { await document.fonts.load(`20px "${nomes[ff]}"`, txt); } catch (e) {} }
+  await document.fonts.ready;
+}
+for (const f of files) {
+  try {
+    await fetch("/log/inicio-" + encodeURIComponent(f), {method:"POST", body:"x"});
+    const cena = await (await fetch("/in/" + encodeURIComponent(f))).json();
+    const opts = { elements: cena.elements, appState: { ...(cena.appState||{}), exportBackground: true, viewBackgroundColor: "#ffffff", exportEmbedScene: false }, files: cena.files || {} };
+    const svg = await exportToSvg({ ...opts, exportPadding: 10 });
+    await carregaFontes(cena.elements);
+    // PNG a partir do SVG, que traz as fontes embutidas
+    const texto = svg.outerHTML;
+    const img = new Image();
+    await new Promise((ok, falha) => { img.onload = ok; img.onerror = falha; img.src = URL.createObjectURL(new Blob([texto], { type: "image/svg+xml" })); });
+    await new Promise(r => setTimeout(r, 50));
+    await fetch("/log/img-" + encodeURIComponent(f), {method:"POST", body:"x"});
+    const w = Number(svg.getAttribute("width")), h = Number(svg.getAttribute("height"));
+    const cv = document.createElement("canvas"); cv.width = Math.round(w * escala); cv.height = Math.round(h * escala);
+    const ctx = cv.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+    await fetch("/out/" + encodeURIComponent(f) + ".png", { method: "POST", body: blob });
+    await fetch("/out/" + encodeURIComponent(f) + ".svg", { method: "POST", body: svg.outerHTML });
+  } catch (e) {
+    await fetch("/erro/" + encodeURIComponent(f), { method: "POST", body: String(e.stack || e) });
+  }
+}
+await fetch("/fim", { method: "POST", body: "ok" });
+</script></body></html>
