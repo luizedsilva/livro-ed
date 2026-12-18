@@ -350,3 +350,23 @@
 .abb-no.arv-h.novo circle, .abb-no.arv-h.achado circle { fill: #9fd9a8; stroke: #2e7d3a; stroke-width: 2.6; }
 .arv-cod { display: inline-block; margin-right: .7em; font-family: var(--bs-font-monospace, monospace); }
 .arv-cod.novo { color: #a8650a; font-weight: 700; }
+
+/* ---------- preenchimento de regiões (colorir.js) ---------- */
+.col-svg text { dominant-baseline: central; }
+.col-svg.clicavel { cursor: crosshair; }
+.col-dica { color: #6b7280; font-size: .85em; margin-right: .4em; }
+.col-px { stroke: #e3e7ed; stroke-width: .6; }
+.col-px.c0 { fill: #fff; } .col-px.c1 { fill: #9fb4d4; } .col-px.c2 { fill: #8fd19a; }
+.col-px.c3 { fill: #c9b3ea; } .col-px.c4 { fill: #f5b84a; }
+.col-fila { fill: #1f2933; }
+.col-viz { fill: none; stroke: #6a4c93; stroke-width: 1.4; stroke-dasharray: 3 2; }
+.col-atual { fill: none; stroke: #b03030; stroke-width: 2.6; }
+.col-novo { fill: none; stroke: #2e7d3a; stroke-width: 2.6; }
+.col-svg .col-erro { font: 700 13px system-ui, sans-serif; fill: #b03030; text-anchor: middle; }
+.col-svg .col-eixo { font: 8px system-ui, sans-serif; fill: #9aa4b1; text-anchor: middle; }
+.col-item rect { fill: #eef2f8; stroke: #8a9bb5; }
+.col-item.novo rect { fill: #e6f5e9; stroke: #2e7d3a; stroke-width: 1.6; }
+.col-svg .col-item text { font: 11px var(--bs-font-monospace, monospace); fill: #1f2933; }
+.col-svg .col-ptr { font: italic 11px system-ui, sans-serif; fill: #8a94a3; }
+.col-svg .rec-tit { font: 600 10px system-ui, sans-serif; fill: #8a94a3; text-transform: uppercase; letter-spacing: .03em; }
+.col-svg .abb-vazia { font-size: 12px; }

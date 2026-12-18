@@ -17,7 +17,8 @@
 --              "hash" (espalhamento: modo externo ou aberto)
 --              "ordenacao" (métodos de ordenação interna)
 --              "recursao" (modo fatorial ou hanoi; valores = n)
---              ou "arvore" (modo caminhamento, construcao ou huffman)
+--              "arvore" (modo caminhamento, construcao ou huffman)
+--              ou "colorir" (preenchimento de regiões com fila; valores = i j cor)
 --   modo       lista: "ponteiros" (padrão, malloc/free) ou "vetor" (com/dispo)
 --   preparo    lista: operações feitas sem animação, antes do roteiro
 --   inicial    splay: "abb" monta os valores como numa árvore binária de busca comum
@@ -68,7 +69,7 @@ local function carrega(tipo)
     quarto.doc.include_text("in-header",
       '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
   end
-  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao" or tipo == "recursao" or tipo == "arvore") and not carregados["sim-base"] then
+  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao" or tipo == "recursao" or tipo == "arvore" or tipo == "colorir") and not carregados["sim-base"] then
     carregados["sim-base"] = true
     quarto.doc.include_text("in-header",
       '<script src="' .. dir .. 'sim-base.js" defer></script>')

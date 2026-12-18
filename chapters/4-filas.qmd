@@ -263,6 +263,14 @@ espera que o usuário tecle Enter (com `getchar`), de modo que se pode acompanha
 pintura se espalhando, ponto a ponto. Ao final, todos os asteriscos da figura terão
 sido trocados por pontos (`.`), o caractere usado para a cor 4.
 
+::: {.simulador tipo="colorir" valores="4 4 4" controles="completo"}
+**A função `colorir` pintando a figura a partir do ponto (4, 4).** O ponto com borda
+vermelha acaba de sair da fila, e os seus vizinhos aparecem tracejados; o ponto com
+borda verde acaba de ser pintado e de entrar na fila. Os pontos com uma bolinha estão
+na fila, mostrada à direita com as posições do vetor `elem`. Depois, escolha outra
+cor e clique num ponto da imagem para pintar a região dele.
+:::
+
 Repare que `colorir` não verifica se os vizinhos estão dentro da imagem. Nesse
 exemplo, isso não causa problemas, porque a figura não encosta nas bordas: há sempre
 uma "moldura" de pontos com a cor 0 em volta dela. Para colorir uma região que toca a
