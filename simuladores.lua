@@ -9,13 +9,17 @@
 --   :::
 --
 -- Atributos:
---   tipo       "abb" (árvore binária de busca), "pilha" ou "fila" (fila circular)
+--   tipo       "abb" (árvore binária de busca), "pilha", "fila" (fila circular)
+--              ou "lista" (lista ordenada encadeada)
+--   modo       lista: "ponteiros" (padrão, malloc/free) ou "vetor" (com/dispo)
+--   preparo    lista: operações feitas sem animação, antes do roteiro
 --   tamanho    pilha e fila: tamanho do vetor (MAX ou TAMFILA)
 --   valores    estrutura inicial, montada sem animação
 --   roteiro    operações animadas, separadas por ";"
 --              abb:   inserir, buscar, remover, preordem, emordem, posordem, limpar
 --              pilha: empilhar, desempilhar, topo, iniciar, binario n, posfixa expr
 --              fila:  inserir, retirar, iniciar
+--              lista: inserir, retirar, iniciar (valores são nomes)
 --   controles  "roteiro" (padrão: só os botões de reprodução) ou "completo"
 --              (o leitor também digita valores e escolhe as operações)
 --
@@ -42,7 +46,7 @@ local function carrega(tipo)
     quarto.doc.include_text("in-header",
       '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
   end
-  if (tipo == "pilha" or tipo == "fila") and not carregados["sim-base"] then
+  if (tipo == "pilha" or tipo == "fila" or tipo == "lista") and not carregados["sim-base"] then
     carregados["sim-base"] = true
     quarto.doc.include_text("in-header",
       '<script src="' .. dir .. 'sim-base.js" defer></script>')
@@ -61,7 +65,7 @@ local function div(el)
   local tipo = el.attributes["tipo"] or "abb"
   carrega(tipo)
   local attrs = ""
-  for _, a in ipairs({ "valores", "roteiro", "controles", "tamanho" }) do
+  for _, a in ipairs({ "valores", "roteiro", "controles", "tamanho", "modo", "preparo" }) do
     if el.attributes[a] then
       attrs = attrs .. " data-" .. a .. '="' .. escape_html(el.attributes[a]) .. '"'
     end

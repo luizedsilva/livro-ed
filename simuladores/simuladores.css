@@ -143,3 +143,34 @@
 .sim-flut.novo rect { stroke: #2e7d3a; }
 .sim-flut.sai rect { stroke: #b03030; }
 .sim-flut.erro rect { stroke: #b03030; fill: #fde8e8; }
+
+/* ---------- lista encadeada (lista.js) ---------- */
+.sim-no rect { fill: #fff; stroke: #4a6fa5; stroke-width: 1.6; }
+.sim-no rect.info { fill: #dbe6f5; }
+.sim-no rect.mudou, .sim-linha rect.mudou { fill: #f5b84a; stroke: #a8650a; stroke-width: 2.4; }
+.sim-no.atual rect.info { fill: #fff3d6; stroke: #c98a1a; stroke-width: 2.4; }
+.sim-no.novo rect.info { fill: #9fd9a8; stroke: #2e7d3a; stroke-width: 2.4; }
+.sim-no.saindo rect.info { fill: #f4a6a6; stroke: #b03030; stroke-width: 2.4; }
+.sim-ligacao { stroke: #4a5568; stroke-width: 1.8; fill: none; }
+.sim-ligacao.mudou { stroke: #c98a1a; stroke-width: 2.6; }
+.sim-ponta { fill: #4a5568; }
+.sim-barra { stroke: #4a5568; stroke-width: 1.6; }
+.sim-ponto { fill: #4a5568; }
+.sim-var rect { fill: #fff; stroke: #4a5568; stroke-width: 1.6; }
+.sim-svg .sim-rotulo-var { font-weight: 700; font-family: var(--bs-font-monospace, monospace); }
+.sim-ptr line { stroke-width: 2; }
+.sim-svg .sim-ptr text { font-weight: 700; font-family: var(--bs-font-monospace, monospace); font-size: 12px; }
+.sim-ptr.ant line { stroke: #6a4c93; } .sim-svg .sim-ptr.ant text { fill: #6a4c93; }
+.sim-ptr.aux line { stroke: #c98a1a; } .sim-svg .sim-ptr.aux text { fill: #a8650a; }
+.sim-ptr.p line { stroke: #2e7d3a; }   .sim-svg .sim-ptr.p text { fill: #2e7d3a; }
+
+.sim-linha rect { fill: #fff; stroke: #8a9bb3; stroke-width: 1.2; transition: fill var(--sim-dur); }
+.sim-linha.cheia rect { fill: #dbe6f5; stroke: #4a6fa5; }
+.sim-linha.atual rect.info { fill: #fff3d6; stroke: #c98a1a; stroke-width: 2.2; }
+.sim-linha.novo rect.info { fill: #9fd9a8; stroke: #2e7d3a; stroke-width: 2.2; }
+.sim-linha.saindo rect.info { fill: #f4a6a6; stroke: #b03030; stroke-width: 2.2; }
+.sim-seta.com path { fill: #4a6fa5; } .sim-svg .sim-seta.com text { fill: #3d5c8a; }
+.sim-seta.dispo path { fill: #8a94a3; } .sim-svg .sim-seta.dispo text { fill: #57606a; }
+.sim-seta.ant path { fill: #6a4c93; } .sim-svg .sim-seta.ant text { fill: #6a4c93; }
+.sim-seta.aux path { fill: #c98a1a; } .sim-svg .sim-seta.aux text { fill: #a8650a; }
+.sim-seta.mudou text { text-decoration: underline; }

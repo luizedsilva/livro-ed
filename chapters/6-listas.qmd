@@ -455,6 +455,25 @@ Note que a busca nas duas operações pode parar antes do fim da lista: como a l
 está ordenada, ao encontrar um nome maior que o procurado já sabemos onde ele
 estaria.
 
+::: {.simulador tipo="lista" modo="vetor" tamanho="8" valores="Dirceu Alberto Carlos Bruno Fabio Gilda" preparo="retirar Fabio Gilda" roteiro="inserir Celso; retirar Alberto"}
+**A lista da @fig-listaencadeada, passo a passo.** `Celso` entra entre `Carlos`
+e `Dirceu`, ocupando a posição 5, a primeira livre; depois `Alberto`, o primeiro
+da lista, é retirado, e a posição 1 volta para o começo da lista de disponíveis.
+As posições em azul fazem parte da lista.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, o vetor tem 6 posições. Insira e retire nomes e acompanhe
+`com`, `dispo` e os campos `prox`: as posições ocupadas mudam de lugar no vetor,
+mas a lista continua em ordem alfabética. Tente também encher a lista e retirar
+um nome que não está nela.
+:::
+
+::: {.simulador tipo="lista" modo="vetor" tamanho="6" valores="Bia Davi" controles="completo"}
+**Experimente.** Digite um ou mais nomes e use Inserir (ou Enter) e Retirar.
+Iniciar devolve todas as posições à lista de disponíveis.
+:::
+
 ### Lista encadeada por alocação dinâmica de nós
 
 Com o encadeamento, resolvemos o problema do baixo desempenho das primitivas de
@@ -720,6 +739,23 @@ recebe o ponteiro `L` e **devolve** o novo valor do começo, por isso é chamada
 `L = insere(L, nome)`. Já a função `retira` recebe o **endereço** do ponteiro,
 `PtNo *L`, e altera o começo diretamente por meio de `*L`; por isso é chamada com
 `retira(&L, nome)`. As duas formas são corretas e muito usadas.
+
+::: {.simulador tipo="lista" valores="Bruno Dirceu" roteiro="inserir Carlos Alberto; retirar Bruno"}
+**As funções `insere` e `retira`, passo a passo.** `Carlos` entra no meio da
+lista e `Alberto`, no começo (o que muda `L`); depois `Bruno` é retirado. Os
+ponteiros `ant` e `aux` percorrem a lista, e o novo nó, apontado por `p`, aparece
+embaixo até ser ligado.
+:::
+
+::: {.content-visible when-format="html"}
+Experimente também inserir no fim da lista, retirar o último nó e retirar um nome
+que não está na lista.
+:::
+
+::: {.simulador tipo="lista" valores="Ana Caio" controles="completo"}
+**Experimente.** Digite um ou mais nomes e use Inserir (ou Enter) e Retirar.
+`L = inicia()` esvazia a lista.
+:::
 
 ## Lista circular
 
