@@ -20,7 +20,7 @@ Numa árvore binária balanceada com um milhão de chaves, uma pesquisa visita c
 A ideia da **árvore B** é guardar **muitas chaves em cada nó**, de modo que cada
 leitura do disco traga um bloco inteiro de chaves. Com mais filhos por nó, a árvore
 fica muito mais baixa, e o número de acessos ao disco cai drasticamente. A árvore B
-foi apresentada por Bayer e McCreight em 1972 como uma técnica para a organização e a
+foi apresentada por Bayer e McCreight [-@bayer1972] como uma técnica para a organização e a
 manutenção de arquivos, e até hoje é a base dos índices de sistemas de bancos de dados
 e de sistemas de arquivos. A apresentação e a implementação deste capítulo seguem
 @ziviani1999.
@@ -788,7 +788,7 @@ Remover. Limpar esvazia a árvore.
 
 A implementação a seguir é a tradução para C de uma implementação em Java de Robert
 Sedgewick e Kevin Wayne, da biblioteca que acompanha o livro *Algorithms* (4.ª
-edição); os nomes e os comentários em inglês do original foram mantidos. Ela organiza
+edição) [@sedgewick2011]; os nomes e os comentários em inglês do original foram mantidos. Ela organiza
 a árvore B de forma diferente: os registros ficam todos no último nível, e os níveis
 de cima servem apenas de índice para chegar até eles. Ela implementa uma **tabela de símbolos**, que associa a cada chave um valor, com as
 operações `put` (inserir) e `get` (pesquisar):

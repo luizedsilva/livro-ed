@@ -36,7 +36,7 @@ liberada pelo coletor de lixo.
 ```java
 /*-----------------------------------------------
  * Construcao da arvore binaria
- * Por Luiz Eduardo da Silva
+ * Baseado nos livros de Ziviani, Szwarcfiter e Veloso
  *-----------------------------------------------*/
 import java.io.IOException;
 
@@ -167,8 +167,6 @@ modo.
 ```java
 /*+----------------------------------------------------------------+
   | Tecnica de compactacao pelo metodo de HUFFMAN.                 |
-  |                                                                |
-  | Por Luiz Eduardo da Silva                                      |
   | Baseado no codigo sugerido no livro do TENENBAUM               |
   +----------------------------------------------------------------+*/
 public class Huffman {

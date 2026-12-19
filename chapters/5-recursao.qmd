@@ -19,7 +19,7 @@ um problema usa a solução do mesmo problema numa instância menor, é a **recu
 ## Rotinas recursivas
 
 Uma rotina é chamada **recursiva** quando, na sua implementação, há uma chamada da
-própria rotina. Essa chamada recebe o nome de **chamada recursiva**. A recursividade é
+própria rotina [@tenenbaum1995]. Essa chamada recebe o nome de **chamada recursiva**. A recursividade é
 usada para simplificar a lógica de programação. Ela quase sempre substitui uma
 repetição e, como tal, deve ter uma condição que determine a interrupção da repetição,
 isto é, da recursão. Por outro lado, a solução recursiva de um problema é quase sempre

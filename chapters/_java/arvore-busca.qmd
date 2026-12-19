@@ -120,7 +120,7 @@ capítulo, a saída é igual à do programa em C.
 ```java
 /*+--------------------------------------------------------+
   | Arvore binaria de busca                                |
-  | Por Luiz Eduardo da Silva                              |
+  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso    |
   +--------------------------------------------------------+*/
 import java.util.Scanner;
 

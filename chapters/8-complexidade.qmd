@@ -33,7 +33,7 @@ simples. Por isso, adotamos duas simplificações no modelo:
 
 Para medir o custo de execução de um algoritmo pelo método analítico, é comum definir
 uma **função de custo**, ou **função de complexidade**, $f$, em que $f(n)$ é a medida
-do custo necessário para resolver um problema de tamanho $n$. Se $f(n)$ é a quantidade
+do custo necessário para resolver um problema de tamanho $n$ [@ziviani1999]. Se $f(n)$ é a quantidade
 de tempo necessária para resolver o problema de tamanho $n$, $f$ é a função de
 **complexidade de tempo**; se $f(n)$ é a quantidade de memória necessária, $f$ é a
 função de **complexidade de espaço**.

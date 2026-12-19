@@ -33,7 +33,7 @@ Uma **lista linear** é um conjunto de $n \geq 0$ nós $x_1, x_2, \ldots, x_n$,
 organizados estruturalmente de forma a refletir as posições relativas dos nós. Se
 $n > 0$, então $x_1$ é o primeiro nó; para $1 < k < n$, o nó $x_k$ é precedido pelo
 nó $x_{k-1}$ e seguido pelo nó $x_{k+1}$; e $x_n$ é o último nó. Quando $n = 0$,
-dizemos que a lista é **vazia**.
+dizemos que a lista é **vazia** [@szwarcfiter1994].
 :::
 
 ### Operações primitivas
@@ -231,7 +231,8 @@ maiúsculas); o getchar() final, que apenas segurava a janela, foi removido. -->
 ```{.c .executavel entrada="I\nCarlos\nI\nAna\nI\nBruno\nR\nAna\n."}
 /*+---------------------------------------------------+
   | Implementacao de lista encadeada num vetor.       |
-  | Por Luiz Eduardo da Silva                         |
+  | Baseado nos livros de Ziviani,                    |
+  | Szwarcfiter e Veloso                              |
   +---------------------------------------------------+*/
 #include <stdio.h>
 #include <string.h>
@@ -620,7 +621,7 @@ fgets; o getchar() final, que apenas segurava a janela, foi removido. -->
 ```{.c .executavel entrada="Carlos\nAna\nBruno\n.\nAna\n."}
 /*+----------------------------------------------------------+
   | Implementacao de lista encadeada por alocacao dinamica.  |
-  | Por Luiz Eduardo da Silva                                |
+  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso      |
   +----------------------------------------------------------+*/
 #include <stdio.h>
 #include <stdlib.h>
@@ -910,7 +911,7 @@ do caso "[]". Comentários "//" trocados por "/* */". -->
 ```{.c .executavel}
 /*+-----------------------------------------------------+
   | Implementacao de Lista Generalizada                 |
-  | Por Luiz Eduardo da Silva.                          |
+  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso |
   +-----------------------------------------------------+*/
 #include <stdio.h>
 #include <stdlib.h>

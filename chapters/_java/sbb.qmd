@@ -7,7 +7,7 @@ O programa completo, com a classe `No`, as transformações, a inserção, a bus
 ```java
 /*---------------------------------------------------------
  Implementacao da Arvore SBB
- Por Luiz Eduardo da Silva
+ Baseado nos livros de Ziviani, Szwarcfiter e Veloso
  ---------------------------------------------------------*/
 package sbbTexto;
 

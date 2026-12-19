@@ -26,7 +26,7 @@ dados correspondente, a pilha, é uma das mais simples e mais úteis que vamos e
 ::: {#def-pilha}
 ## Pilha
 Uma **pilha** (em inglês, *stack*) é uma sequência de elementos em que as inserções
-e as remoções são feitas sempre na mesma extremidade, chamada **topo** da pilha.
+e as remoções são feitas sempre na mesma extremidade, chamada **topo** da pilha [@tenenbaum1995].
 :::
 
 Como só se mexe no topo, o último elemento que entrou é sempre o primeiro a sair.

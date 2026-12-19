@@ -83,7 +83,8 @@ C.
 ```java
 /*+---------------------------------------------------+
   | Implementacao de lista encadeada num vetor.       |
-  | Por Luiz Eduardo da Silva                         |
+  | Baseado nos livros de Ziviani,                    |
+  | Szwarcfiter e Veloso                              |
   +---------------------------------------------------+*/
 import java.util.Scanner;
 
@@ -389,7 +390,7 @@ Com a entrada do capítulo, a saída é igual à do programa em C.
 ```java
 /*+----------------------------------------------------------+
   | Implementacao de lista encadeada por alocacao dinamica.  |
-  | Por Luiz Eduardo da Silva                                |
+  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso      |
   +----------------------------------------------------------+*/
 import java.util.Scanner;
 
@@ -582,7 +583,7 @@ do fim, como o terminador de uma string em C. A saída é a mesma do programa em
 ```java
 /*+-----------------------------------------------------+
   | Implementacao de Lista Generalizada                 |
-  | Por Luiz Eduardo da Silva.                          |
+  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso |
   +-----------------------------------------------------+*/
 class ListaGen {
     static class No {

@@ -28,7 +28,7 @@ a primeira árvore balanceada proposta na literatura, a árvore AVL [@szwarcfite
 
 ## Árvore AVL
 
-Os matemáticos russos Adel'son-Vel'skii e Landis propuseram, em 1962, uma árvore que
+Os matemáticos russos Adel'son-Vel'skii e Landis [-@adelson1962] propuseram uma árvore que
 implementa esse conceito de balanceamento, chamada **árvore AVL** em referência às
 iniciais dos seus autores.
 

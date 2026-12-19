@@ -18,7 +18,7 @@ $O(\log n)$ comparações. O **espalhamento** (em inglês, *hashing*) segue outr
 caminho: em vez de comparar a chave procurada com outras chaves, ele **calcula**, a
 partir da própria chave, a posição da tabela onde ela deve estar. Se esse cálculo for
 bem feito, a pesquisa, a inserção e a remoção levam, em média, um tempo constante,
-independente do número de chaves armazenadas.
+independente do número de chaves armazenadas [@ziviani1999; @cormen2002].
 
 ::: {.callout-important title="Espalhamento não é a operação *splay*"}
 O termo *espalhamento* também aparece, em algumas traduções, associado às árvores
@@ -157,7 +157,7 @@ console) e o #include <string.h>, não usado, foram retirados. -->
 ```{.c .executavel}
 /*+--------------------------------------------------------------+
   | Implementacao de Tabela Hash                                 |
-  | Por Luiz Eduardo da Silva                                    |
+  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso          |
   +--------------------------------------------------------------+*/
 #include <stdio.h>
 #include <stdlib.h>
@@ -627,7 +627,7 @@ usadas, por exemplo, para verificar se um arquivo baixado da internet não foi
 alterado, para armazenar senhas e em assinaturas digitais.
 
 O **MD5** (*Message Digest 5*) é um algoritmo desse tipo, criado por Ronald Rivest e
-descrito no documento RFC 1321, de 1992. Ele recebe uma mensagem de comprimento
+descrito no documento RFC 1321 [@rivest1992]. Ele recebe uma mensagem de comprimento
 arbitrário e produz um resumo de 128 bits. A ideia é que seja computacionalmente
 inviável encontrar duas mensagens com o mesmo resumo, ou encontrar uma mensagem que
 tenha um resumo previamente escolhido.

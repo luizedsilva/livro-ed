@@ -231,7 +231,7 @@ situação em que a inserção é rápida.
 
 A implementação a seguir usa a sequência de incrementos $\ldots, 40, 13, 4, 1$, em que
 cada incremento é obtido do anterior por $h = 3h + 1$, recomendada por Knuth
-[@knuth1997]. A primeira repetição calcula o primeiro incremento maior ou igual a $n$; a
+[-@knuth1998]. A primeira repetição calcula o primeiro incremento maior ou igual a $n$; a
 cada passada, ele é dividido por 3. Observe que o corpo da passada é a ordenação por
 inserção, com o passo $h$ no lugar de 1.
 
@@ -282,7 +282,7 @@ Para particionar, escolhe-se um valor arbitrário, chamado **pivô**; percorre-s
 da esquerda para a direita até encontrar um elemento maior ou igual ao pivô e, em
 seguida, da direita para a esquerda, até encontrar um elemento menor ou igual ao pivô.
 Esses dois elementos são então trocados de posição. O processo continua até que os dois
-percursos se encontrem. O algoritmo a seguir, transcrito de Wirth, adota como pivô o
+percursos se encontrem. O algoritmo a seguir, transcrito de Wirth [-@wirth1976], adota como pivô o
 elemento central da partição; outros critérios, porém, podem ser usados para essa
 escolha.
 
@@ -806,7 +806,7 @@ na própria repetição `while (b > a)`.
  * Simulador do algoritmo de ordenacao externa
  * QUICKSORT EXTERNO
  *
- * Por Luiz Eduardo da Silva
+ * Baseado nos livros de Ziviani, Szwarcfiter e Veloso
  */
 #include <stdio.h>
 #include <stdlib.h>

@@ -301,7 +301,7 @@ com a classe `RandomAccessFile`, no lugar de `fseek`, `fread` e `fwrite`.
  * Simulador do algoritmo de ordenacao externa
  * QUICKSORT EXTERNO
  *
- * Por Luiz Eduardo da Silva
+ * Baseado nos livros de Ziviani, Szwarcfiter e Veloso
  */
 public class QuickSortExterno {
     static final int tamArq = 10;

@@ -175,7 +175,7 @@ acrescentou-se uma quebra de linha no fim da saída. -->
 ```{.c .executavel entrada="abg..c.de.f...."}
 /*-----------------------------------------------
  * Construcao da arvore binaria
- * Por Luiz Eduardo da Silva
+ * Baseado nos livros de Ziviani, Szwarcfiter e Veloso
  *-----------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h>
@@ -298,7 +298,7 @@ compactação de textos.
 
 ## Algoritmo de Huffman
 
-O **algoritmo de Huffman** é um método para compactar um texto de forma ótima, sob
+O **algoritmo de Huffman** [@huffman1952] é um método para compactar um texto de forma ótima, sob
 certos critérios. O texto é composto de símbolos $S = \{s_1, s_2, \ldots, s_n\}$,
 $n > 1$, dos quais se conhece a **frequência** $f_i$ de ocorrência de cada símbolo no
 texto, ou seja, o símbolo $s_i$ aparece $f_i$ vezes no texto, para
@@ -445,8 +445,6 @@ caracteres. -->
 ```{.c .executavel}
 /*+----------------------------------------------------------------+
   | Tecnica de compactacao pelo metodo de HUFFMAN.                 |
-  |                                                                |
-  | Por Luiz Eduardo da Silva                                      |
   | Baseado no codigo sugerido no livro do TENENBAUM               |
   +----------------------------------------------------------------+*/
 #include <stdio.h>

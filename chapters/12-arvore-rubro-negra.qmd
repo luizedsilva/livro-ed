@@ -228,11 +228,11 @@ Limpar esvazia a árvore.
 
 ## Árvores rubro-negras e árvores SBB
 
-As árvores rubro-negras foram criadas por Bayer, com o nome de **árvores B binárias
+As árvores rubro-negras foram criadas por Bayer [-@bayer1972sbb], com o nome de **árvores B binárias
 simétricas**, cuja sigla é SBB (@sec-sbb). No trabalho original, em vez de cores,
 o autor usou um esquema de inclinação dos apontadores (apontadores verticais e
 horizontais) para explicar as transformações e as propriedades da árvore. Mais tarde,
-Guibas e Sedgewick estudaram as propriedades da árvore SBB e adaptaram o conceito,
+Guibas e Sedgewick [-@guibas1978] estudaram as propriedades da árvore SBB e adaptaram o conceito,
 usando as cores dos nós no lugar da inclinação.
 
 A partir de uma árvore rubro-negra podemos construir a árvore SBB correspondente

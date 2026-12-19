@@ -183,7 +183,7 @@ ponteiro para ponteiro.
 ```{.c .executavel}
 /*---------------------------------------------------------
  Implementacao da Arvore SBB
- Por Luiz Eduardo da Silva
+ Baseado nos livros de Ziviani, Szwarcfiter e Veloso
  ---------------------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h>

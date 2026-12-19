@@ -391,7 +391,7 @@ Listar. Limpar esvazia a árvore.
 
 Uma variação da árvore digital binária é a **árvore PATRICIA**, cujo nome é a sigla de
 *Practical Algorithm To Retrieve Information Coded In Alphanumeric* (algoritmo prático
-para recuperar informação codificada em alfanumérico) [@ziviani1999]. Ela foi criada
+para recuperar informação codificada em alfanumérico) [@morrison1968; @ziviani1999]. Ela foi criada
 para resolver um inconveniente da *trie*: a inserção de uma nova chave que difere de
 uma chave existente apenas nos últimos bits exige a inclusão de uma longa sequência de
 nós internos com um único filho cada (veja a inserção da chave K na @fig-trie2).
