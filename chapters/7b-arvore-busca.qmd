@@ -401,17 +401,15 @@ já ordenados, ou quase, não são raros na prática. As **árvores balanceadas*
 próximos capítulos (@sec-sbb, @sec-avl, @sec-rubro-negra) reorganizam a árvore a cada
 inserção e remoção para garantir altura $O(\log n)$ em qualquer caso.
 
-::: {.content-visible when-format="html"}
 ## Experimente
 
-No simulador abaixo, digite um ou mais valores e escolha a operação; **Aleatória**
+No simulador a seguir, digite um ou mais valores e escolha a operação; **Aleatória**
 monta uma árvore com dez valores sorteados. Antes de executar, tente prever o
 resultado: onde o valor vai entrar, que caminho a busca vai fazer, qual valor vai
 substituir o nó removido.
 
 ::: {.simulador tipo="abb" valores="50 30 70 20 40 60 80" controles="completo"}
 **Simulador livre.** Enter no campo de valores também insere.
-:::
 :::
 
 ## Exercícios

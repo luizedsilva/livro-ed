@@ -37,6 +37,20 @@ Nesta versão online, cada bloco de código tem um botão para copiá-lo, no can
 
 ::: {.content-hidden when-format="html"}
 Este livro também está disponível online, em <https://luizedsilva.github.io/livro-ed/>.
+Na versão online, os programas em C podem ser editados e executados no próprio
+navegador, e as estruturas de dados são ilustradas por simulações animadas, em que o
+leitor acompanha cada operação passo a passo e experimenta outros valores. Ao longo
+do texto, cada simulação aparece neste livro como uma caixa com um QR code e um link,
+que abrem a simulação correspondente no celular ou no computador.
+:::
+
+::: {.content-visible when-format="pdf"}
+```{=latex}
+\begin{center}
+\qrcode[height=2.5cm]{https://luizedsilva.github.io/livro-ed/}\par\smallskip
+{\footnotesize\url{https://luizedsilva.github.io/livro-ed/}}
+\end{center}
+```
 :::
 
 O livro foi produzido com o [Quarto](https://quarto.org/docs/books). Ferramentas de inteligência artificial foram usadas como apoio na organização, na redação e na revisão do material, a partir das notas de aula do autor, que conferiu e validou todo o conteúdo.

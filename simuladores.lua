@@ -51,11 +51,56 @@
 --   controles  "roteiro" (padrão: só os botões de reprodução) ou "completo"
 --              (o leitor também digita valores e escolhe as operações)
 --
--- HTML: o div vira o simulador. Formatos impressos: o div some (o texto do
--- capítulo deve fazer sentido sem ele; use as figuras estáticas).
+-- HTML: o div vira o simulador, com o identificador sim-N (N conta os simuladores
+-- do capítulo, a partir de 1), para que o PDF possa apontar para ele.
+-- PDF: no lugar do simulador fica uma caixa com o texto dele, um QR code e o
+-- link para o simulador no livro online (<site-url>chapters/<capitulo>.html#sim-N);
+-- o QR code é desenhado pelo pacote qrcode do LaTeX (\simulacaoonline, em
+-- include-in-header.tex). EPUB e outros formatos: o texto e o link, sem QR code.
 -- =========================================================
 
 local carregados = {}
+local SITE_PADRAO = "https://luizedsilva.github.io/livro-ed/"
+local site = SITE_PADRAO
+local arquivo = nil   -- capitulo atual, por exemplo "chapters/11-arvore-avl.qmd"
+local contador = 0    -- simuladores ja vistos no capitulo atual
+
+-- No PDF (e no EPUB), o Quarto junta todos os capitulos num so documento e marca
+-- o inicio de cada um com <!-- quarto-file-metadata: base64(JSON) -->, que traz o
+-- arquivo (bookItemFile). O contador de simuladores recomeca em cada marca.
+local function marca_capitulo(el)
+  local b64 = el.text:match("quarto%-file%-metadata:%s*([%w+/=]+)")
+  if not b64 then return nil end
+  local ok, info = pcall(function() return pandoc.json.decode(quarto.base64.decode(b64)) end)
+  if ok and type(info) == "table" and info.bookItemFile then
+    arquivo = info.bookItemFile
+    contador = 0
+  end
+  return nil
+end
+
+local function meta(m)
+  local w = m.website
+  if w and w["site-url"] then
+    site = pandoc.utils.stringify(w["site-url"])
+    if not site:match("/$") then site = site .. "/" end
+  end
+end
+
+-- endereco do simulador no livro online
+local function url_simulador(id)
+  local arq = arquivo
+  if not arq and quarto.doc.input_file then
+    arq = quarto.doc.input_file:match("(chapters/[^/]+%.qmd)$") or pandoc.path.filename(quarto.doc.input_file)
+  end
+  arq = (arq or "index.qmd"):gsub("%.qmd$", ".html")
+  return site .. arq .. "#" .. id
+end
+
+-- no LaTeX, # e % precisam de escape dentro de argumentos
+local function latex_url(u)
+  return (u:gsub("([#%%])", "\\%1"))
+end
 
 local function escape_html(s)
   return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
@@ -88,7 +133,24 @@ end
 
 local function div(el)
   if not el.classes:includes("simulador") then return nil end
-  if not quarto.doc.is_format("html:js") then return {} end
+  contador = contador + 1
+  local id = (el.identifier ~= nil and el.identifier ~= "") and el.identifier or ("sim-" .. contador)
+
+  if not quarto.doc.is_format("html:js") then
+    local url = url_simulador(id)
+    local tipo = el.attributes["tipo"] or "abb"
+    if quarto.doc.is_format("latex") then
+      local blocos = { pandoc.RawBlock("latex", "\\begin{simulacaoonline}{" .. latex_url(url) .. "}") }
+      for _, b in ipairs(el.content) do table.insert(blocos, b) end
+      table.insert(blocos, pandoc.RawBlock("latex", "\\end{simulacaoonline}"))
+      return blocos
+    end
+    local blocos = {}
+    for _, b in ipairs(el.content) do table.insert(blocos, b) end
+    table.insert(blocos, pandoc.Para({ pandoc.Emph({ pandoc.Str("Simulação online:") }), pandoc.Space(),
+      pandoc.Link({ pandoc.Str(url) }, url) }))
+    return pandoc.Div(blocos, pandoc.Attr("", { "simulacao-online" }))
+  end
 
   local tipo = el.attributes["tipo"] or "abb"
   carrega(tipo)
@@ -104,9 +166,10 @@ local function div(el)
   end
   table.insert(blocos, pandoc.RawBlock("html",
     '<div class="sim-' .. escape_html(tipo) .. '"' .. attrs .. '></div>'))
-  return pandoc.Div(blocos, pandoc.Attr(el.identifier or "", { "simulador-ed" }))
+  return pandoc.Div(blocos, pandoc.Attr(id, { "simulador-ed" }))
 end
 
 return {
-  { Div = div }
+  { Meta = meta },
+  { traverse = "topdown", RawBlock = marca_capitulo, Div = div }
 }

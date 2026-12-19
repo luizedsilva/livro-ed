@@ -15,6 +15,22 @@
   \DefineVerbatimEnvironment{verbatim}{Verbatim}{}%
 }
 \usepackage{amsmath}
+\usepackage{qrcode}
+
+% Simulador do livro online (filtro simuladores.lua): o texto do simulador, o link
+% e um QR code que abre a mesma simulação no navegador.
+\newenvironment{simulacaoonline}[1]{%
+  \par\medskip\noindent
+  \begin{tcolorbox}[enhanced, breakable=false, colback=gray!4, colframe=gray!55!black,
+    boxrule=0.5pt, arc=1.5mm, left=2mm, right=2mm, top=2mm, bottom=2mm,
+    sidebyside, sidebyside align=center, lefthand width=2.1cm,
+    sidebyside gap=3mm, segmentation hidden]
+  \qrcode[height=2cm]{#1}%
+  \tcblower
+  \footnotesize
+  \textbf{Simulação interativa:} \href{#1}{\nolinkurl{#1}}\par\smallskip
+}{%
+  \end{tcolorbox}\par\medskip}
 \usepackage{tikz}   % usado para posicionar a capa
 \allowdisplaybreaks
 
