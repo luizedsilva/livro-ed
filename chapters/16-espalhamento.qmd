@@ -817,7 +817,8 @@ void toHexString(unsigned char *b, int tam, char *s) {
 int main(void) {
     char *testStrings[] = { "", "a", "abc", "acb", "message digest",
         "abcdefghijklmnopqrstuvwxyz",
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        "abcdefghijklmnopqrstuvwxyz0123456789",
         "123456789012345678901234567890123456789012345678" };
     unsigned char md5[16];
     char hex[33];

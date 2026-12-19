@@ -808,14 +808,14 @@ caracteres (`char *`), comparadas com `strcmp`. Ela não oferece remoção. A ve
 original, em Java, também está na @sec-java-arvore-b.
 
 ```{.c #btree-sw-no}
-/******************************************************************************
+/*******************************************************************
  *  Arvore B (B-tree), de Sedgewick e Wayne, traduzida de Java para C.
  *
  *  Limitations
  *  -----------
  *   -  Assumes M is even and M >= 4
  *
- ******************************************************************************/
+ ******************************************************************/
 
 /* max children per B-tree node = M-1
    (must be even and greater than 2) */
@@ -1117,7 +1117,7 @@ int main(void) {
     return 0;
 }
 
-/******************************************************************************
+/*******************************************************************
  *  Copyright 2002-2016, Robert Sedgewick and Kevin Wayne.
  *
  *  This file is part of algs4.jar, which accompanies the textbook
@@ -1139,7 +1139,7 @@ int main(void) {
  *
  *  You should have received a copy of the GNU General Public License
  *  along with algs4.jar.  If not, see http://www.gnu.org/licenses.
- ******************************************************************************/
+ ******************************************************************/
 ```
 
 Executado, o programa mostra que a chave `www.harvardsucks.com`, que não foi

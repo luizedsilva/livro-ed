@@ -107,7 +107,8 @@ public class TabelaHash {
 }
 ```
 
-O programa principal, na classe `HashEnderecoAberto` (arquivo `HashEnderecoAberto.java`):
+O arquivo `HashEnderecoAberto.java` tem o programa principal, na classe
+`HashEnderecoAberto`:
 
 ```java
 import java.util.Scanner;
@@ -292,7 +293,8 @@ class MD5
   {
     String[] testStrings = { "", "a", "abc", "acb", "message digest",
         "abcdefghijklmnopqrstuvwxyz",
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        + "abcdefghijklmnopqrstuvwxyz0123456789",
         "123456789012345678901234567890123456789012345678" };
     MD5 m = new MD5();
     for (String s : testStrings)

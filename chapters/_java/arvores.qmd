@@ -178,24 +178,26 @@ public class Huffman {
     static final int TRUE = 1;
     static final int FALSE = 0;
 
-    /*+----------------------------------------------------------------+
-      | Estrutura onde ficam armazenados os bits do codigo compactado  |
-      |                                                                |
-      | Exemplo:          startpos 36 --+                              |
-      |                                 |  37  38  39                  |
-      |                 +---+---+ ... +---+---+---+---+                |
-      |                 |   |   |     | 1 | 1 | 0 | 1 |                |
-      |                 +---+---+ ... +---+---+---+---+                |
-      +----------------------------------------------------------------+*/
+    /*+----------------------------------------------------------+
+      | Estrutura onde ficam armazenados os bits do codigo       |
+      | compactado                                               |
+      |                                                          |
+      | Exemplo:          startpos 36 --+                        |
+      |                                 |  37  38  39            |
+      |                 +---+---+ ... +---+---+---+---+          |
+      |                 |   |   |     | 1 | 1 | 0 | 1 |          |
+      |                 +---+---+ ... +---+---+---+---+          |
+      +----------------------------------------------------------+*/
     private static class codetype {
         int startpos;
         int[] bits = new int[MAXBITS];
     }
 
-    /*+----------------------------------------------------------------+
-      | Estrutura que representa a arvore gerada pelo algoritmo de HUF-|
-      | MAN e a lista encadeada ordenada (menor para maior frequencia).|
-      +----------------------------------------------------------------+*/
+    /*+----------------------------------------------------------+
+      | Estrutura que representa a arvore gerada pelo algoritmo  |
+      | de HUFFMAN e a lista encadeada ordenada (menor para      |
+      | maior frequencia).                                       |
+      +----------------------------------------------------------+*/
     private static class nodetype {
         int freq;
         int father;
@@ -224,9 +226,9 @@ public class Huffman {
         root = -1;
     }
 
-    /*+----------------------------------------------------------------+
-      | Mostra a estrutura de nos (Arvore + lista ordenada)            |
-      +----------------------------------------------------------------+*/
+    /*+----------------------------------------------------------+
+      | Mostra a estrutura de nos (Arvore + lista ordenada)      |
+      +----------------------------------------------------------+*/
     private void shownodes() {
         int i;
         System.out.printf("\n\nRootnodes = %d", rootnodes);
@@ -242,11 +244,11 @@ public class Huffman {
         for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", node[i].isleft);
     }
 
-    /*+----------------------------------------------------------------+
-      | Rotina que retorna o indice do simbolo de menor frequencia e   |
-      | apaga este simbolo da lista ordenada. O inicio da lista passa a|
-      | ser o proximo simbolo da lista.                                |
-      +----------------------------------------------------------------+*/
+    /*+----------------------------------------------------------+
+      | Rotina que retorna o indice do simbolo de menor          |
+      | frequencia e apaga este simbolo da lista ordenada. O     |
+      | inicio da lista passa a ser o proximo simbolo da lista.  |
+      +----------------------------------------------------------+*/
     private int pqmindelete() {
         int aux;
         aux = rootnodes;
@@ -254,11 +256,12 @@ public class Huffman {
         return aux;
     }
 
-    /*+----------------------------------------------------------------+
-      | Rotina que insere um novo simbolo na lista ordenada. O inicio  |
-      | da lista pode ser modificado se o valor a ser inserido eh menor|
-      | que o menor valor da lista (o primeiro).                       |
-      +----------------------------------------------------------------+*/
+    /*+----------------------------------------------------------+
+      | Rotina que insere um novo simbolo na lista ordenada. O   |
+      | inicio da lista pode ser modificado se o valor a ser     |
+      | inserido eh menor que o menor valor da lista (o          |
+      | primeiro).                                               |
+      +----------------------------------------------------------+*/
     private void pqinsert(int i) {
         int ant, aux;
         aux = rootnodes;
@@ -276,9 +279,9 @@ public class Huffman {
         }
     }
 
-    /*===============================================================
+    /*==============================================================
       Define o alfabeto e a frequencia de cada simbolo do texto
-      ===============================================================*/
+      ============================================================*/
     private void defineAlfabeto() {
         int i, j;
         for (i = 0, n = 0; i < texto.length(); i++) {
@@ -292,9 +295,9 @@ public class Huffman {
         }
     }
 
-    /*===============================================================
+    /*==============================================================
       Constroi a arvore de Huffman, mostrando os nos a cada passo
-      ===============================================================*/
+      ============================================================*/
     public void constroiArvore() {
         int i, p, p1, p2;
         System.out.printf("\nALGORITMO DE COMPACTACAO DE HUFFMAN");
@@ -306,16 +309,16 @@ public class Huffman {
 
         shownodes();
         for (p = n; p < 2 * n - 1; p++) {
-            /*==============================================================
+            /*======================================================
               p aponta para o proximo noh disponivel.
               Obtem os nos raiz p1 e p2 com as menores frequencias
-              ==============================================================*/
+              ====================================================*/
             p1 = pqmindelete();
             p2 = pqmindelete();
 
-            /*==============================================================
+            /*======================================================
               Define left(p) com p1 e right(p) com p2.
-              ==============================================================*/
+              ====================================================*/
             node[p1].father = p;
             node[p1].isleft = TRUE;
             node[p2].father = p;
@@ -324,15 +327,15 @@ public class Huffman {
             pqinsert(p);
             shownodes();
         }
-        /*===============================================================
+        /*==========================================================
           Agora soh resta um noh na lista: a raiz da arvore.
-          ===============================================================*/
+          ========================================================*/
         root = pqmindelete();
     }
 
-    /*===============================================================
+    /*==============================================================
       Extrai os codigos compactados da arvore.
-      ===============================================================*/
+      ============================================================*/
     public void extraiCodigos() {
         codetype cd = new codetype();
         int i, k, p;
@@ -353,9 +356,9 @@ public class Huffman {
         }
     }
 
-    /*===============================================================
+    /*==============================================================
       Apresenta a tabela de codigos compactados.
-      ===============================================================*/
+      ============================================================*/
     public void mostraCodigos() {
         int i, k;
         System.out.printf("\n\n%5s %5s %s\n", "SIMB", "FREQ", "CODIGO COMPACTADO");
@@ -367,10 +370,10 @@ public class Huffman {
         }
     }
 
-    /*===============================================================
+    /*==============================================================
       Apresenta o texto compactado, com os codigos separados
       por espacos para facilitar a leitura.
-      ===============================================================*/
+      ============================================================*/
     public void mostraCompactado() {
         int i, j, k;
         System.out.printf("\n\nTexto compactado: ");
@@ -383,12 +386,13 @@ public class Huffman {
         System.out.printf("\n");
     }
 
-    /*+----------------------------------------------------------------+
-      | P R O G R A M A   P R I N C I P A L                            |
-      +----------------------------------------------------------------+*/
+    /*+----------------------------------------------------------+
+      | P R O G R A M A   P R I N C I P A L                      |
+      +----------------------------------------------------------+*/
     public static void main(String[] args) {
         Huffman h = new Huffman(
-            "ABAACBACCAAABACDEAABAABEDABAACAABCCABBBACABBBACABBABABAA");
+            "ABAACBACCAAABACDEAABAABEDABA"
+            + "ACAABCCABBBACABBBACABBABABAA");
         h.constroiArvore();
         h.extraiCodigos();
         h.mostraCodigos();

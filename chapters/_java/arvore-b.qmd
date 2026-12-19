@@ -454,7 +454,7 @@ A árvore B de Robert Sedgewick e Kevin Wayne, genérica, com as operações `pu
 Cabeçalho, atributos e as classes internas `Node` e `Entry`.
 
 ```java
-/******************************************************************************
+/*******************************************************************
  *  Compilation:  javac BTree.java
  *  Execution:    java BTree
  *  Dependencies: System.out.java
@@ -467,7 +467,7 @@ Cabeçalho, atributos e as classes internas `Node` e `Entry`.
  *   -  should b be an array of children or list (it would help with
  *      casting to make it a list)
  *
- ******************************************************************************/
+ ******************************************************************/
 
 public class BTree<Key extends Comparable<Key>, Value>  {
     // max children per B-tree node = M-1
@@ -730,7 +730,7 @@ Representação em texto, comparações e método `main` de teste.
 
 }
 
-/******************************************************************************
+/*******************************************************************
  *  Copyright 2002-2016, Robert Sedgewick and Kevin Wayne.
  *
  *  This file is part of algs4.jar, which accompanies the textbook
@@ -752,7 +752,7 @@ Representação em texto, comparações e método `main` de teste.
  *
  *  You should have received a copy of the GNU General Public License
  *  along with algs4.jar.  If not, see http://www.gnu.org/licenses.
- ******************************************************************************/
+ ******************************************************************/
 ```
 
 Início da representação da árvore mostrada pelo programa:

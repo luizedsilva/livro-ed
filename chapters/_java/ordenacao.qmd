@@ -429,7 +429,7 @@ public class QuickSortExterno {
                 System.out.printf("\nLi = %d, Ei = %d, Ls = %d, Es = %d, i = %d, j = %d\n",
                                   Li, Ei, Ls, Es, i, j);
                 System.out.printf("Linf = %d, Lsup = %d\n", Linf, Lsup);
-                System.out.printf("----------------------------------------------\n");
+                System.out.println("-".repeat(46));
                 mostraVetor("Area", Area, 0, posArea);
                 mostraVetor("Arquivo", arquivo, a, b + 1);
             }
