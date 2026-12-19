@@ -4,7 +4,6 @@
 - Entender a organização em páginas de uma árvore B e as propriedades que ela mantém
 - Pesquisar uma chave numa árvore B
 - Inserir e remover chaves, com divisão, redistribuição e fusão de páginas
-- Conhecer a variante árvore B\*, usada como índice de arquivos
 - Ler e testar uma implementação completa da árvore B em C
 :::
 
@@ -255,39 +254,6 @@ sobe da vizinha.
 deixa a página pai com um só registro, e a segunda esvazia a raiz: a árvore diminui
 um nível.
 :::
-
-## Árvore B\* {#sec-arvore-b-estrela}
-
-Uma alternativa de implementação da árvore B é a **árvore B\***^[O nome árvore B\*
-também é usado, por alguns autores, para outra variante da árvore B, em que as
-páginas ficam pelo menos dois terços cheias. Aqui seguimos @ziviani1999. A variante
-descrita nesta seção é conhecida também como árvore B+ (*B+ tree*).]. Na árvore B\*,
-todos os registros são armazenados no último nível da árvore, nas páginas folhas. Os
-níveis acima do último constituem um **índice**, organizado como uma árvore B, que
-contém apenas chaves e serve para guiar a pesquisa até a folha correta. A estrutura
-de uma árvore B\* está representada na @fig-b-estrela.
-
-![Estrutura da árvore B\*: o índice, organizado como árvore B, e o arquivo, formado pelas páginas folhas, que podem ser percorridas sequencialmente.](images/B-estrela.png){#fig-b-estrela width=80%}
-
-As operações na árvore B\* funcionam assim:
-
-- **Pesquisa**: o processo começa na raiz e continua sempre até uma folha. Mesmo que
-  a chave seja encontrada numa página intermediária, a busca deve prosseguir até o
-  registro, que reside nas folhas da árvore.
-- **Inserção**: é parecida com a inserção na árvore B. A diferença é que, quando uma
-  página folha é dividida, a chave do meio é promovida para a página pai (como na
-  árvore B), mas também é **mantida** na página folha da direita, pois o registro
-  completo precisa continuar numa folha.
-- **Remoção**: é mais simples que a remoção na árvore B, porque o registro a ser
-  removido está sempre numa página folha. Desde que a página folha fique com pelo
-  menos metade dos registros, as páginas do índice não precisam ser modificadas, mesmo
-  que contenham uma cópia da chave removida: ela continua servindo para guiar a
-  pesquisa.
-
-Como mostra a @fig-b-estrela, as páginas folhas podem ainda ser ligadas entre si,
-formando uma lista. Isso permite o **acesso sequencial** ao arquivo, em ordem de
-chave, sem precisar percorrer o índice, o que é muito útil para consultas por
-intervalo de chaves.
 
 ## Uma implementação completa da árvore B
 
@@ -823,8 +789,8 @@ Remover. Limpar esvazia a árvore.
 A implementação a seguir é a tradução para C de uma implementação em Java de Robert
 Sedgewick e Kevin Wayne, da biblioteca que acompanha o livro *Algorithms* (4.ª
 edição); os nomes e os comentários em inglês do original foram mantidos. Ela organiza
-a árvore B de forma diferente, mais próxima da árvore B\* da @sec-arvore-b-estrela.
-Ela implementa uma **tabela de símbolos**, que associa a cada chave um valor, com as
+a árvore B de forma diferente: os registros ficam todos no último nível, e os níveis
+de cima servem apenas de índice para chegar até eles. Ela implementa uma **tabela de símbolos**, que associa a cada chave um valor, com as
 operações `put` (inserir) e `get` (pesquisar):
 
 - os pares chave–valor ficam todos nos nós do último nível (nós externos, com altura
@@ -1211,7 +1177,8 @@ devolve o valor da primeira delas. O início da representação da árvore é:
    página seja feita por pesquisa binária.
 6. Acrescente ao programa da árvore B uma função que devolva a altura da árvore e outra
    que imprima todas as chaves em ordem crescente.
-7. Quais são as diferenças entre a árvore B e a árvore B\* na pesquisa, na inserção e
-   na remoção? Por que a árvore B\* facilita o acesso sequencial ao arquivo?
+7. Compare a implementação completa da árvore B com a de Sedgewick e Wayne: em que
+   nós ficam os registros em cada uma delas? Na segunda, por que a pesquisa precisa
+   sempre descer até o último nível, mesmo quando a chave aparece num nó de cima?
 8. Altere a função `insert` da implementação de Sedgewick e Wayne para que, ao receber uma chave já
    existente, ele substitua o valor associado, em vez de criar uma nova entrada.

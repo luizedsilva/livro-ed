@@ -19,14 +19,14 @@ não impõe nenhuma restrição explícita à sua forma.
 A única operação especial da árvore *splay* é aquela que leva o nó consultado,
 inserido ou removido até a **raiz** da árvore. Essa operação é chamada de ***splay***
 (em inglês, "espalhar", "abrir"), e dá nome à estrutura. Em português, a operação
-também é chamada de **espalhamento**, e a árvore, de árvore de espalhamento.
+também é chamada de **dispersão**, e a árvore, de **árvore de dispersão**.
 
-::: {.callout-important title="Espalhamento não é *hashing*"}
-Neste capítulo, a palavra **espalhamento** designa a operação *splay*, que reorganiza
+::: {.callout-important title="Dispersão não é *hashing*"}
+Neste capítulo, a palavra **dispersão** designa a operação *splay*, que reorganiza
 uma árvore binária de busca. Não confunda com as **tabelas de espalhamento**
 (*hashing*), estudadas no @sec-espalhamento, que usam uma função para calcular a
-posição de cada chave num vetor. São técnicas completamente diferentes, que apenas
-compartilham o nome em português. Para evitar a confusão, usaremos daqui em diante,
+posição de cada chave num vetor. São técnicas completamente diferentes, e alguns
+textos chamam também o *hashing* de dispersão. Para evitar a confusão, usaremos daqui em diante,
 de preferência, o termo *splay*.
 :::
 
@@ -435,7 +435,7 @@ Remover. Limpar esvazia a árvore.
 
 ## Exercícios
 
-1. Explique a diferença entre a operação *splay* (espalhamento), estudada neste
+1. Explique a diferença entre a operação *splay* (dispersão), estudada neste
    capítulo, e as tabelas de espalhamento (*hashing*) do @sec-espalhamento.
 2. Insira, nesta ordem, as chaves 1, 2, 3, 4, 5, 6 e 7 numa árvore *splay* inicialmente
    vazia, desenhando a árvore depois de cada inserção. Que forma tem a árvore final?
