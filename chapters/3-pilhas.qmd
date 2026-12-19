@@ -433,3 +433,69 @@ chamadas recursivas.
    Confira as respostas com o programa de avaliação.
 7. Modifique a função `avalia` para que ela detecte expressões mal formadas, como
    `84+*` (falta operando) e `843+` (sobra operando), e mostre uma mensagem de erro.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: trabalhos "Validação de arquivos XML" e "O problema do labirinto"
+     (ED I). -->
+
+**Atividade 1 — Validação de arquivos XML.** Num arquivo XML, os dados são
+delimitados por marcas (*tags*) escritas entre `<` e `>`. Cada marca de abertura,
+como `<aluno>`, tem uma marca de fechamento correspondente, `</aluno>`, e as marcas
+se aninham como os parênteses de uma expressão:
+
+```xml
+<escola>
+  <aluno>
+    <nome>Fulano de Tal</nome>
+    <curso>Computação</curso>
+    <nota>8.5</nota>
+  </aluno>
+</escola>
+```
+
+Escreva um programa que leia um arquivo XML linha a linha, empilhe o nome de cada
+marca de abertura e, a cada marca de fechamento, desempilhe um nome e compare-o com o
+da marca. Ao final, o programa deve escrever `Arquivo XML correto` ou
+`ERRO na linha N`, indicando a linha em que o erro foi encontrado. Considere os casos
+de uma marca fechada sem ter sido aberta, de marcas fechadas fora de ordem e de marcas
+que ficaram abertas no fim do arquivo. Como os nomes das marcas têm tamanhos
+variados, a pilha pode guardar cadeias alocadas dinamicamente; depois do
+@sec-listas, refaça o programa com uma pilha encadeada. Como extensão, aceite marcas
+com atributos (`<nota tipo="final">`) e marcas vazias (`<br/>`), que não são
+fechadas.
+
+**Atividade 2 — A formiga no labirinto.** Um labirinto $10 \times 10$ é representado
+por uma matriz em que as posições livres valem 0 e as bloqueadas valem $-1$. Uma
+formiga está na posição $(1, 1)$ e a saída, na posição $(10, 10)$, ambas livres. Para
+não tratar as bordas como casos especiais, cerque o labirinto com uma moldura de
+posições bloqueadas, usando uma matriz $12 \times 12$. A formiga encontra a saída com
+duas pilhas: a pilha da solução guarda o caminho percorrido e a pilha de decisões
+guarda as posições em que havia mais de um caminho a seguir:
+
+```text
+empilhe (1, 1) na pilha da solução e marque (1, 1) como visitada
+enquanto a posição atual não for (10, 10) faça
+    conte os vizinhos livres e ainda não visitados da posição atual
+    se não há nenhum
+        então se a pilha de decisões está vazia
+                  então o labirinto não tem saída: termine
+                  senão desempilhe a última posição de decisão e desempilhe da
+                        pilha da solução as posições visitadas depois dela
+              fim-se
+        senão se há mais de um
+                  então empilhe a posição atual na pilha de decisões
+              fim-se
+              escolha um deles ao acaso, marque-o como visitado
+              e empilhe-o na pilha da solução
+    fim-se
+fim-enquanto
+mostre a pilha da solução
+```
+
+Escreva o programa, gerando labirintos aleatórios (cada posição é bloqueada com uma
+probabilidade escolhida pelo usuário) e mostrando o labirinto com o caminho
+encontrado. Por que é preciso marcar as posições visitadas? O caminho encontrado é
+sempre o mais curto?

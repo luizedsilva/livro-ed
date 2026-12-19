@@ -1096,3 +1096,284 @@ sempre uma lista.
     número de elementos do nível mais externo) e outra que devolva a sua
     profundidade (o número máximo de listas aninhadas; por exemplo, a profundidade
     de $[a,[b,c]]$ é 2).
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: trabalhos de ED I "Editor de texto usando lista encadeada",
+     "Editor de linhas usando lista duplamente encadeada", "Agenda usando lista
+     encadeada", "BigInt", "Simulador de FAT", "Editor de legendas",
+     "Simplificação de contornos", "Casamento de padrão" e "Gerência de projetos
+     usando lista". -->
+
+**Atividade 1 — Um editor de linhas.** Os editores de linhas, comuns nos primeiros
+sistemas operacionais, editam um texto por meio de comandos que se referem às linhas
+pelo número. Escreva um editor que guarde cada linha do texto num nó de uma lista
+encadeada por alocação dinâmica. O programa recebe o nome do arquivo na linha de
+comando (`edit teste.txt`): se o arquivo existe, ele é carregado; se não existe, é
+criado. O *prompt* mostra o número da linha corrente, e os comandos são:
+
+| Comando | Ação |
+|---|---|
+| `i n` | insere o texto digitado em seguida na linha `n` |
+| `i` | insere o texto digitado em seguida na linha corrente |
+| `d n m` | apaga as linhas de `n` até `m` |
+| `d n` | apaga a linha `n` |
+| `d` | apaga a linha corrente |
+| `l` | lista o texto todo, com os números das linhas |
+| `e` | grava o texto no arquivo e termina |
+
+**Atividade 2 — Um editor com lista duplamente encadeada.** Refaça o editor com uma
+lista duplamente encadeada e um ponteiro para a linha corrente, que permite andar pelo
+texto nos dois sentidos sem percorrer a lista desde o começo. Os comandos agora são
+`I n texto` (insere uma linha depois da linha `n`), `E i,f` (exclui as linhas de `i`
+até `f`), `A` (apresenta o texto), `C arq` (carrega o arquivo `arq`), `G arq` (grava
+o texto em `arq`), `+` e `-` (avançam ou recuam a linha corrente) e `F` (finaliza).
+Para chegar à linha `n`, comece pelo início, pelo fim ou pela linha corrente, o que
+estiver mais perto dela.
+
+**Atividade 3 — Uma agenda.** Uma agenda pode ser guardada numa lista de listas: a
+lista horizontal contém os dias em que há atividades registradas, em ordem de data, e
+cada dia aponta para a lista vertical das suas atividades, em ordem de hora. Um dia
+só existe na lista enquanto tiver alguma atividade. Usando o tipo `data` da atividade
+do @sec-tipos-dados, implemente:
+
+1. a inclusão de uma atividade, informando o dia, a hora e a descrição; o dia é
+   criado se ainda não existe;
+2. a exclusão de uma atividade, informando o dia e a hora; se houver mais de uma
+   atividade nesse horário, o programa as mostra e o usuário escolhe qual excluir; um
+   dia que fica sem atividades é retirado da lista;
+3. a gravação da agenda num arquivo texto, ao terminar o programa, e a sua leitura, ao
+   iniciá-lo;
+4. a apresentação das atividades entre duas datas, como no exemplo:
+
+```text
+4 de julho de 2013
+    10:00 - Prova
+23 de julho de 2013
+    08:00 - Aniversário
+    13:00 - Reunião
+    20:00 - Festa
+```
+
+**Atividade 4 — Inteiros grandes.** Um `unsigned int` de 32 bits não passa de
+4.294.967.295, mas há aplicações que precisam de inteiros com dezenas ou centenas de
+dígitos. Uma representação possível guarda um inteiro numa lista duplamente
+encadeada, com um dígito em cada nó: o número 1804, por exemplo, é a lista
+$1 \leftrightarrow 8 \leftrightarrow 0 \leftrightarrow 4$. A soma percorre as duas
+listas do fim para o começo, somando os dígitos e o vai-um, como na conta feita à
+mão: em $1236 + 567$, a soma de 6 e 7 dá 13, de modo que o dígito 3 vai para o
+resultado e o 1 vai para a soma seguinte, a de 3, 6 e 1, e assim por diante, até
+chegar a 1803. Implemente o tipo `bigInt` com as operações:
+
+1. converter uma cadeia de dígitos num `bigInt` e escrever um `bigInt`;
+2. somar, subtrair e multiplicar dois números;
+3. dividir dois números (quociente inteiro);
+4. elevar um número a um expoente inteiro.
+
+Trate também o sinal dos números. Teste com contas cujo resultado você possa
+conferir, como $17390897654234120300245 + 8909456897234120345 =
+17399807111131354420590$ e $2^{100} = 1267650600228229401496703205376$. Depois,
+discuta como guardar quatro dígitos em cada nó (base 10000) e o que isso muda nas
+operações.
+
+**Atividade 5 — Simulador de um sistema de arquivos.** Uma das estratégias que os
+sistemas operacionais usam para gerenciar os arquivos em disco é uma tabela de
+alocação baseada em listas encadeadas, a FAT (*File Allocation Table*). Para simular
+esse gerenciamento, represente o disco como um vetor de `TAM_MEMORIA` setores, cada um
+com `TAM_GRANULO` caracteres (por exemplo, 30 setores de 3 caracteres). A área livre
+do disco é uma lista encadeada ordenada de intervalos de setores livres, e os arquivos
+formam uma lista ordenada pelo nome, em que cada arquivo aponta para a lista dos
+intervalos de setores que ocupa:
+
+```c
+typedef struct noSet *ptnoSet;
+typedef struct noSet {     /* intervalo de setores */
+    int inicio, fim;
+    ptnoSet prox;
+} noSet;
+
+typedef struct noArq *ptnoArq;
+typedef struct noArq {     /* arquivo */
+    char nome[13];
+    int caracteres;
+    ptnoSet setores;
+    ptnoArq prox;
+} noArq;
+
+typedef char memoria[TAM_MEMORIA][TAM_GRANULO];
+```
+
+O simulador aceita os comandos `G arq texto` (grava o arquivo `arq` com o conteúdo
+`texto`), `D arq` (apaga o arquivo), `A arq` (apresenta o conteúdo do arquivo), `M`
+(mostra a área livre, os arquivos e o disco) e `F` (fim). Para gravar um arquivo de
+22 caracteres com setores de 3 caracteres são necessários 8 setores, que não precisam
+ser vizinhos: o arquivo pode ocupar vários intervalos. Ao apagar um arquivo, os seus
+setores voltam para a área livre, juntando os intervalos vizinhos. Por exemplo:
+
+```text
+=> G arquivo1.txt 11111111
+=> M
+Area = [(3,29)]
+Arquivos:
+  arquivo1.txt,  8 caracter(es). Setores = [(0,2)]
+```
+
+Depois de muitas gravações e exclusões, os arquivos ficam espalhados pelo disco
+(fragmentados), o que torna a sua leitura mais lenta num disco real. Acrescente ao
+simulador o comando de desfragmentação, que move os arquivos para que cada um ocupe
+setores contíguos e a área livre fique num único intervalo, no fim do disco.
+
+**Atividade 6 — Um editor de legendas.** Os tocadores de vídeo carregam as legendas
+de um arquivo `.srt`, que tem o mesmo nome do vídeo. Esse arquivo texto contém, para
+cada legenda, o seu número (a partir de 1), o momento inicial e o final, separados por
+`-->`, uma ou mais linhas de texto e uma linha em branco:
+
+```text
+1
+00:00:00,000 --> 00:00:03,406
+Bem-vindos ao curso de Estruturas de Dados.
+
+2
+00:00:03,406 --> 00:00:08,104
+Nas próximas semanas vamos estudar
+pilhas, filas, listas e árvores.
+```
+
+Escreva um editor que carregue as legendas numa lista encadeada, com um nó para cada
+legenda (momento inicial, momento final e texto); a numeração não precisa ser
+guardada, pois é a posição do nó na lista. Usando o tipo `tempo` da atividade do
+@sec-tipos-dados, o editor deve permitir:
+
+1. inserir uma legenda, informando o número, os momentos e o texto;
+2. remover a legenda de um número dado;
+3. consultar as legendas a partir de um momento: a primeira legenda depois dele e as
+   cinco seguintes;
+4. alterar os campos de uma legenda;
+5. deslocar os tempos: somar (ou subtrair) um valor aos momentos de uma legenda e de
+   todas as seguintes, para sincronizar as legendas com o vídeo.
+
+Todas as alterações devem manter a consistência dos tempos: o momento final de uma
+legenda não pode ser posterior ao momento inicial da seguinte. Ao terminar, o editor
+grava a lista no mesmo arquivo, no mesmo formato.
+
+**Atividade 7 — Simplificação de contornos.** Nem todos os pontos do contorno de uma
+figura têm a mesma importância: de três pontos alinhados, por exemplo, o do meio pode
+ser retirado sem mudar a forma. Sejam $P$ e $R$ os vizinhos de um ponto $Q$ no
+contorno, e $d_1$, $d_2$ e $d_3$ as distâncias de $P$ a $Q$, de $Q$ a $R$ e de $P$ a
+$R$. A **importância** de $Q$ é $I_Q = d_1 + d_2 - d_3$, que é zero quando os três
+pontos estão alinhados e cresce com o desvio que $Q$ provoca no contorno. Os $n$
+pontos mais importantes de um contorno são encontrados assim:
+
+```text
+enquanto o número de pontos do contorno for maior que n faça
+    calcule a importância de cada ponto
+    retire o ponto menos importante
+fim-enquanto
+```
+
+Escreva um programa que leia um contorno no formato da atividade do @sec-matrizes (o
+número de linhas e de colunas da imagem, o número de pontos e as coordenadas de cada
+ponto), carregue os pontos numa lista encadeada e grave o contorno simplificado com o
+mesmo formato, num arquivo com o mesmo nome acrescido do número de pontos (por
+exemplo, `peixe50.ptos`). Como o último ponto se liga ao primeiro, uma lista circular
+é natural para esse problema. Para conferir o resultado, desenhe os contornos
+original e simplificado, por exemplo, gerando um arquivo SVG com um polígono. Ao
+retirar um ponto, quais importâncias precisam ser recalculadas?
+
+**Atividade 8 — Cadeias de caracteres como listas.** Uma cadeia de caracteres pode
+ser representada por um registro com o seu tamanho e um ponteiro para uma lista
+encadeada de caracteres:
+
+```c
+typedef struct no {
+    char info;
+    struct no *prox;
+} *ptno;
+
+typedef struct strno {
+    int tamanho;
+    ptno inicio;
+} *string;
+```
+
+Implemente as funções `string criaString(char *s)`, `void escreveString(string s)` e
+`string carregaTexto(char *nomeArquivo)`, que devolve uma cadeia com todo o conteúdo
+de um arquivo texto. Depois, implemente sobre essa representação o algoritmo de
+casamento de padrões de Boyer–Moore–Horspool [@horspool1980], ou BMH. O algoritmo
+compara o padrão, de tamanho $m$, com uma janela do texto, da direita para a
+esquerda; quando encontra uma diferença, desloca a janela de acordo com o caractere
+$c$ do texto alinhado com a última posição do padrão: o deslocamento é a distância da
+última ocorrência de $c$ nas $m - 1$ primeiras posições do padrão até o fim dele, ou
+$m$, se $c$ não ocorre nelas. Os deslocamentos são calculados uma única vez, numa
+tabela indexada pelos caracteres. A função `void BMH(string s, char *padrao,
+int sensivel)` deve mostrar, para cada ocorrência do padrão, o número e o conteúdo da
+linha em que ela está e, embaixo, um `^` na posição em que a ocorrência começa; se
+`sensivel` é 0, maiúsculas e minúsculas não são diferenciadas. Por exemplo,
+`BMH(texto, "pilha", 0)` produz:
+
+```text
+1: A pilha guarda os elementos na ordem inversa
+     ^
+2: da chegada, e a fila, na mesma ordem. A PILHA
+                                           ^
+```
+
+A estrutura não pode ser modificada para incluir um ponteiro para o caractere
+anterior. Observe que o salto, que é a vantagem do BMH, perde parte do seu efeito
+numa lista encadeada. Por quê? Proponha uma solução.
+
+**Atividade 9 — Funcionários e projetos.** Uma empresa guarda, num arquivo texto, os
+projetos em que cada funcionário trabalha e o tempo, em horas, dedicado a cada um. A
+primeira linha contém o número de funcionários, e cada linha seguinte contém o nome do
+funcionário, o número de projetos e os pares (identificação do projeto, horas):
+
+```text
+3
+Bruno 3 4 8 3 10 5 5
+Daniel 1 5 25
+Alan 2 3 15 1 5
+```
+
+Esses dados formam uma lista de nomes, em ordem alfabética, em que cada nome aponta
+para a lista dos seus projetos, em ordem de identificação: Alan tem os projetos
+$(1, 5)$ e $(3, 15)$; Bruno, $(3, 10)$, $(4, 8)$ e $(5, 5)$; Daniel, $(5, 25)$. As duas
+listas têm a mesma estrutura e a mesma inserção ordenada; só muda o conteúdo dos nós.
+Por isso, use uma lista genérica, como a lista generalizada deste capítulo, cujo nó
+aponta para uma informação de qualquer tipo, e uma única função de inserção, que
+recebe a função de comparação como parâmetro:
+
+```c
+typedef struct no *PTno;
+typedef struct no {
+    void *info;
+    PTno prox;
+} no;
+
+typedef struct nomeNo {    /* funcionario */
+    char nome[10];
+    union {
+        int tmp;           /* tempo, OU     */
+        PTno lProj;        /* seus projetos */
+    };
+} nomeNo;
+
+typedef struct projNo {    /* projeto */
+    int id;
+    union {
+        int tmp;           /* tempo, OU        */
+        PTno lNome;        /* seus funcionarios */
+    };
+} projNo;
+
+PTno insere(PTno L, PTno N, int (*cmp)(const void *, const void *));
+```
+
+Implemente a leitura do arquivo e as funções que: convertem a lista de nomes numa
+lista de projetos, em que cada projeto aponta para a lista dos funcionários alocados
+nele, com as horas de cada um (o projeto 5, por exemplo, tem Bruno com 5 horas e
+Daniel com 25); mostram as duas listas; encontram o projeto que consome mais horas e
+o funcionário com mais horas alocadas; e calculam o total de horas e o percentual
+desse total dedicado por cada funcionário. Todas essas operações devem ser feitas
+percorrendo as listas.

@@ -506,3 +506,43 @@ de modo que podem ser necessárias rotações em vários nós do caminho até a 
    comparadas como texto?
 8. Implemente a exclusão numa árvore AVL e mostre uma situação em que ela exige
    rotações em dois nós diferentes.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: ED II, Atividade 4 (AVL não recursiva com campo pai) e
+     Atividade 10 (AVL não recursiva na representação filho/irmaoPai). -->
+
+**Atividade 1 — Árvore AVL sem recursão.** A regulação dos nós da árvore AVL é feita
+no caminho de volta da inserção ou da remoção, e a implementação deste capítulo usa a
+recursão para fazer esse caminho. Acrescente a cada nó um campo `pai` e reescreva a
+inserção sem recursão: depois de inserir o nó, o programa sobe pelos ponteiros `pai`,
+atualizando os fatores de balanceamento e aplicando as rotações necessárias. Atualize
+o campo `pai` dos nós envolvidos em cada rotação. Em que momento a subida pode parar?
+
+**Atividade 2 — Árvore AVL sem recursão e sem campo pai.** Refaça a atividade
+anterior usando a representação sem campo pai da atividade do @sec-arvore-busca, em
+que cada nó tem um ponteiro para o filho mais à esquerda e outro para o irmão à
+direita ou, se não houver irmão, para o pai. Use as funções `pai(v)`, `esq(v)` e
+`dir(v)` e implemente a inserção e a consulta sem recursão. A entrada do programa é
+uma sequência de inteiros, separados por espaços e terminada por 0, que são inseridos
+nessa ordem. A saída tem quatro linhas: a sequência de rotações feitas (`D` para a
+rotação direita, `E` para a esquerda, `ED` para a esquerda-direita e `DE` para a
+direita-esquerda) e os percursos em pré-ordem, em ordem e em pós-ordem da árvore
+construída (os percursos podem ser recursivos). Nenhum outro texto deve ser escrito,
+para que a saída possa ser comparada automaticamente com a esperada. Por exemplo,
+para a entrada
+
+```text
+10 4 8 2 3 1 12 20 34 6 5 7 9 0
+```
+
+a saída é
+
+```text
+ED ED D E E DE DE
+8 3 2 1 5 4 6 7 12 10 9 20 34
+1 2 3 4 5 6 7 8 9 10 12 20 34
+1 2 4 7 6 5 3 9 10 34 20 12 8
+```

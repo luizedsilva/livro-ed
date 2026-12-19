@@ -352,3 +352,51 @@ use variáveis globais.
 8. No preenchimento de regiões, troque a fila por uma pilha (@sec-pilhas). O
    algoritmo continua correto? Execute os dois programas e compare a ordem em que os
    pontos são pintados.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: trabalhos "Jogo da cobra usando fila circular" e "Ações da bolsa
+     de valores" (ED I). -->
+
+**Atividade 1 — O jogo da cobra.** No jogo da cobra, o jogador movimenta uma cobra
+pela tela com as teclas de direção; se nenhuma tecla é pressionada, ela continua na
+última direção escolhida. O jogo termina quando a cobra sai da tela ou bate no
+próprio corpo. As coordenadas (linha e coluna) dos pedaços do corpo podem ser
+guardadas numa fila circular (@sec-filas-circular), em que o fim da fila é a cabeça e
+o começo é o rabo. A cada passo, a nova posição da cabeça entra na fila e a posição
+do rabo sai dela:
+
+```text
+fim <- falso
+enquanto não fim faça
+    se alguma tecla foi pressionada então mude a direção fim-se
+    pos <- posição da cabeça + direção
+    se pos está fora da tela ou pos está na fila
+        então fim <- verdadeiro
+        senão insira pos na fila e desenhe pos na tela
+              retire aux da fila e apague aux da tela
+    fim-se
+fim-enquanto
+```
+
+Implemente o jogo num terminal: a biblioteca *ncurses* permite ler o teclado sem
+esperar e escrever em qualquer posição da tela; uma versão mais simples pode ler uma
+letra a cada jogada. Depois, acrescente comida: quando a cabeça alcança a comida, a
+cobra cresce, isto é, o rabo não sai da fila nesse passo. Qual deve ser o tamanho do
+vetor da fila? Como verificar, sem percorrer a fila, se uma posição faz parte da
+cobra?
+
+**Atividade 2 — Lucro na venda de ações.** Quando um lote de ações é vendido, o lucro
+(ou prejuízo) é a diferença entre o preço de venda e o preço pago na compra. Se as
+ações foram compradas em vários lotes, por preços diferentes, a regra contábil usual
+considera que as ações vendidas são as mais antigas, isto é, os lotes são consumidos
+na ordem de uma fila. Por exemplo, se compramos 100 ações a R\$ 20,00 no dia 1,
+20 ações a R\$ 24,00 no dia 2 e 200 ações a R\$ 36,00 no dia 3, e vendemos 150 ações a
+R\$ 30,00 no dia 4, o lucro é $100 \cdot 10 + 20 \cdot 6 + 30 \cdot (-6) = 940$ reais.
+Escreva um programa que leia uma sequência de transações da forma `C x y` (compra de
+`x` ações por `y` reais cada) e `V x y` (venda de `x` ações por `y` reais cada) e
+mostre o lucro total, usando uma fila de lotes (quantidade e preço). Observe que uma
+venda pode consumir vários lotes e deixar o último apenas em parte. O que o programa
+deve fazer quando uma venda pede mais ações do que as que estão na fila?

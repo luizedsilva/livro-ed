@@ -451,3 +451,31 @@ Remover. Limpar esvazia a árvore.
    com muito mais frequência que as outras.
 7. Escreva uma versão da operação *splay* das folhas para a raiz (*bottom-up*), usando
    um ponteiro para o pai em cada nó, e compare-a com a versão *top-down*.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividade: ED II, Atividade 5 (árvore splay bottom-up). -->
+
+**Atividade 1 — A operação *splay* de baixo para cima.** A implementação deste
+capítulo faz a operação *splay* de cima para baixo (*top-down*), enquanto a descida
+na árvore acontece. Na proposta original de Sleator e Tarjan [-@sleator1985], a
+operação é feita de baixo para cima (*bottom-up*): a busca, a inserção ou a remoção
+desce até o nó como numa árvore binária de busca comum e, depois, esse nó sobe até a
+raiz pelas reestruturações *zig*, *zig-zig* e *zig-zag*. Para isso, é preciso voltar
+do nó até a raiz, o que pode ser feito com um ponteiro para o pai em cada nó:
+
+```c
+struct no {
+    int info;
+    ptno esq, dir;
+    ptno pai;            /* ponteiro para o pai do no */
+};
+```
+
+Implemente a árvore *splay* *bottom-up* com essa estrutura, com as operações de
+busca, inserção e remoção. Para as mesmas sequências de operações, as árvores obtidas
+pelas versões *top-down* e *bottom-up* são iguais? Conte o número de rotações feitas
+por cada versão. Como alternativa ao campo pai, experimente a representação com os
+ponteiros para o filho e para o irmão ou o pai, da atividade do @sec-arvore-busca.

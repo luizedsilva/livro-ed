@@ -243,3 +243,35 @@ As versões em Java destes trechos de código estão na @sec-java-tipos-dados.
    valores para os seus campos, mostre-os na tela e libere a memória alocada.
 6. Na declaração `float vetor[8];`, quantos bytes são reservados na memória, supondo que
    um `float` ocupa 4 bytes? Confira a sua resposta com `sizeof(vetor)`.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: operações com tempo do trabalho "Editor de legendas" e com datas
+     do trabalho "Agenda" (ED I). -->
+
+**Atividade 1 — O tipo abstrato tempo.** Os arquivos de legendas de vídeo marcam o
+momento em que cada legenda aparece e desaparece no formato `hh:mm:ss,mmm` (horas,
+minutos, segundos e milissegundos), como em `00:01:23,406`. Defina um tipo abstrato
+de dados `tempo` com as operações:
+
+1. `tempo leTempo(char *s)`, que converte uma cadeia no formato acima num valor do
+   tipo;
+2. `void escreveTempo(tempo t)`, que escreve o valor no mesmo formato;
+3. `int comparaTempo(tempo a, tempo b)`, que devolve um número negativo, zero ou
+   positivo, conforme `a` seja anterior, igual ou posterior a `b`;
+4. `tempo somaTempo(tempo a, tempo b)` e `tempo subtraiTempo(tempo a, tempo b)`.
+
+Implemente o tipo de duas maneiras: primeiro como um registro com os quatro campos e
+depois como um único inteiro com o total de milissegundos. Escreva um programa de
+teste que use apenas as operações e confira que ele funciona, sem nenhuma alteração,
+com as duas representações. Em qual delas a soma e a comparação ficam mais simples? O
+tipo será usado no editor de legendas proposto nas atividades do @sec-listas.
+
+**Atividade 2 — O tipo abstrato data.** Defina um tipo `data` (dia, mês e ano) com
+operações para ler uma data no formato `AAAA-MM-DD`, verificar se ela é válida
+(considerando os anos bissextos), comparar duas datas, calcular a data do dia seguinte
+e escrever a data por extenso, como em `4 de julho de 2013`. Use o tipo num programa
+que leia duas datas e mostre todos os dias entre elas. O tipo será usado na agenda
+proposta nas atividades do @sec-listas.

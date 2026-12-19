@@ -778,3 +778,22 @@ vermelhos seguidos com tio preto (o sentinela), e uma rotação à esquerda no 1
 8. Compare as árvores AVL (@sec-avl) e rubro-negras quanto à informação de
    balanceamento guardada em cada nó e quanto ao número máximo de rotações feitas numa
    inserção.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividade: ED II, Atividade 9 (rubro-negra não recursiva na representação
+     filho/irmaoPai). -->
+
+**Atividade 1 — Árvore rubro-negra sem campo pai.** A implementação deste capítulo
+guarda em cada nó um ponteiro para o pai, que permite subir na árvore durante as
+correções da inserção e da remoção. Reescreva a implementação usando a representação
+sem campo pai da atividade do @sec-arvore-busca, em que cada nó tem um ponteiro para o
+filho mais à esquerda e outro para o irmão à direita ou, se não houver irmão, para o
+pai. Primeiro, implemente as funções `pai(v)`, `esq(v)` e `dir(v)` para uma árvore
+binária de busca simples; depois, reescreva com elas as rotações e a inserção da
+árvore rubro-negra. Confira os resultados com a implementação original, comparando os
+percursos e as cores dos nós para as mesmas sequências de chaves. Quantos passos a
+mais, no pior caso, são necessários para chegar ao pai de um nó? Compare as vantagens
+e desvantagens dessa representação com as do campo pai e com as da recursão.

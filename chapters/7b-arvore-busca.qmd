@@ -436,3 +436,54 @@ substituir o nó removido.
 8. Modifique o programa completo para contar as comparações feitas em cada busca.
    Insira os números de 1 a 1000 em ordem crescente e depois em ordem aleatória, e
    compare o número de comparações para buscar o 1000.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: "Árvore e indexação" (EstruturaDadosI/Material/Aplicação de
+     Árvore Binária.doc) e o primeiro passo das atividades de ED II sobre árvores
+     sem campo pai (representação filho/irmaoPai). -->
+
+**Atividade 1 — O índice de um arquivo.** Para pesquisar um registro num arquivo sem
+lê-lo do começo ao fim, usa-se um **índice**, que relaciona cada chave à posição do
+registro que a contém. Considere um arquivo de registros de tamanho fixo (nome e
+telefone), em que os novos registros são sempre gravados no fim, e um índice guardado
+numa árvore binária de busca, cujos nós têm a chave (o nome) e o número do registro no
+arquivo. Implemente:
+
+1. a inclusão, que grava o registro no fim do arquivo e insere a chave e a posição no
+   índice;
+2. a consulta por nome, que procura a chave no índice e lê o registro diretamente na
+   sua posição, com `fseek`;
+3. a exclusão, que retira a chave do índice e marca o registro como apagado no
+   arquivo;
+4. a listagem dos registros em ordem alfabética, percorrendo o índice em ordem.
+
+Ao terminar, o programa grava o índice num arquivo e, ao iniciar, o recarrega. Em
+qual ordem os nós devem ser gravados para que a árvore recarregada tenha a mesma forma
+da original? O que acontece se forem gravados em ordem?
+
+**Atividade 2 — Uma árvore de busca sem campo pai.** Algumas operações, como as das
+árvores balanceadas dos próximos capítulos, precisam voltar do nó alcançado até a
+raiz. Isso pode ser feito com recursão, com uma pilha ou com um ponteiro para o pai
+em cada nó. Sleator e Tarjan [-@sleator1985] sugerem uma representação que permite
+essa volta sem nenhum campo a mais, com dois ponteiros por nó:
+
+```c
+struct no {
+    int info;
+    ptno filho;      /* filho mais a esquerda                  */
+    ptno irmaoPai;   /* irmao a direita ou, se nao houver, pai */
+};
+```
+
+Um nó sem filhos é uma folha, e um nó sem irmão à direita aponta para o pai (a raiz
+aponta para `NULL`). Para saber se um filho está à esquerda ou à direita do pai, basta
+comparar as chaves. Na árvore obtida pela inserção de 50, 30, 60, 10, 40, 90, 20, 70,
+100 e 15, os nós 15, 20, 40, 60, 90 e 100 apontam para o pai; para voltar do nó 20 ao
+nó 30, o caminho é 20, 10, 40 e 30, com um passo a mais. Implemente as funções
+`pai(v)`, `esq(v)` e `dir(v)`, que devolvem os ponteiros para o pai e para os filhos
+esquerdo e direito do nó `v`, e, com elas, a inserção, a consulta e os percursos da
+árvore binária de busca, sem recursão na inserção e na consulta. Essa representação
+será usada nas atividades sobre as árvores AVL e rubro-negras.

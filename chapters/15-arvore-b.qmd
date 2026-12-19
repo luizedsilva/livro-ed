@@ -1182,3 +1182,22 @@ devolve o valor da primeira delas. O início da representação da árvore é:
    sempre descer até o último nível, mesmo quando a chave aparece num nó de cima?
 8. Altere a função `insert` da implementação de Sedgewick e Wayne para que, ao receber uma chave já
    existente, ele substitua o valor associado, em vez de criar uma nova entrada.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividade: adaptação do trabalho "Árvore e indexação" (ED I) para a árvore B
+     em disco. -->
+
+**Atividade 1 — Um índice em disco com árvore B.** Retome a atividade do índice de
+um arquivo, do @sec-arvore-busca, guardando agora o índice numa árvore B gravada num
+arquivo, em vez de uma árvore binária na memória. Cada página da árvore é um registro
+de tamanho fixo do arquivo de índice, e os ponteiros para as páginas filhas são os
+números desses registros, lidos e gravados com `fseek`, `fread` e `fwrite`; apenas a
+página raiz fica sempre na memória. Implemente a inclusão, a consulta, a exclusão e a
+listagem em ordem alfabética e conte o número de páginas lidas e gravadas em cada
+operação. Carregue um arquivo grande (por exemplo, com as palavras de um dicionário
+como chaves) e meça o número médio de páginas lidas por consulta para várias ordens
+da árvore. Compare esses números com a altura média de uma árvore binária de busca
+com as mesmas chaves.

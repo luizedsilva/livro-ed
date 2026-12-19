@@ -263,3 +263,21 @@ exercícios 9 e 10.
 10. Monte, como na @tbl-pilha-fat, a pilha de execução durante a chamada
     `hanoi(3, 'A', 'B', 'C')`, mostrando os valores de `n`, `a`, `b` e `c` de cada
     registro de ativação.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividade: versão recursiva do trabalho "O problema do labirinto" (ED I). -->
+
+**Atividade 1 — O labirinto com recursão.** Refaça a atividade da formiga no
+labirinto do @sec-pilhas sem as pilhas explícitas, com uma função recursiva
+`int procura(int x, int y)`. A função marca a posição $(x, y)$ como visitada e, se ela
+não é a saída, chama a si mesma para cada vizinho livre e ainda não visitado, até que
+uma das chamadas devolva 1; se nenhum vizinho leva à saída, a função devolve 0 e a
+busca **retrocede** (*backtracking*) para a posição anterior. Mostre o labirinto com o
+caminho encontrado. Compare as duas versões: onde ficam guardadas, na versão
+recursiva, as posições de decisão e o caminho percorrido? Depois, modifique a função
+para contar quantos caminhos diferentes, sem repetir posições, levam da entrada à
+saída de um labirinto pequeno; nesse caso, a posição deve ser desmarcada quando a
+função retorna.

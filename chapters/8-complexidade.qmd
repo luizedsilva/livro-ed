@@ -349,3 +349,21 @@ ordem decrescente.
 8. Escreva uma função que encontre o menor e o maior elemento de um vetor. Quantas
    comparações ela faz? Tente fazer uma versão que use menos que $2(n - 1)$
    comparações, comparando os elementos aos pares.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividade: "Envio de um artigo com análise de complexidade" (ED II). -->
+
+**Atividade 1 — A análise de um algoritmo.** Escolha um algoritmo conhecido (por
+exemplo, a busca binária, o algoritmo de Euclides, a multiplicação de matrizes, as
+torres de Hanói ou o cálculo recursivo dos números de Fibonacci) e escreva um pequeno
+artigo, de quatro a seis páginas, com a sua análise de complexidade. O artigo deve
+descrever o algoritmo, identificar a operação dominante, analisar o melhor caso, o
+pior caso e, se possível, o caso médio, e expressar os resultados nas notações $O$,
+$\Omega$ e $\Theta$, justificando cada passo. Depois, confira a análise na prática:
+implemente o algoritmo com um contador da operação dominante, execute-o para valores
+crescentes de $n$ e compare, numa tabela e num gráfico, os valores medidos com a
+função prevista. Se o problema tiver mais de um algoritmo conhecido (como a busca
+sequencial e a binária, ou o Fibonacci recursivo e o iterativo), compare-os.

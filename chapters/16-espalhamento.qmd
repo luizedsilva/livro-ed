@@ -888,3 +888,21 @@ classe `java.security.MessageDigest`.
 9. Escreva um programa em Java que calcule o resumo MD5 de uma cadeia usando a
    classe `java.security.MessageDigest` e compare o resultado com o do programa em C
    deste capítulo.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividade: adaptação da Atividade 11 de ED II (verificação ortográfica) para
+     a tabela de espalhamento. -->
+
+**Atividade 1 — Verificação ortográfica com espalhamento.** Refaça o verificador
+ortográfico da atividade do @sec-arvore-digital guardando as palavras do dicionário
+numa tabela de espalhamento, em vez de uma árvore digital. Compare as funções de
+espalhamento estudadas neste capítulo para chaves alfanuméricas, incluindo a função
+`hashCode` do Java, medindo, para cada uma, o número de posições vazias da tabela, o
+número de colisões e o comprimento médio e máximo das listas de sinônimos. Varie o
+tamanho da tabela e observe o efeito do fator de carga. Compare também o tempo de
+carga do dicionário e da verificação de um texto e a memória ocupada com os da árvore
+digital. Por que a sugestão de palavras a partir de um prefixo é difícil numa tabela
+de espalhamento?

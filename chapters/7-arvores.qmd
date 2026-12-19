@@ -716,3 +716,42 @@ simulador para conferir o exercício 6.
    tamanho fixo?
 7. Usando os códigos da @tbl-huffman-codigos, descompacte a sequência de bits
    `1010111100100`.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: geração de arquivos DOT e representação filho–irmão, como nos
+     trabalhos de árvore TRIE e de árvores sem campo pai (ED II). -->
+
+**Atividade 1 — Desenhando árvores com o Graphviz.** O Graphviz é um conjunto de
+programas livres que desenham grafos descritos num arquivo texto, na linguagem DOT.
+Uma árvore com a raiz `A` e os filhos `B` e `C` é descrita assim:
+
+```text
+digraph arvore {
+    n1 [label="A"];
+    n2 [label="B"];
+    n3 [label="C"];
+    n1 -> n2;
+    n1 -> n3;
+}
+```
+
+e o comando `dot -Tpng arvore.dot -o arvore.png` gera a figura. Escreva uma função
+`void geraDot(ptno raiz, char *nomeArquivo)` que percorra uma árvore binária e grave
+o arquivo DOT correspondente. Cada nó precisa de um nome único, que pode ser obtido do
+seu endereço na memória, por exemplo com `fprintf(f, "n%p", (void *) p)`. Use a função
+para desenhar a árvore de Huffman deste capítulo, mostrando a frequência nos nós
+internos, o símbolo e a frequência nas folhas e os bits 0 e 1 nas arestas. Como
+mostrar se o filho único de um nó está à esquerda ou à direita?
+
+**Atividade 2 — Árvores na representação filho–irmão.** Uma árvore em que cada nó
+pode ter qualquer número de filhos pode ser guardada com apenas dois ponteiros por
+nó: um para o primeiro filho e outro para o próximo irmão. Escreva um programa que
+leia uma árvore escrita com parênteses, como `A(B(E F) C D(G))`, construa a sua
+representação filho–irmão e mostre os percursos em pré-ordem e em pós-ordem, a altura
+da árvore e o grau de cada nó. Observe que, chamando o primeiro filho de esquerda e o
+próximo irmão de direita, a representação é uma árvore binária: desenhe as duas
+formas com a função da atividade anterior. Essa representação reaparece na árvore
+digital (@sec-arvore-digital) e nas atividades sobre árvores sem campo pai.

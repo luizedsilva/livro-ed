@@ -692,3 +692,35 @@ Enter) e Buscar. Limpar esvazia a árvore.
 8. Por que, na árvore PATRICIA, a chave encontrada no nó externo precisa ser comparada
    com a chave procurada? Isso também é necessário na *trie* da @fig-trie1? Justifique
    com a pesquisa da chave 011111.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividade: ED II, Atividade 11 (verificação ortográfica com árvore TRIE). -->
+
+**Atividade 1 — Um verificador ortográfico.** A árvore digital deste capítulo guarda
+cada nó com o caractere, a marca de fim de palavra e os ponteiros para o primeiro
+filho e para o próximo irmão, uma representação que economiza espaço em relação a um
+vetor de filhos com uma posição para cada letra do alfabeto. Use essa estrutura para
+construir um verificador ortográfico com as operações:
+
+1. `carregaDicionario(nomeArquivo)`, que lê um arquivo com uma palavra por linha e
+   insere todas na árvore; use uma lista de palavras do português, como as que
+   acompanham os corretores ortográficos livres;
+2. `adicionaPalavra(palavra)` e `contemPalavra(palavra)`;
+3. `obtemPalavras(prefixo)`, que devolve, em ordem alfabética, todas as palavras do
+   dicionário que começam pelo prefixo, para sugerir palavras enquanto o usuário
+   digita;
+4. `geraDot1(nomeArquivo)` e `geraDot2(nomeArquivo)`, que desenham a árvore no
+   formato DOT do Graphviz (veja a atividade do @sec-arvores): a primeira como uma
+   árvore com um filho para cada letra, com as arestas rotuladas pelas letras e os
+   nós de fim de palavra marcados com `*`, e a segunda com a representação real, com
+   os ponteiros para o filho e para o irmão.
+
+Teste os desenhos com um dicionário pequeno, como `casa`, `casado`, `cais`, `caco`,
+`bola`, `bobo`, `cai`, `boa`, `dado`, `dedo`, `dia` e `dias`. Depois, escreva um
+programa que leia um texto e mostre as palavras que não estão no dicionário, sugerindo
+as palavras que começam pelo maior prefixo encontrado na árvore. Quantos nós tem a
+árvore do dicionário completo, comparado ao número total de letras das palavras? Como
+tratar as letras acentuadas, que ocupam mais de um *byte* em UTF-8?

@@ -476,3 +476,50 @@ clique num elemento da matriz para ver onde ele está no vetor.
 7. Escreva um programa em C que declare uma matriz `int m[2][3][4]` e mostre que o
    elemento `m[i][j][k]` ocupa a posição `i*12 + j*4 + k` do vetor que começa no
    endereço `&m[0][0][0]`.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: "Afinamento homotópico" (EstruturaDadosI/Material/Atividade3.pdf)
+     e preparação da entrada do trabalho "Simplificação de contornos" (ED I). -->
+
+**Atividade 1 — O esqueleto de uma imagem.** Uma imagem binária pode ser guardada
+numa matriz em que 1 representa um ponto da forma e 0, um ponto do fundo. O
+**esqueleto** da forma é uma versão afinada dela, com a espessura de um ponto, que
+conserva a sua estrutura (o número de partes e de buracos). Uma aproximação do
+esqueleto é obtida por **afinamento**: um ponto da forma é apagado (passa de 1 para
+0) quando a sua vizinhança $3 \times 3$ se encaixa num **elemento estruturante**. Os
+dois elementos a seguir, em que `*` indica uma posição cujo valor não importa, e as
+suas rotações de 90°, 180° e 270° (oito elementos ao todo) preservam a estrutura da
+forma:
+
+```text
+0 0 0      * 0 0
+* 1 *      1 1 0
+1 1 1      * 1 *
+```
+
+O afinamento repete os passos:
+
+1. para cada um dos oito elementos, marque os pontos da forma cuja vizinhança se
+   encaixa no elemento e só depois apague todos os pontos marcados (use uma segunda
+   matriz para não alterar a imagem enquanto ela é examinada);
+2. se algum ponto foi apagado, volte ao passo 1; caso contrário, termine.
+
+Escreva um programa em C que leia a imagem de um arquivo texto (o número de linhas e
+de colunas, seguido dos valores 0 e 1), calcule o esqueleto e mostre o resultado com
+`#` para a forma e `.` para o fundo. Teste com um retângulo, com a letra T e com um
+anel, e meça o tempo de execução para imagens de tamanhos diferentes.
+
+**Atividade 2 — O contorno de uma figura.** O contorno de uma figura numa imagem
+binária é a sequência dos pontos da forma que tocam o fundo, percorridos em ordem, de
+modo que o último ponto se ligue ao primeiro. Escreva um programa que leia uma imagem
+como na atividade anterior, com uma única figura, e encontre a sequência dos pontos do
+contorno. Uma forma de fazer isso é começar pelo primeiro ponto da forma encontrado
+numa varredura linha a linha e, a partir de cada ponto, examinar os oito vizinhos em
+sentido horário, começando logo depois do vizinho de onde se veio, e avançar para o
+primeiro que pertença à forma, até voltar ao ponto inicial. Grave o resultado num
+arquivo texto com o número de linhas e de colunas da imagem, o número de pontos do
+contorno e as coordenadas $(i, j)$ de cada ponto, uma por linha. Esse arquivo é a
+entrada da atividade de simplificação de contornos do @sec-listas.

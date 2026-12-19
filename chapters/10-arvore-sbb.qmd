@@ -405,3 +405,60 @@ seguido das chaves em ordem crescente, produzidas pelo percurso em ordem.
    transformações (`fim = true`) quando o apontador para o filho é vertical.
 7. Compare a altura de uma árvore binária de busca comum e de uma árvore SBB após a
    inserção das chaves de 1 a 1000 em ordem crescente.
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: ED II, Atividade 6 (SBB não recursiva), Atividade 7 (inclinação
+     no nó filho) e Atividade 8 (mudança de inclinação). -->
+
+**Atividade 1 — Árvore SBB sem recursão.** As transformações que mantêm a
+propriedade SBB acontecem no caminho de volta da inserção, do nó inserido até a raiz,
+e a implementação deste capítulo usa a recursão para fazer esse caminho. Acrescente a
+cada nó um ponteiro para o pai,
+
+```c
+struct no {
+    int info;
+    ptno esq, dir, pai;
+    char incE, incD;     /* inclinacao: 'V' ou 'H' */
+};
+```
+
+e reescreva a inserção sem recursão: o nó é inserido como na árvore binária de busca
+e, em seguida, o programa sobe pelos ponteiros `pai`, aplicando as transformações
+necessárias. Lembre-se de atualizar o campo `pai` dos nós envolvidos em cada
+transformação. Confira os resultados com a versão recursiva, comparando os percursos
+das árvores obtidas para as mesmas sequências de chaves.
+
+**Atividade 2 — A inclinação guardada no filho.** Na implementação deste capítulo,
+cada nó guarda a inclinação das ligações para os seus dois filhos (`incE` e `incD`).
+Uma alternativa é guardar em cada nó a inclinação da ligação que vem do seu pai:
+
+```c
+struct no {
+    int info;
+    char incPai;         /* inclinacao da ligacao do pai: 'V' ou 'H' */
+    ptno esq, dir;
+};
+```
+
+Essa representação tem um campo a menos em cada nó e torna mais fácil identificar as
+situações em que uma transformação (EE, ED, DD ou DE) é necessária. Modifique a
+implementação da árvore SBB para usá-la e confira os resultados com a original.
+
+**Atividade 3 — Mudança de inclinação.** Na inserção, quando um nó ligado
+horizontalmente ao seu pai recebe um filho também por uma ligação horizontal, surgem
+duas ligações horizontais seguidas, que a implementação deste capítulo corrige com uma
+das transformações EE, ED, DD ou DE. Se, além disso, o pai já está ligado
+horizontalmente ao seu outro filho, há uma alternativa mais simples: tornar verticais
+as ligações do pai para os dois filhos e horizontal a ligação do pai com o avô (se o
+pai for a raiz, basta tornar verticais as ligações para os filhos). Nenhum ponteiro
+muda; essa mudança de inclinação corresponde à troca de cores da árvore rubro-negra
+(@sec-rubro-negra). Ela pode, porém, criar duas ligações horizontais seguidas mais
+acima, que são tratadas da mesma forma ou por uma das transformações. Modifique a
+implementação para aplicar a mudança de inclinação sempre que possível. O programa
+deve receber as chaves na linha de comando e mostrar os percursos em pré-ordem e em
+ordem da árvore resultante. Compare o número de transformações com o da versão
+original para várias sequências de chaves.

@@ -978,3 +978,54 @@ programa também está na @sec-java-ordenacao.
    o resultado executando o programa.
 9. Por que os métodos de ordenação interna, como o *heapsort*, são inadequados para
    ordenar um arquivo armazenado em fita magnética?
+
+## Atividades
+
+As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+
+<!-- Atividades: ED II, Atividade 1 (comparação empírica dos métodos de
+     ordenação), Atividade 3 (simulador da intercalação balanceada) e Atividade 2
+     (estudo dos métodos de ordenação externa). -->
+
+**Atividade 1 — Comparação empírica dos métodos de ordenação.** Implemente os
+métodos de ordenação por troca (bolha), seleção, inserção, *shellsort*, *quicksort* e
+*heapsort* e modifique-os para contar o número de comparações entre elementos do
+vetor e o número de movimentações. Gere arquivos de dados em três estados iniciais,
+ordenados, em ordem inversa e aleatórios, com 10, 50, 100, 500, 1000, 5000 e 10000
+valores (por exemplo, `ord10.txt`, `inv500.txt` e `rnd1000.txt`). Para cada estado
+inicial, monte uma tabela com o número de comparações de cada método para cada
+quantidade de dados:
+
+| Método | 10 | 50 | 100 | 500 | 1000 | 5000 | 10000 |
+|---|---|---|---|---|---|---|---|
+| Bolha | | | | | | | |
+| Seleção | | | | | | | |
+| Inserção | | | | | | | |
+| *Shellsort* | | | | | | | |
+| *Quicksort* | | | | | | | |
+| *Heapsort* | | | | | | | |
+
+e faça os gráficos correspondentes (uma escala logarítmica ajuda). Os resultados
+concordam com as complexidades estudadas? Qual método é o melhor para dados já
+ordenados? O que acontece com o *quicksort* nesse caso, e como a escolha do pivô
+muda isso?
+
+**Atividade 2 — Simulador da intercalação balanceada.** Implemente um simulador da
+intercalação balanceada de vários caminhos em que as fitas e a memória interna sejam
+estruturas de dados na memória principal. A entrada é uma cadeia de caracteres em que
+cada letra representa um registro a ordenar, e o programa recebe como parâmetros o
+número de fitas (metade de entrada e metade de saída, a cada passada) e o número de
+registros que cabem na memória interna. O simulador deve mostrar o conteúdo das fitas
+depois da fase de criação dos blocos ordenados e depois de cada passada de
+intercalação. Teste com o exemplo deste capítulo e com outras cadeias, e confira que o
+tamanho dos blocos cresce como previsto e que o número de passadas é o esperado.
+
+**Atividade 3 — Outros métodos de ordenação externa.** Estude um dos métodos de
+ordenação externa a seguir, usando a bibliografia, e implemente um simulador para ele
+no mesmo estilo da atividade anterior: a intercalação balanceada com **seleção por
+substituição**, que usa um *heap* para criar blocos iniciais maiores que a memória
+interna; a **intercalação polifásica**, que distribui os blocos de forma desigual
+entre as fitas para não ter de copiá-los a cada passada; ou o *quicksort* externo
+apresentado neste capítulo. Prepare uma apresentação do método com o simulador e
+compare o número de passadas com o da intercalação balanceada para as mesmas
+entradas.
