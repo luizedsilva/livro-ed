@@ -1,169 +1,191 @@
 ## Árvores *splay* {#sec-java-splay}
 
-Implementação em Java da árvore *splay* *top-down* do @sec-splay, com chaves do tipo
-`String`.
+Versão em Java da árvore *splay top-down* do @sec-splay. Com a mesma entrada, o
+programa escreve exatamente as mesmas linhas que o programa em C.
 
-<!-- Revisar: no método remove, foi acrescentado o teste (root == null), pois
-splay sobre uma árvore vazia gerava NullPointerException. -->
-
-A classe `Node` e o início da classe `Splay`, com `insert`, `remove`, `find` e `isEmpty`:
+O nó é a classe `No`, com a chave e os dois filhos:
 
 ```java
-class Node {
-    Node(String info) {
+class No {
+    int info;
+    No esq, dir;
+
+    No(int info) {
         this.info = info;
         esq = dir = null;
     }
-    String info;  // campo de informacao
-    Node esq;     // subarvore esquerda
-    Node dir;     // subarvore direita
 }
-
-public class Splay {
-    private Node root;
-
-    public Splay() {
-        root = null;
-    }
-
-    public void insert(String info) {
-        Node n;
-        int c;
-        if (root == null) {
-            root = new Node(info);
-            return;
-        }
-        splay(info);
-        if ((c = info.compareTo(root.info)) == 0) {
-            return;
-        }
-        n = new Node(info);
-        if (c < 0) {
-            n.esq = root.esq;
-            n.dir = root;
-            root.esq = null;
-        } else {
-            n.dir = root.dir;
-            n.esq = root;
-            root.dir = null;
-        }
-        root = n;
-    }
-
-    public void remove(String info) {
-        Node x;
-        if (root == null) return;
-        splay(info);
-        if (info.compareTo(root.info) != 0) {
-            return;
-        }
-        if (root.esq == null) {
-            root = root.dir;
-        } else {
-            x = root.dir;
-            root = root.esq;
-            splay(info);
-            root.dir = x;
-        }
-    }
-
-    public String find(String info) {
-        if (root == null) return null;
-        splay(info);
-        if (root.info.compareTo(info) != 0) return null;
-        return root.info;
-    }
-
-    public boolean isEmpty() {
-        return root == null;
-    }
 ```
 
-O método `splay`, que desce pela árvore dividindo-a em três partes:
+A classe `ArvoreSplay` guarda a raiz. As rotações e a operação `splay` são métodos
+estáticos privados, que recebem e devolvem a raiz de uma subárvore, como as funções
+em C. O nó auxiliar `h`, que em C era uma variável local do tipo `struct no`, é aqui
+um objeto criado a cada chamada. Os métodos públicos `insere`, `retira` e `busca`
+atualizam a raiz; repare que `busca` também muda a árvore:
 
 ```java
-    private final Node header = new Node(null); // For splay
+public class ArvoreSplay {
+    private No raiz = null;
 
-    private void splay(String info) {
-        Node l, r, t, y;
-        l = r = header;
-        t = root;
-        header.esq = header.dir = null;
+    /* rotacao a direita: o filho esquerdo de y sobe */
+    private static No rodadir(No y) {
+        No x = y.esq;
+        y.esq = x.dir;
+        x.dir = y;
+        return x;
+    }
+
+    /* rotacao a esquerda: o filho direito de y sobe */
+    private static No rodaesq(No y) {
+        No x = y.dir;
+        y.dir = x.esq;
+        x.esq = y;
+        return x;
+    }
+
+    /* splay top-down: leva a raiz o no de chave x ou, se x nao
+       esta na arvore, o ultimo no visitado na descida */
+    private static No splay(No t, int x) {
+        No h = new No(0);  /* h.dir: raiz de L; h.esq: de R */
+        No l = h, r = h;  /* l: maior no de L; r: menor de R */
+        if (t == null)
+            return null;
         for (;;) {
-            if (info.compareTo(t.info) < 0) {
-                if (t.esq == null) break;
-                if (info.compareTo(t.esq.info) < 0) {
-                    System.out.println("Roda Esquerda ");
-                    y = t.esq;
-                    t.esq = y.dir;
-                    y.dir = t;
-                    t = y;
-                    if (t.esq == null) break;
+            if (x < t.info) {
+                if (t.esq != null && x < t.esq.info) {
+                    System.out.printf("  rodadir %d\n", t.info);
+                    t = rodadir(t);  /* zig-zig */
                 }
-                System.out.println("Liga Direita ");
-                r.esq = t;
+                if (t.esq == null)
+                    break;
+                System.out.printf("  liga %d a R\n", t.info);
+                r.esq = t;  /* t vai para R */
                 r = t;
                 t = t.esq;
-            } else if (info.compareTo(t.info) > 0) {
-                if (t.dir == null) break;
-                if (info.compareTo(t.dir.info) > 0) {
-                    System.out.println("Roda Direita ");
-                    y = t.dir;
-                    t.dir = y.esq;
-                    y.esq = t;
-                    t = y;
-                    if (t.dir == null) break;
+            } else if (x > t.info) {
+                if (t.dir != null && x > t.dir.info) {
+                    System.out.printf("  rodaesq %d\n", t.info);
+                    t = rodaesq(t);  /* zig-zig */
                 }
-                System.out.println("Liga Esquerda ");
-                l.dir = t;
+                if (t.dir == null)
+                    break;
+                System.out.printf("  liga %d a L\n", t.info);
+                l.dir = t;  /* t vai para L */
                 l = t;
                 t = t.dir;
-            } else {
-                break;
-            }
+            } else
+                break;  /* achou x */
         }
-        System.out.println("Montagem ");
+        System.out.printf("  monta, raiz %d\n", t.info);
         l.dir = t.esq;
         r.esq = t.dir;
-        t.esq = header.dir;
-        t.dir = header.esq;
-        root = t;
+        t.esq = h.dir;
+        t.dir = h.esq;
+        return t;
     }
-```
 
-A impressão e o programa principal:
+    public void insere(int x) {
+        if (raiz == null) {
+            raiz = new No(x);
+            return;
+        }
+        No t = splay(raiz, x);
+        raiz = t;
+        if (x == t.info)
+            return;  /* x ja esta na arvore */
+        No n = new No(x);
+        if (x < t.info) {  /* t e o sucessor de x */
+            n.esq = t.esq;
+            n.dir = t;
+            t.esq = null;
+        } else {  /* t e o antecessor de x */
+            n.dir = t.dir;
+            n.esq = t;
+            t.dir = null;
+        }
+        raiz = n;
+    }
 
-```java
-    public void displayTree(Node R, int nivel) {
-        if (R != null) {
-            displayTree(R.dir, nivel + 1);
-            for (int i = 0; i < nivel; i++)
-                System.out.print(" ");
-            System.out.println(R.info);
-            displayTree(R.esq, nivel + 1);
+    public void retira(int x) {
+        if (raiz == null)
+            return;
+        No t = splay(raiz, x);
+        raiz = t;
+        if (x != t.info)
+            return;  /* x nao esta na arvore */
+        if (t.esq == null)
+            raiz = t.dir;
+        else {
+            raiz = splay(t.esq, x);  /* o maior da esquerda sobe */
+            raiz.dir = t.dir;
         }
     }
 
-    public void display() {
-        System.out.println("Arvore Splay");
-        displayTree(root, 0);
+    public boolean busca(int x) {
+        raiz = splay(raiz, x);  /* x esta na arvore se subiu */
+        return raiz != null && raiz.info == x;
     }
 
+    private static int altura(No a) {
+        if (a == null)
+            return -1;
+        return 1 + Math.max(altura(a.esq), altura(a.dir));
+    }
+
+    public int altura() {
+        return altura(raiz);
+    }
+
+    /* a arvore deitada, com a raiz a esquerda */
+    private static void mostra(No a, int nivel) {
+        if (a != null) {
+            mostra(a.dir, nivel + 1);
+            for (int i = 0; i < nivel; i++)
+                System.out.print("      ");
+            System.out.printf("%d\n", a.info);
+            mostra(a.esq, nivel + 1);
+        }
+    }
+
+    public void mostra() {
+        mostra(raiz, 0);
+    }
+}
+```
+
+O programa `Chaves` lê os comandos `i`, `r` e `b` como o programa em C:
+
+```java
+import java.util.Scanner;
+
+public class Chaves {
+
     public static void main(String[] args) {
-        Splay t = new Splay();
-        t.insert("5");
-        t.insert("3");
-        t.insert("4");
-        t.insert("2");
-        t.insert("6");
-        t.insert("1");
-        t.display();
-        t.find("4");
-        t.display();
-        t.find("3");
-        t.display();
-        t.remove("6");
-        t.display();
+        ArvoreSplay arv = new ArvoreSplay();
+        Scanner in = new Scanner(System.in);
+        char op = 'i';
+        while (in.hasNext()) {
+            String pal = in.next();
+            if (!Character.isDigit(pal.charAt(0))) {
+                op = pal.charAt(0);        /* i, b ou r */
+                continue;
+            }
+            int x = Integer.parseInt(pal);
+            if (op == 'i') {
+                System.out.printf("insere %d\n", x);
+                arv.insere(x);
+            } else if (op == 'r') {
+                System.out.printf("retira %d\n", x);
+                arv.retira(x);
+            } else {
+                System.out.printf("busca %d\n", x);
+                System.out.printf("  %s\n",
+                        arv.busca(x) ? "achou" : "nao achou");
+            }
+        }
+        System.out.println();
+        arv.mostra();
+        System.out.printf("\naltura %d\n", arv.altura());
     }
 }
 ```

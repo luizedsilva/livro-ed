@@ -7,14 +7,14 @@
 //      data-inicial="abb|splay"             abb: valores inseridos como numa
 //                                           árvore binária de busca comum (para
 //                                           montar uma forma qualquer); splay
-//                                           (padrão): inseridos com insert
+//                                           (padrão): inseridos com insere
 //      data-roteiro="buscar 6; inserir 4; remover 7"
 //      data-controles="roteiro|completo">
 //
 // Segue a implementação top-down do livro: splay(info) desce dividindo a árvore
 // em três partes, L (chaves menores), o meio (raiz t) e R (chaves maiores),
-// com "Roda" (a rotação do zig-zig), "Liga" (pendura t em L ou em R) e
-// "Montagem"; insert, removeNo e find usam o splay. Durante o splay, as três
+// com rodadir/rodaesq (a rotação do zig-zig), "liga" (pendura t em L ou em R)
+// e "monta"; insere, retira e busca usam o splay. Durante o splay, as três
 // partes são desenhadas lado a lado.
 // =========================================================================
 (function () {
@@ -47,7 +47,7 @@
         b.push({ rot: "meio", raiz: t, corta: {} });
         b.push({ rot: "R", raiz: n[H].e, corta: r !== H ? { [r]: "e" } : {} });
       } else b.push({ rot: null, raiz: this.raiz, corta: {} });
-      if (this.guardada != null) b.push({ rot: "x (guardada)", raiz: this.guardada, corta: {} });
+      if (this.guardada != null) b.push({ rot: "D (guardada)", raiz: this.guardada, corta: {} });
       return b;
     }
     quadro(msg, cores, rotulos) {
@@ -68,7 +68,7 @@
       n[H] = { v: null, e: null, d: null };
       let l = H, r = H, t = this.raiz;
       this.partes = { l, r, t };
-      this.quadro(`splay(${v}): L e R começam vazias (l = r = header), e o meio, de raiz t, é a árvore inteira.`,
+      this.quadro(`splay(${v}): L e R começam vazias (l = r = &h), e o meio, de raiz t, é a árvore inteira.`,
         { [t]: "atual" }, this.rotPartes());
       for (;;) {
         if (v < n[t].v) {
@@ -81,7 +81,7 @@
             n[t].e = n[y].d; n[y].d = t; t = y;
             this.partes.t = t;
             this.quadro(`${v} é menor que ${n[n[t].d].v} e que o filho esquerdo dele, ${n[t].v} (zig-zig): ` +
-              `"Roda Esquerda", a rotação de t com o filho esquerdo; ${n[t].v} passa a ser t.`,
+              `rodadir ${n[n[t].d].v}, a rotação que sobe o filho esquerdo; ${n[t].v} passa a ser t.`,
               { [t]: "atual", [n[t].d]: "caminho" }, this.rotPartes());
             if (n[t].e == null) {
               this.quadro(`O novo t, ${n[t].v}, não tem filho esquerdo: a descida termina.`, { [t]: "atual" }, this.rotPartes());
@@ -91,7 +91,7 @@
           const ligado = t;
           n[r].e = t; r = t; t = n[t].e;
           this.partes = { l, r, t };
-          this.quadro(`${v} < ${n[ligado].v}: "Liga Direita". ${n[ligado].v}, com a sua subárvore direita, é maior que ` +
+          this.quadro(`${v} < ${n[ligado].v}: liga ${n[ligado].v} a R. ${n[ligado].v}, com a sua subárvore direita, é maior que ` +
             `${v} e vai para a posição mais à esquerda de R (r = ${n[ligado].v}); t desce para ${n[t].v}.`,
             { [ligado]: "mudou", [t]: "atual" }, this.rotPartes());
         } else if (v > n[t].v) {
@@ -104,7 +104,7 @@
             n[t].d = n[y].e; n[y].e = t; t = y;
             this.partes.t = t;
             this.quadro(`${v} é maior que ${n[n[t].e].v} e que o filho direito dele, ${n[t].v} (zig-zig): ` +
-              `"Roda Direita", a rotação de t com o filho direito; ${n[t].v} passa a ser t.`,
+              `rodaesq ${n[n[t].e].v}, a rotação que sobe o filho direito; ${n[t].v} passa a ser t.`,
               { [t]: "atual", [n[t].e]: "caminho" }, this.rotPartes());
             if (n[t].d == null) {
               this.quadro(`O novo t, ${n[t].v}, não tem filho direito: a descida termina.`, { [t]: "atual" }, this.rotPartes());
@@ -114,7 +114,7 @@
           const ligado = t;
           n[l].d = t; l = t; t = n[t].d;
           this.partes = { l, r, t };
-          this.quadro(`${v} > ${n[ligado].v}: "Liga Esquerda". ${n[ligado].v}, com a sua subárvore esquerda, é menor que ` +
+          this.quadro(`${v} > ${n[ligado].v}: liga ${n[ligado].v} a L. ${n[ligado].v}, com a sua subárvore esquerda, é menor que ` +
             `${v} e vai para a posição mais à direita de L (l = ${n[ligado].v}); t desce para ${n[t].v}.`,
             { [ligado]: "mudou", [t]: "atual" }, this.rotPartes());
         } else {
@@ -127,22 +127,22 @@
       this.raiz = t;
       this.partes = null;
       delete n[H];
-      this.quadro(`"Montagem": as subárvores de ${n[t].v} vão para L (à direita de l) e para R (à esquerda de r); ` +
+      this.quadro(`monta: as subárvores de ${n[t].v} vão para L (à direita de l) e para R (à esquerda de r); ` +
         `L e R passam a ser os filhos de ${n[t].v}, que fica na raiz.`, { [t]: "atual" });
       return t;
     }
 
-    // ------------------------------------------- insert / removeNo / find
+    // ---------------------------------------------- insere / retira / busca
     inserir(v) {
       const n = this.nos;
       if (this.raiz == null) {
         const id = this.prox++;
         n[id] = { v, e: null, d: null };
         this.raiz = id;
-        this.quadro(`insert(${v}): a árvore estava vazia, e ${v} é a raiz.`, { [id]: "novo" });
+        this.quadro(`insere(${v}): a árvore estava vazia, e ${v} é a raiz.`, { [id]: "novo" });
         return;
       }
-      this.quadro(`insert(${v}): primeiro, splay(${v}).`);
+      this.quadro(`insere(${v}): primeiro, splay(${v}).`);
       this.splay(v);
       const raiz = this.raiz;
       if (v === n[raiz].v) { this.quadro(`${v} já está na árvore (chegou à raiz): nada é inserido.`, { [raiz]: "achado" }); return; }
@@ -158,8 +158,8 @@
 
     buscar(v) {
       const n = this.nos;
-      if (this.raiz == null) { this.quadro(`find(${v}): a árvore está vazia.`); return; }
-      this.quadro(`find(${v}): splay(${v}) e depois verifica se a chave chegou à raiz.`);
+      if (this.raiz == null) { this.quadro(`busca(${v}): a árvore está vazia.`); return; }
+      this.quadro(`busca(${v}): splay(${v}) e depois verifica se a chave chegou à raiz.`);
       const t = this.splay(v);
       if (n[t].v === v) this.quadro(`${v} encontrado: está na raiz.`, { [t]: "achado" });
       else this.quadro(`${v} não está na árvore; foi para a raiz ${n[t].v}, o último nó visitado na busca.`, { [t]: "caminho" });
@@ -167,8 +167,8 @@
 
     remover(v) {
       const n = this.nos;
-      if (this.raiz == null) { this.quadro(`removeNo(${v}): a árvore está vazia.`); return; }
-      this.quadro(`removeNo(${v}): primeiro, splay(${v}), que leva o nó a remover à raiz.`);
+      if (this.raiz == null) { this.quadro(`retira(${v}): a árvore está vazia.`); return; }
+      this.quadro(`retira(${v}): primeiro, splay(${v}), que leva o nó a remover à raiz.`);
       const t = this.splay(v);
       if (n[t].v !== v) { this.quadro(`${v} não está na árvore: nada é removido.`, { [t]: "caminho" }); return; }
       this.quadro(`${v} está na raiz e será retirado.`, { [t]: "remover" });
@@ -182,18 +182,18 @@
       this.raiz = n[t].e;
       this.guardada = x;
       delete n[t];
-      this.quadro(`x guarda a subárvore direita, e a subárvore esquerda passa a ser a árvore. Um novo splay(${v}) ` +
-        `leva à raiz o maior nó dela (${v} é maior que todas as suas chaves).`);
+      this.quadro(`Sobram a subárvore esquerda, E, e a direita, D, guardada à parte. Um novo splay(${v}) em E ` +
+        `leva à raiz o maior nó de E (${v} é maior que todas as suas chaves).`);
       const nr = this.splay(v);
       n[nr].d = x;
       this.guardada = null;
-      this.quadro(`O maior nó, ${n[nr].v}, está na raiz e não tem filho direito: x é pendurada nesse lugar. ${v} foi removido.`,
+      this.quadro(`O maior nó, ${n[nr].v}, está na raiz e não tem filho direito: D é pendurada nesse lugar. ${v} foi removido.`,
         { [nr]: "atual" });
     }
 
     limpar() {
       this.nos = {}; this.raiz = null;
-      this.quadro("Árvore vazia (root = null).");
+      this.quadro("Árvore vazia (T = NULL).");
     }
 
     // árvore binária de busca comum, sem splay (para montar formas iniciais)

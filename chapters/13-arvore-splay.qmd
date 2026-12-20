@@ -1,431 +1,470 @@
 # Árvores *splay* {#sec-splay}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Entender a ideia da árvore *splay*, que se ajusta conforme é usada
+- Entender a ideia da árvore *splay*, que se reorganiza a cada acesso
 - Conhecer as reestruturações zig, zig-zig e zig-zag
-- Saber quando a operação *splay* é aplicada na pesquisa, na inserção e na remoção
+- Saber como a busca, a inserção e a remoção usam a operação *splay*
+- Entender o que significa o custo amortizado $O(\log n)$ dessas operações
 - Estudar a implementação *top-down* da operação *splay* em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoreSplay.tex. -->
 
-A **árvore *splay*** é diferente de todas as árvores balanceadas apresentadas até
-aqui. As árvores SBB (@sec-sbb), AVL (@sec-avl) e rubro-negras (@sec-rubro-negra)
-guardam nos nós alguma informação de balanceamento (a inclinação dos apontadores, o
-fator de balanceamento ou a cor) e impõem restrições explícitas sobre a forma da
-árvore. A árvore *splay* não guarda nenhuma informação de balanceamento nos seus nós e
-não impõe nenhuma restrição explícita à sua forma.
+A **árvore *splay*** é diferente de todas as árvores balanceadas vistas até aqui.
+As árvores SBB (@sec-sbb), AVL (@sec-avl) e rubro-negras (@sec-rubro-negra) guardam
+nos nós alguma informação de balanceamento (a inclinação dos apontadores, o fator de
+balanceamento ou a cor) e mantêm a altura da árvore sempre em $O(\log n)$. A árvore
+*splay*, proposta por Sleator e Tarjan [-@sleator1985], não guarda nada além da chave
+e dos dois filhos, e a sua altura pode crescer muito: ela pode até virar uma lista.
 
-A única operação especial da árvore *splay* é aquela que leva o nó consultado,
-inserido ou removido até a **raiz** da árvore. Essa operação é chamada de ***splay***
-(em inglês, "espalhar", "abrir"), e dá nome à estrutura. Em português, a operação
-também é chamada de **dispersão**, e a árvore, de **árvore de dispersão**.
+O que a árvore *splay* faz é reorganizar-se a cada acesso. Toda vez que uma chave é
+buscada, inserida ou removida, o nó acessado é levado até a **raiz** por uma série de
+rotações. Essa operação se chama ***splay*** (em inglês, "espalhar", "abrir") e dá
+nome à estrutura. Em português, a operação também é chamada de **dispersão**, e a
+árvore, de **árvore de dispersão**.
 
 ::: {.callout-important title="Dispersão não é *hashing*"}
 Neste capítulo, a palavra **dispersão** designa a operação *splay*, que reorganiza
 uma árvore binária de busca. Não confunda com as **tabelas de espalhamento**
 (*hashing*), estudadas no @sec-espalhamento, que usam uma função para calcular a
 posição de cada chave num vetor. São técnicas completamente diferentes, e alguns
-textos chamam também o *hashing* de dispersão. Para evitar a confusão, usaremos daqui em diante,
-de preferência, o termo *splay*.
+textos chamam também o *hashing* de dispersão. Para evitar a confusão, usaremos daqui
+em diante o termo *splay*.
 :::
 
-O interessante da operação *splay* é que, embora uma operação isolada possa custar
-caro (a árvore pode ficar degenerada, com a forma de uma lista), ela garante uma
-**complexidade amortizada** $O(\log n)$ para a inserção, a remoção e a consulta. Isso
-significa que, numa sequência longa de $m$ operações, o custo total é $O(m \log n)$,
-ou seja, em média, $O(\log n)$ por operação, mesmo que algumas operações custem mais.
-Além disso, como os nós acessados vão para a raiz, as chaves consultadas com mais
-frequência tendem a ficar perto do topo da árvore, onde o acesso é mais rápido.
+Levar o nó acessado à raiz tem duas consequências. A primeira é que as chaves usadas
+com frequência ficam perto do topo, onde o acesso é rápido: a árvore se adapta ao uso.
+A segunda, menos evidente, é que as rotações feitas no caminho encurtam o próprio
+caminho: um acesso caro, a um nó profundo, deixa a árvore mais baixa para os acessos
+seguintes. Por isso, embora uma operação isolada possa custar $O(n)$, qualquer
+sequência de $m$ operações custa $O(m \log n)$ no total. Esse é o **custo
+amortizado** da árvore *splay*, discutido na @sec-splay-amortizado.
 
 ## A operação *splay* {#sec-splay-operacao}
 
-Dado um nó $x$ de uma árvore *splay* $T$, a operação *splay* leva o nó $x$ até a raiz
-de $T$ por meio de uma série de reestruturações. Cada passo da operação depende da
-posição relativa de $x$, de $y$, o pai de $x$, e de $z$, o avô de $x$, se houver.
-São três as reestruturações possíveis: **zig-zag**, **zig-zig** e **zig**. Todas elas
-são combinações das rotações já estudadas nas árvores AVL e, como elas, preservam a
-ordem das chaves.
+Seja $x$ o nó que deve subir até a raiz. Cada passo da operação *splay* olha para
+$x$, para o seu pai $y$ e, se houver, para o seu avô $z$, e faz uma das três
+reestruturações da @fig-splay-passos. Todas são combinações das rotações simples já
+usadas nas árvores AVL e rubro-negras e, como elas, preservam a ordem das chaves:
+as subárvores $A$, $B$, $C$ e $D$ aparecem na mesma ordem antes e depois.
 
-### Zig-zag
+- **Zig.** O pai $y$ é a raiz da árvore. Uma rotação simples em $y$ leva $x$ para a
+  raiz. É o último passo, usado só quando $x$ está numa profundidade ímpar.
+- **Zig-zig.** $x$ e $y$ são filhos do mesmo lado: $x$ é filho esquerdo de $y$, e
+  $y$ é filho esquerdo de $z$ (ou os dois são filhos direitos). Primeiro, uma
+  rotação em $z$ sobe $y$; depois, uma rotação em $y$ sobe $x$. O nó $x$ sobe dois
+  níveis e fica com $y$ e $z$ pendurados em linha do outro lado.
+- **Zig-zag.** $x$ e $y$ são filhos de lados diferentes: $x$ é filho direito de $y$,
+  e $y$ é filho esquerdo de $z$ (ou o contrário). Uma rotação em $y$ e outra em $z$
+  sobem $x$ dois níveis, e $y$ e $z$ passam a ser os seus dois filhos. É a rotação
+  dupla da árvore AVL.
 
-O nó $x$ é o filho esquerdo (direito) de $y$, e o nó $y$ é o filho direito (esquerdo)
-de $z$; ou seja, o caminho de $z$ até $x$ faz uma curva. A árvore é transformada
-conforme a @fig-zigzag: $x$ sobe dois níveis e passa a ter $z$ e $y$ como filhos.
+![As três reestruturações da operação *splay*, com $x$ (em verde) à esquerda do
+pai. Os casos espelhados, com $x$ à direita, são simétricos.](images/splay-passos.png){#fig-splay-passos width=75% fig-alt="Três linhas, cada uma com uma árvore antes e depois de uma seta. Zig: y é a raiz, com o filho esquerdo x, de subárvores A e B, e a subárvore C; depois, x é a raiz, com A à esquerda e y à direita, e y tem B e C. Zig-zig: z tem o filho esquerdo y e a subárvore D; y tem o filho esquerdo x e a subárvore C; x tem A e B; depois, x é a raiz, com A e o filho y; y tem B e o filho z; z tem C e D. Zig-zag: z tem o filho esquerdo y e a subárvore D; y tem a subárvore A e o filho direito x; x tem B e C; depois, x é a raiz, com os filhos y, que tem A e B, e z, que tem C e D."}
 
-![Operação zig-zag: $x$ é filho esquerdo de $y$, que é filho direito de $z$.](images/zigzag.png){#fig-zigzag width=90% fig-alt="À esquerda, z tem a subárvore T1 à esquerda e o filho direito y; y tem o filho esquerdo x e a subárvore T4 à direita; x tem as subárvores T2 e T3. À direita, depois do zig-zag, x é a raiz, com os filhos z, que tem T1 e T2, e y, que tem T3 e T4."}
+A operação *splay* repete esses passos, de baixo para cima, até que $x$ seja a raiz.
+Cada zig-zig ou zig-zag sobe $x$ dois níveis; se a profundidade de $x$ for ímpar, um
+zig termina o trabalho.
 
-O zig-zag equivale às rotações duplas da árvore AVL: uma rotação em $y$ seguida de uma
-rotação, no sentido oposto, em $z$.
+A ordem das rotações no zig-zig é importante. Seria mais simples subir $x$ com duas
+rotações simples, primeiro em $y$ e depois em $z$, como no zig-zag. Mas, quando os
+três nós estão em linha, essa alternativa leva $x$ à raiz e deixa o resto do caminho
+tão comprido quanto antes. Começando pela rotação no avô, o zig-zig dobra o caminho
+ao meio, e é isso que encurta a árvore a cada acesso (veja o Exercício 4).
 
-### Zig-zig
+A @fig-splay-exemplo mostra a operação *splay* sobre o nó 50 numa árvore de altura 6,
+em que 50 está no quinto nível. O caminho da raiz até 50 é 90, 10, 20, 70, 40, 50.
+Começando de baixo, 50 é filho direito de 40, que é filho esquerdo de 70: um
+zig-zag sobe 50 para o lugar de 70. Agora 50 é filho direito de 20, que é filho
+direito de 10: um zig-zig sobe 50 para o lugar de 10. Por fim, 50 é filho esquerdo da
+raiz 90, e um zig o leva à raiz. A árvore final tem altura 3: o nó acessado chegou à
+raiz e, de quebra, todos os nós do caminho ficaram mais perto dela.
 
-O nó $x$ é o filho esquerdo (direito) de $y$, e o nó $y$ é o filho esquerdo (direito)
-de $z$; ou seja, os três nós estão alinhados. A árvore é transformada conforme a
-@fig-zigzig: $x$ sobe dois níveis, $y$ passa a ser filho de $x$ e $z$ passa a ser
-filho de $y$.
+![A operação *splay* sobre o nó 50, passo a passo. Em cada árvore, $y$ e $z$ marcam
+o pai e o avô usados no passo seguinte.](images/splay-exemplo.png){#fig-splay-exemplo width=100% fig-alt="Quatro árvores. Na primeira, de altura 6, a raiz 90 tem os filhos 10 e 95; 10 tem 5 e 20; 20 tem 15 e 70; 70 tem 40 e 80; 40 tem 30 e 50; 50 tem 45 e 60; 70 está marcado como z e 40 como y. Depois do zig-zag, 50 ocupa o lugar de 70, com os filhos 40, que tem 30 e 45, e 70, que tem 60 e 80; 10 está marcado como z e 20 como y. Depois do zig-zig, 50 é filho esquerdo de 90, com os filhos 20 e 70; 20 tem 10, que tem 5 e 15, e 40, que tem 30 e 45; 90 está marcado como y. Depois do zig, 50 é a raiz, com os filhos 20 e 90; 20 tem 10 e 40, e 90 tem 70, que tem 60 e 80, e 95. A altura final é 3."}
 
-![Operação zig-zig: $x$ é filho esquerdo de $y$, que é filho esquerdo de $z$.](images/zigzig.png){#fig-zigzig width=90% fig-alt="À esquerda, z tem o filho esquerdo y e a subárvore T4; y tem o filho esquerdo x e a subárvore T3; x tem as subárvores T1 e T2. À direita, x é a raiz, com T1 à esquerda e y à direita; y tem T2 e o filho z; z tem T3 e T4."}
+## Busca, inserção e remoção {#sec-splay-operacoes}
 
-Observe que o zig-zig **não** é a mesma coisa que duas rotações simples de $x$: ele
-começa girando o avô $z$ e só depois gira o pai $y$. É essa ordem que garante a
-complexidade amortizada logarítmica.
+As três operações da árvore *splay* começam do mesmo jeito: com a operação *splay*
+sobre a chave $k$ procurada. Se $k$ está na árvore, o seu nó sobe até a raiz. Se não
+está, sobe o **último nó visitado** na descida, que é o nó com a maior chave menor que
+$k$ ou o nó com a menor chave maior que $k$. Em seguida:
 
-### Zig
+- na **busca**, basta olhar a raiz: $k$ está na árvore se, e somente se, a raiz
+  contém $k$;
+- na **inserção**, se a raiz não contém $k$, um novo nó com $k$ passa a ser a raiz.
+  Se $k$ é menor que a chave da raiz antiga, a raiz antiga vira o filho direito do
+  novo nó, e a subárvore esquerda dela, cujas chaves são todas menores que $k$, vira
+  o filho esquerdo do novo nó. O caso em que $k$ é maior é simétrico;
+- na **remoção**, se a raiz contém $k$, ela é retirada, e sobram duas subárvores, $E$
+  e $D$, com todas as chaves de $E$ menores que as de $D$. Uma nova operação *splay*,
+  em $E$, sobre a própria chave $k$, leva para a raiz de $E$ a sua maior chave, que
+  fica sem filho direito. A subárvore $D$ é pendurada nesse lugar vago.
 
-Nesta reestruturação, o avô de $x$ não é considerado: ela é usada quando $y$, o pai de
-$x$, é a raiz da árvore. O nó $x$ está à esquerda (direita) do nó $y$, e a
-reestruturação é uma rotação simples, conforme a @fig-zig.
+Em todas elas, o trabalho é dominado pela operação *splay*: o resto é um número
+constante de atribuições.
 
-![Operação zig: $x$ é filho esquerdo de $y$, a raiz.](images/zig.png){#fig-zig width=90% fig-alt="À esquerda, y é a raiz, com o filho esquerdo x e a subárvore T4; x tem o filho esquerdo w e a subárvore T3; w tem T1 e T2. À direita, depois da rotação, x é a raiz, com w à esquerda e y à direita; w tem T1 e T2, e y tem T3 e T4."}
+## O custo amortizado {#sec-splay-amortizado}
 
-A operação *splay* consiste em repetir as reestruturações zig-zig e zig-zag sobre o nó
-$x$, que sobe dois níveis a cada passo, até que $x$ se torne a raiz da árvore $T$. Se o
-nó $x$ estiver numa profundidade ímpar, a última reestruturação será um zig.
+Uma árvore *splay* pode ficar degenerada. Inserindo as chaves 10, 20, ..., 80 em
+ordem crescente, cada nova chave vira a raiz e a anterior vira o seu filho esquerdo:
+a árvore é uma lista, de altura 7. Uma busca pela chave 10, no fundo da lista, visita
+todos os nós. Mas essa busca, por ser cara, faz quatro passos *splay*, e a árvore
+resultante tem altura 4 (o programa da @sec-splay-implementacao mostra isso). Um
+acesso caro sempre deixa a árvore mais baixa no caminho que percorreu.
 
-## Quando aplicar a operação *splay*
+A análise de Sleator e Tarjan [-@sleator1985] torna essa ideia precisa com uma
+**função potencial**, que mede o quanto a árvore está "desequilibrada". Para cada nó
+$x$, seja $s(x)$ o número de nós da subárvore de $x$ e $r(x) = \log_2 s(x)$ o seu
+**posto**. O potencial da árvore é a soma dos postos de todos os nós,
+$\Phi = \sum_x r(x)$. Uma lista tem potencial alto, próximo de $n \log_2 n$, porque
+quase todas as subárvores são grandes; uma árvore balanceada tem potencial
+baixo, proporcional a $n$. O **custo amortizado** de uma operação é o seu custo real
+(o número de rotações) mais a variação do potencial que ela provoca.
 
-Quando pesquisamos, inserimos ou removemos uma chave $k$, a operação *splay* é aplicada
-da seguinte forma:
+O resultado central da análise é o **lema do acesso**: o custo amortizado da operação
+*splay* sobre um nó $x$, numa árvore de raiz $t$, é no máximo
+$3\,(r(t) - r(x)) + 1$, que é $O(\log n)$. Quando a operação custa muitas rotações,
+é porque o caminho era comprido, e as rotações do zig-zig e do zig-zag reduzem o
+potencial em quase o mesmo tanto. Somando sobre uma sequência de $m$ operações, as
+variações de potencial se cancelam, exceto a inicial e a final, e o custo real total
+fica limitado por $O(m \log n + n \log n)$. A demonstração, que usa uma
+desigualdade sobre logaritmos para cada tipo de passo, está no artigo original.
 
-1. **pesquisa** da chave $k$: se a chave é encontrada, o nó que a contém é levado à
-   raiz; senão, é levado à raiz o pai do nó que deveria conter a chave $k$, isto é, o
-   último nó visitado na pesquisa;
-2. **inserção** da chave $k$: o novo nó, que contém $k$, é levado à raiz;
-3. **remoção** da chave $k$: é levado à raiz o pai do nó que foi removido.
+Isso não quer dizer que cada operação custe $O(\log n)$, como na árvore AVL, mas que
+a média sobre qualquer sequência longa de operações custa isso, mesmo no pior caso.
+Para um programa que faz milhares de operações, só o total importa. Para um sistema
+em tempo real, em que cada operação precisa terminar logo, uma árvore AVL ou
+rubro-negra é mais segura.
 
-A @fig-exemplosplay mostra a sequência de reestruturações realizadas para levar o nó
-`f` até a raiz da árvore. Primeiro, como `f` é filho direito de `e`, que é filho
-esquerdo de `g`, é feito um zig-zag, e `f` sobe para o lugar de `g`. Em seguida, `f` é
-filho direito de `d`, que é filho direito de `c`: um zig-zig leva `f` para o lugar de
-`c`. Por fim, `f` é filho esquerdo da raiz `i`, e um zig termina a operação.
+Além do limite geral, a árvore *splay* tira proveito de padrões de acesso. Se uma
+chave é acessada com frequência, ela fica perto da raiz, e acessos repetidos custam
+pouco. Sleator e Tarjan mostraram que, para qualquer distribuição fixa das
+frequências de acesso, a árvore *splay* é, a menos de um fator constante, tão rápida
+quanto a melhor árvore de busca estática para aquelas frequências, sem precisar
+conhecê-las de antemão.
 
-![Sequência de reestruturações (zig-zag, zig-zig e zig) que leva o nó `f` até a raiz da árvore.](images/exemplosplay.png){#fig-exemplosplay width=85% fig-alt="Quatro árvores ligadas por setas. Na primeira, f está no quinto nível, abaixo de e, g, d e c. Depois do zig-zag, f ocupa o lugar de g, com os filhos e e g. Depois do zig-zig, f ocupa o lugar de c, como filho esquerdo da raiz i. Depois do zig, f é a raiz, com d à esquerda e i à direita."}
+## Implementação *top-down* {#sec-splay-implementacao}
 
-Compare a primeira e a última árvore da figura: o nó `f`, que estava no quinto nível,
-agora é a raiz, e os nós do caminho percorrido ficaram, em geral, mais próximos da
-raiz. É assim que a árvore *splay* se ajusta aos acessos realizados.
+A operação *splay* descrita até aqui trabalha de baixo para cima (*bottom-up*):
+primeiro desce até o nó, como numa árvore binária de busca comum, e depois sobe com
+ele até a raiz. Para subir, é preciso conhecer o caminho de volta, guardado numa pilha,
+feito pela recursão ou com um ponteiro para o pai em cada nó, como na árvore
+rubro-negra.
 
-## Implementação *top-down*
+A implementação ***top-down*** (de cima para baixo) evita a volta: as rotações são
+feitas durante a própria descida. A cada momento, a árvore está dividida em três
+partes:
 
-Para implementar a árvore *splay*, podemos executar a operação *splay* das folhas para
-a raiz, como foi sugerido originalmente e como descrevemos até aqui: primeiro
-desce-se pela árvore até o nó procurado e depois sobe-se com ele até a raiz. O
-problema dessa abordagem é o caminho de volta da inserção, da consulta ou da remoção,
-que precisa ser feito por meio de recursão, de uma pilha de ponteiros para os nós
-visitados ou de um ponteiro para o pai em cada nó.
-
-Uma alternativa é a implementação ***top-down*** (de cima para baixo) da operação
-*splay*, na qual as transformações são feitas já no caminho de descida. A cada passo, a
-árvore é dividida em três partes:
-
-- a **subárvore da esquerda** ($L$), que guarda os nós já visitados com chaves
+- a árvore da **esquerda**, $L$, com os nós já visitados cujas chaves são
   **menores** que a chave procurada;
-- a **subárvore do meio**, cuja raiz é o nó corrente da descida;
-- a **subárvore da direita** ($R$), que guarda os nós já visitados com chaves
-  **maiores** que a chave procurada.
+- a árvore do **meio**, cuja raiz $t$ é o nó corrente da descida, e onde a chave
+  procurada estará, se estiver na árvore;
+- a árvore da **direita**, $R$, com os nós já visitados cujas chaves são **maiores**
+  que a chave procurada.
 
-No começo, $L$ e $R$ estão vazias, e a subárvore do meio é a árvore inteira. As
-transformações zig, zig-zig e zig-zag, na versão *top-down*, estão na
-@fig-splay-topdown.
+No começo, $L$ e $R$ estão vazias e o meio é a árvore inteira. A @fig-splay-topdown
+mostra os passos, para a chave procurada $x$ à esquerda de $t$.
 
-::: {#fig-splay-topdown layout-ncol=1}
-![Zig: $x$ é filho esquerdo de $y$.](images/zig-topdown.png){#fig-zig-topdown width=85%}
+- **Zig.** A chave está na subárvore esquerda de $t = y$. Então $y$, com a sua
+  subárvore direita $C$, tem chaves maiores que $x$: ele é ligado a $R$, na posição
+  livre mais à esquerda (o quadradinho), e a descida continua pelo filho esquerdo.
+- **Zig-zig.** A chave está à esquerda do filho esquerdo $y$ de $t = z$. Primeiro,
+  uma rotação em $z$ sobe $y$, como no zig-zig *bottom-up*; depois, $y$ é ligado a
+  $R$, levando $z$ consigo.
+- **Zig-zag.** A chave está à esquerda de $t$ e depois à direita do filho esquerdo.
+  Este caso é feito como dois zigs seguidos: $t$ vai para $R$ e, no passo seguinte, o
+  filho vai para $L$.
 
-![Zig-zig: $x$ é filho esquerdo de $y$, que é filho esquerdo de $z$.](images/zig-zig-topdown.png){#fig-zig-zig-topdown width=85%}
+Quando a chave é encontrada (ou quando falta o filho para onde a descida iria), as três
+partes são **montadas**: as subárvores $A$ e $B$ de $t$ vão para as posições livres
+de $L$ e de $R$, e $L$ e $R$ passam a ser os filhos de $t$, que vira a raiz. A
+montagem preserva a ordem porque todas as chaves de $L$ são menores que as de $A$,
+todas as de $A$ menores que $t$, e assim por diante.
 
-![Zig-zag: $x$ é filho direito de $y$, que é filho esquerdo de $z$.](images/zig-zag-topdown.png){#fig-zig-zag-topdown width=85%}
+![Os passos da operação *splay top-down*, com a chave procurada à esquerda, e a
+montagem final. Os casos espelhados, com a chave à direita, ligam os nós a $L$, na
+posição livre mais à direita.](images/splay-topdown.png){#fig-splay-topdown width=90% fig-alt="Três linhas. Zig: L, o meio com raiz y, filho esquerdo x, de subárvores A e B, e a subárvore C, e R; depois, o meio é x, com A e B, e y, com C à direita, está pendurado à esquerda de R. Zig-zig: L, o meio com raiz z, filho esquerdo y, cujo filho esquerdo é x; depois, o meio é x, com A e B, e y está pendurado à esquerda de R, com o filho direito z, que tem C e D. Monta: L, o meio com raiz x e subárvores A e B, e R; depois, x é a raiz, com L à esquerda e R à direita; A está pendurada à direita de L e B à esquerda de R."}
 
-Transformações da implementação *top-down* da operação *splay*. Em cada uma, a árvore
-é dividida em três partes: a subárvore da esquerda ($L$), a do meio e a da direita
-($R$).
+A @fig-splay-topdown-exemplo repete a operação *splay* sobre 50 na árvore da
+@fig-splay-exemplo, agora de cima para baixo. Os quadradinhos azuis marcam as
+posições livres de $L$ e de $R$, onde os próximos nós serão ligados.
+
+1. 50 é menor que a raiz 90 e maior que o seu filho 10: zig. O 90, com 95, vai para
+   $R$, e a descida continua em 10.
+2. 50 é maior que 10 e maior que o filho direito 20: zig-zig. A rotação em 10 sobe
+   20, e o 20, com 10, 5 e 15, vai para $L$. A descida continua em 70.
+3. 50 é menor que 70 e maior que o filho 40: zig. O 70, com 80, vai para $R$, na
+   posição livre, à esquerda de 90.
+4. 50 é maior que 40, e o filho direito de 40 é o próprio 50: zig. O 40, com 30,
+   vai para $L$, à direita de 20.
+5. A chave 50 é a raiz do meio. Na montagem, 45 vai para a posição livre de $L$ (à
+   direita de 40), 60 vai para a de $R$ (à esquerda de 70), e $L$ e $R$ passam a ser
+   os filhos de 50.
+
+![A operação *splay top-down* sobre 50, na árvore inicial da @fig-splay-exemplo:
+as partes $L$, meio e $R$ depois de cada passo, e a árvore montada.](images/splay-topdown-exemplo.png){#fig-splay-topdown-exemplo width=100% fig-alt="Cinco quadros. Depois de liga 90 a R: L vazia; o meio é a subárvore de 10; R tem 90 com 95 e uma posição livre à esquerda. Depois de rodaesq 10 e liga 20 a L: L tem 20, com o filho 10, que tem 5 e 15, e uma posição livre à direita; o meio é 70, com 40 e 80; 40 tem 30 e 50, e 50 tem 45 e 60. Depois de liga 70 a R: o meio é 40, com 30 e 50; R tem 90, com o filho esquerdo 70, que tem 80 e uma posição livre à esquerda. Depois de liga 40 a L: L tem 20, com 10 e 40; 40 tem 30 e uma posição livre; o meio é 50, com 45 e 60. Na montagem, 50 é a raiz, com 20 à esquerda, que tem 10 e 40, e 90 à direita, que tem 70 e 95; 40 tem 30 e 45; 70 tem 60 e 80."}
+
+Neste exemplo, a árvore final é a mesma da versão *bottom-up*. Isso nem sempre
+acontece, porque a versão *top-down* faz o zig-zag como dois zigs, mas as duas versões
+têm a mesma complexidade amortizada (veja o Exercício 7).
+
+::: {.simulador tipo="splay" inicial="abb" valores="90 10 95 5 20 15 70 80 40 30 50 45 60" roteiro="buscar 50"}
+**O exemplo, passo a passo.** A árvore da @fig-splay-exemplo, montada como uma
+árvore binária de busca comum, e a busca de 50. Durante a operação, o simulador
+desenha $L$, o meio e $R$ lado a lado, como na @fig-splay-topdown-exemplo.
 :::
 
-Na @fig-zig-topdown, a chave procurada está à esquerda da raiz $y$ da subárvore do
-meio. Então $y$, com a sua subárvore direita $C$, é maior que a chave procurada e é
-pendurado na posição mais à esquerda de $R$; $x$ passa a ser a raiz da subárvore do
-meio. Na @fig-zig-zig-topdown, a chave está dois níveis abaixo, à esquerda e à
-esquerda: primeiro se faz uma rotação entre $z$ e $y$, e depois $y$ (com $z$) é
-pendurado em $R$. Na @fig-zig-zag-topdown, a chave está à esquerda e depois à direita:
-$z$ vai para $R$ e $y$ vai para $L$, e $x$ passa a ser a raiz do meio. Os casos
-simétricos, com a chave à direita, penduram os nós em $L$.
+### O nó e as rotações
 
-Ao final do caminho da inserção, da consulta ou da remoção, as três partes são
-montadas, conforme a @fig-montagem-topdown, para formar a árvore completa: a raiz $x$
-da subárvore do meio passa a ser a raiz da árvore; a subárvore esquerda $A$ de $x$ é
-pendurada na posição mais à direita de $L$, e a subárvore direita $B$ de $x$, na
-posição mais à esquerda de $R$; por fim, $L$ e $R$ passam a ser os filhos esquerdo e
-direito de $x$.
-
-![Montagem da árvore ao final da operação *splay top-down*.](images/montagem-topdown.png){#fig-montagem-topdown width=85% fig-alt="À esquerda, as três partes: L, a subárvore do meio com raiz x e filhos A e B, e R. À direita, a árvore montada: x na raiz, L à esquerda com A pendurada à sua direita, e R à direita com B pendurada à sua esquerda."}
-
-### O código
-
-A implementação a seguir, em C, guarda chaves do tipo cadeia de caracteres
-(`char *`), comparadas com a função `strcmp`, da biblioteca `string.h`. A
-`struct no` é um nó comum de árvore binária, sem nenhuma informação de balanceamento
-e sem ponteiro para o pai. A função `criaNo` aloca o nó e uma cópia da chave, com
-`malloc` e `strcpy`. A raiz da árvore fica na variável global `root`, usada por todas
-as funções. A versão original desta implementação, em Java, está na @sec-java-splay.
+A implementação a seguir guarda chaves inteiras. O nó é o de uma árvore binária
+comum, sem campo de balanceamento e sem ponteiro para o pai. As funções `rodadir` e
+`rodaesq` são as rotações simples: `rodadir(y)` sobe o filho esquerdo de `y` e
+`rodaesq(y)` sobe o filho direito; as duas devolvem a nova raiz da subárvore. A versão
+em Java está na @sec-java-splay.
 
 ```{.c #splay-no}
-typedef struct no *ptno;
+#include <stdio.h>
+#include <stdlib.h>
 
+typedef struct no *ptno;
 struct no {
-    char *info;  /* campo de informacao */
-    ptno esq;    /* subarvore esquerda */
-    ptno dir;    /* subarvore direita */
+    int info;
+    ptno esq, dir;
 };
 
-ptno criaNo(char *info) {
-    ptno p = (ptno) malloc(sizeof (struct no));
-    p->info = (char *) malloc(strlen(info) + 1);
-    strcpy(p->info, info);
+ptno novo(int x) {
+    ptno p = malloc(sizeof(struct no));
+    p->info = x;
     p->esq = p->dir = NULL;
     return p;
 }
 
-ptno root = NULL; /* raiz da arvore */
-
-void splay(char *info); /* definida mais adiante */
-
-void insert(char *info) {
-    ptno n;
-    int c;
-    if (root == NULL) {
-        root = criaNo(info);
-        return;
-    }
-    splay(info);
-    if ((c = strcmp(info, root->info)) == 0) {
-        return;
-    }
-    n = criaNo(info);
-    if (c < 0) {
-        n->esq = root->esq;
-        n->dir = root;
-        root->esq = NULL;
-    } else {
-        n->dir = root->dir;
-        n->esq = root;
-        root->dir = NULL;
-    }
-    root = n;
+/* rotacao a direita: o filho esquerdo de y sobe */
+ptno rodadir(ptno y) {
+    ptno x = y->esq;
+    y->esq = x->dir;
+    x->dir = y;
+    return x;
 }
 
-void removeNo(char *info) {
-    ptno x, velho;
-    if (root == NULL) return;
-    splay(info);
-    if (strcmp(info, root->info) != 0) {
-        return;
-    }
-    velho = root; /* no que sai da arvore */
-    if (root->esq == NULL) {
-        root = root->dir;
-    } else {
-        x = root->dir;
-        root = root->esq;
-        splay(info);
-        root->dir = x;
-    }
-    free(velho->info);
-    free(velho);
-}
-
-char *find(char *info) {
-    if (root == NULL) return NULL;
-    splay(info);
-    if (strcmp(root->info, info) != 0) return NULL;
-    return root->info;
-}
-
-bool isEmpty(void) {
-    return root == NULL;
+/* rotacao a esquerda: o filho direito de y sobe */
+ptno rodaesq(ptno y) {
+    ptno x = y->dir;
+    y->dir = x->esq;
+    x->esq = y;
+    return x;
 }
 ```
 
-As funções `insert`, `removeNo` e `find` usam a operação *splay*, que só é
-apresentada mais adiante; por isso, antes delas aparece o protótipo de `splay`, que
-avisa ao compilador como ela deve ser chamada. A função de remoção se chama
-`removeNo`, e não `remove`, porque a biblioteca `stdio.h` já tem uma função `remove`,
-que apaga um arquivo. Essas funções usam a operação *splay* de maneira simples:
+### A operação *splay*
 
-- `insert` aplica o *splay* com a chave nova. Se ela já está na árvore, chegou à raiz
-  e nada é feito. Caso contrário, a raiz é a chave imediatamente menor ou maior que a
-  nova; o novo nó passa a ser a raiz, e a antiga raiz, com um dos seus lados, vira um
-  dos seus filhos. Assim, o novo nó termina na raiz, como pede a regra da inserção;
-- `removeNo` aplica o *splay* com a chave a remover, que, se existir, chega à raiz. A
-  raiz é então retirada: a subárvore esquerda passa a ser a árvore, e um novo *splay*
-  com a mesma chave, que é maior que todas as chaves dessa subárvore, leva à raiz o
-  maior elemento dela, que fica sem filho direito; nesse lugar vago, pendura-se a
-  subárvore direita da raiz removida. No fim, o nó retirado e a sua chave são
-  liberados com `free`;
-- `find` aplica o *splay* com a chave procurada e verifica se ela chegou à raiz.
-
-Na versão *top-down*, portanto, a regra de remoção "levar à raiz o pai do nó removido"
-é substituída por levar à raiz o próprio nó a ser removido, antes de retirá-lo.
-
-::: {.simulador tipo="splay" inicial="abb" valores="50 30 70 20 40 60 80" roteiro="inserir 45; remover 30"}
-**Inserção e remoção.** O 45 é inserido: o *splay* leva à raiz o 40, a chave
-imediatamente menor, e o novo nó passa a ser a raiz. Depois, o 30 é removido: o
-*splay* o leva à raiz, a subárvore direita é guardada em `x`, e um segundo *splay*
-na subárvore esquerda leva à raiz o seu maior nó, onde `x` é pendurada. Durante cada
-*splay*, a árvore aparece dividida em três partes: $L$, o meio e $R$.
-:::
-
-A função `splay`, a seguir, faz a descida dividindo a árvore em três partes.
+A função `splay` recebe a raiz `t` e a chave `x` e devolve a nova raiz. As árvores
+$L$ e $R$ são guardadas com a ajuda de um nó auxiliar `h`, declarado como variável
+local: `h.dir` aponta para a raiz de $L$ e `h.esq`, para a raiz de $R$. O ponteiro `l`
+aponta para o nó de $L$ cujo filho direito é a posição livre (o maior nó de $L$), e
+`r`, para o nó de $R$ cujo filho esquerdo é a posição livre (o menor nó de $R$). No
+começo, os dois apontam para `h`, e assim a primeira ligação a $L$ escreve em
+`h.dir`, e a primeira a $R$, em `h.esq`, sem nenhum caso especial.
 
 ```{.c #splay-splay}
-struct no header; /* no auxiliar para o splay */
-
-void splay(char *info) {
-    ptno l, r, t, y;
-    l = r = &header;
-    t = root;
-    header.esq = header.dir = NULL;
+/* splay top-down: leva a raiz o no de chave x ou, se x nao
+   esta na arvore, o ultimo no visitado na descida */
+ptno splay(ptno t, int x) {
+    struct no h;           /* h.dir: raiz de L; h.esq: raiz de R */
+    ptno l = &h, r = &h;   /* l: maior no de L; r: menor de R */
+    if (t == NULL)
+        return NULL;
+    h.esq = h.dir = NULL;
     for (;;) {
-        if (strcmp(info, t->info) < 0) {
-            if (t->esq == NULL) break;
-            if (strcmp(info, t->esq->info) < 0) {
-                printf("Roda Esquerda \n");
-                y = t->esq;
-                t->esq = y->dir;
-                y->dir = t;
-                t = y;
-                if (t->esq == NULL) break;
+        if (x < t->info) {
+            if (t->esq != NULL && x < t->esq->info) {
+                printf("  rodadir %d\n", t->info);  /* zig-zig */
+                t = rodadir(t);
             }
-            printf("Liga Direita \n");
-            r->esq = t;
+            if (t->esq == NULL)
+                break;
+            printf("  liga %d a R\n", t->info);
+            r->esq = t;                /* t vai para R */
             r = t;
             t = t->esq;
-        } else if (strcmp(info, t->info) > 0) {
-            if (t->dir == NULL) break;
-            if (strcmp(info, t->dir->info) > 0) {
-                printf("Roda Direita \n");
-                y = t->dir;
-                t->dir = y->esq;
-                y->esq = t;
-                t = y;
-                if (t->dir == NULL) break;
+        } else if (x > t->info) {
+            if (t->dir != NULL && x > t->dir->info) {
+                printf("  rodaesq %d\n", t->info);  /* zig-zig */
+                t = rodaesq(t);
             }
-            printf("Liga Esquerda \n");
-            l->dir = t;
+            if (t->dir == NULL)
+                break;
+            printf("  liga %d a L\n", t->info);
+            l->dir = t;                /* t vai para L */
             l = t;
             t = t->dir;
-        } else {
-            break;
-        }
+        } else
+            break;                     /* achou x */
     }
-    printf("Montagem \n");
+    printf("  monta, raiz %d\n", t->info);
     l->dir = t->esq;
     r->esq = t->dir;
-    t->esq = header.dir;
-    t->dir = header.esq;
-    root = t;
+    t->esq = h.dir;
+    t->dir = h.esq;
+    return t;
 }
 ```
 
-A função usa um nó auxiliar, a variável global `header`, para simplificar a montagem
-das subárvores $L$ e $R$. As variáveis `l` e `r` apontam para o nó mais à direita de
-$L$ e para o nó mais à esquerda de $R$, que é onde os novos nós são pendurados; no
-começo, ambas apontam para `header` (isto é, guardam o endereço `&header`). Assim, o
-primeiro nó ligado a $L$ fica em `header.dir`, e o primeiro nó ligado a $R$ fica em
-`header.esq`; ao final, esses dois campos são as raízes de $L$ e de $R$. A variável `t`
-é a raiz da subárvore do meio.
+Quando `x` é menor que a chave de `t`, há duas situações. Se `x` também é menor que a
+chave do filho esquerdo, é um zig-zig, e a rotação `rodadir(t)` sobe o filho. Em
+seguida, se `t` ainda tem filho esquerdo, `t` é ligado a $R$: ele ocupa a posição
+livre (`r->esq = t`), passa a ser o menor nó de $R$ (`r = t`), e a descida continua
+pelo seu filho esquerdo, que fica sendo, até a próxima ligação, a nova posição livre.
+Se não há filho esquerdo, `x` não está na árvore e a descida termina em `t`. O caso
+em que `x` é maior é simétrico.
 
-A cada volta da repetição, se a chave procurada é menor que a de `t`:
+As quatro atribuições finais fazem a montagem da @fig-splay-topdown. Repare que a
+função não precisa de recursão nem de pilha, e que a variável `h`, sendo local, não é
+alocada com `malloc`. As mensagens impressas servem apenas para acompanhar a execução.
 
-- se ela também é menor que a do filho esquerdo de `t`, o caso é um zig-zig, e é feita
-  uma rotação de `t` com o seu filho esquerdo (a mensagem "Roda Esquerda" indica a
-  rotação com o filho **esquerdo**, que, nos termos da árvore rubro-negra, é uma
-  rotação à direita);
-- em seguida, `t` é ligado à subárvore da direita ("Liga Direita"), e a descida
-  continua pelo seu filho esquerdo.
+### Inserção e remoção
 
-O caso em que a chave é maior que a de `t` é simétrico. Observe que o código não trata
-o zig-zag de forma especial: ele é feito como dois zigs seguidos, um em cada sentido,
-o que produz o mesmo resultado da @fig-zig-zag-topdown e simplifica o código. A
-repetição termina quando a chave é encontrada ou quando não há mais filho para
-descer; então a árvore é montada, como na @fig-montagem-topdown. As mensagens
-impressas servem apenas para acompanhar a execução.
+A inserção e a remoção seguem a @sec-splay-operacoes. Em `insere`, depois da
+operação *splay*, a raiz `t` é a chave imediatamente maior que `x` (o sucessor) ou a
+imediatamente menor (o antecessor), e o novo nó fica acima dela. Em `retira`, depois
+que `x` sobe à raiz, uma segunda operação *splay*, sobre a subárvore esquerda,
+leva à raiz dessa subárvore o seu maior nó, que não tem filho direito.
 
-::: {.simulador tipo="splay" inicial="abb" valores="10 20 30 40 50 60 70 80" roteiro="buscar 80"}
-**A consulta numa árvore degenerada.** A árvore, montada como uma árvore binária de
-busca comum com as chaves em ordem crescente, é uma lista. Na consulta de 80, cada
-zig-zig ("Roda Direita" seguida de "Liga Esquerda") desce dois níveis, e a montagem
-deixa uma árvore com cerca da metade da altura: a consulta cara "paga" pelas próximas.
-:::
+```{.c #splay-op}
+ptno insere(ptno t, int x) {
+    ptno n;
+    if (t == NULL)
+        return novo(x);
+    t = splay(t, x);
+    if (x == t->info)
+        return t;                      /* x ja esta na arvore */
+    n = novo(x);
+    if (x < t->info) {                 /* t e o sucessor de x */
+        n->esq = t->esq;
+        n->dir = t;
+        t->esq = NULL;
+    } else {                           /* t e o antecessor de x */
+        n->dir = t->dir;
+        n->esq = t;
+        t->dir = NULL;
+    }
+    return n;
+}
 
-Por fim, as funções de impressão e o programa principal:
+ptno retira(ptno t, int x) {
+    ptno a;
+    if (t == NULL)
+        return NULL;
+    t = splay(t, x);
+    if (x != t->info)
+        return t;                      /* x nao esta na arvore */
+    if (t->esq == NULL)
+        a = t->dir;
+    else {
+        a = splay(t->esq, x);          /* o maior da esquerda sobe */
+        a->dir = t->dir;
+    }
+    free(t);
+    return a;
+}
+```
 
-```{.c .executavel inclui="splay-no splay-splay"}
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdbool.h>
+A busca não precisa de função própria: basta chamar `splay` e comparar a chave da
+raiz, como faz o programa principal a seguir. O que não se pode fazer é buscar sem
+guardar o resultado do `splay`: a árvore muda a cada acesso, mesmo numa consulta, e a
+raiz devolvida passa a ser a raiz da árvore.
 
-/* ... incluir aqui as funcoes da arvore splay ... */
+### O programa
 
-void displayTree(ptno R, int nivel) {
+As funções auxiliares calculam a altura, mostram a árvore deitada, com a raiz à
+esquerda, e liberam os nós.
+
+```{.c #splay-util}
+int altura(ptno a) {
+    int he, hd;
+    if (a == NULL)
+        return -1;
+    he = altura(a->esq);
+    hd = altura(a->dir);
+    return 1 + (he > hd ? he : hd);
+}
+
+/* a arvore deitada, com a raiz a esquerda */
+void mostra(ptno a, int nivel) {
     int i;
-    if (R != NULL) {
-        displayTree(R->dir, nivel + 1);
+    if (a != NULL) {
+        mostra(a->dir, nivel + 1);
         for (i = 0; i < nivel; i++)
-            printf(" ");
-        printf("%s\n", R->info);
-        displayTree(R->esq, nivel + 1);
+            printf("      ");
+        printf("%d\n", a->info);
+        mostra(a->esq, nivel + 1);
     }
 }
 
-void display(void) {
-    printf("Arvore Splay\n");
-    displayTree(root, 0);
+void destroi(ptno a) {
+    if (a != NULL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
 }
+```
+
+O programa principal lê comandos: `i` seguido de chaves para inserir, `b` para buscar
+e `r` para remover. A entrada insere as chaves 10 a 80 em ordem crescente, o que deixa
+a árvore com a forma de uma lista, de altura 7. A busca de 10 percorre a lista toda,
+com três zig-zigs e um zig, e deixa uma árvore de altura 4. A busca de 30 e a remoção
+de 50 vêm em seguida; na remoção, a segunda operação *splay* sobe 40, o maior nó à
+esquerda de 50.
+
+```{.c .executavel inclui="splay-no splay-splay splay-op splay-util" entrada="i 10 20 30 40 50 60 70 80\nb 10 30\nr 50"}
+//... incluir aqui as funcoes da arvore splay
+
+#include <ctype.h>
 
 int main(void) {
-    insert("5");
-    insert("3");
-    insert("4");
-    insert("2");
-    insert("6");
-    insert("1");
-    display();
-    find("4");
-    display();
-    find("3");
-    display();
-    removeNo("6");
-    display();
+    ptno T = NULL;
+    char pal[20], op = 'i';
+    int x;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            T = insere(T, x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            T = retira(T, x);
+        } else {
+            printf("busca %d\n", x);
+            T = splay(T, x);       /* x esta na arvore se subiu */
+            printf("  %s\n", T != NULL && T->info == x ?
+                   "achou" : "nao achou");
+        }
+    }
+    printf("\n");
+    mostra(T, 0);
+    printf("\naltura %d\n", altura(T));
+    destroi(T);
     return 0;
 }
 ```
 
-A função `displayTree` imprime a árvore deitada, com a raiz à esquerda e a subárvore
-direita no alto, um espaço por nível. O programa principal insere seis chaves,
-consulta duas delas e remove uma, imprimindo a árvore depois de cada etapa; observe
-que cada chave consultada aparece na raiz na impressão seguinte.
-
-A @fig-sequencia-splay mostra, passo a passo, as transformações *top-down* feitas na
-consulta do valor 6 numa árvore com raiz 5. Como 6 é maior que 5 e menor que 7, o
-caso é um zig-zag, feito como dois zigs: o 5 é ligado à subárvore da esquerda
-(`l->dir = t`, que na figura aparece como `L.dir = t`), o 7 é ligado à subárvore da
-direita (`r->esq = t`, na figura `R.esq = t`), e o 6, que é a raiz do meio, é
-encontrado. A montagem deixa o 6 na raiz, com o 5 (e o 3) à esquerda e o 7
-(com o 9 e o 8) à direita.
-
-![Transformações *top-down* na consulta do valor 6 na árvore.](images/sequencia-Splay.png){#fig-sequencia-splay width=75% fig-alt="Quatro etapas. Na primeira, a árvore tem raiz 5, filhos 3 e 7; 7 tem os filhos 6 e 9, e 9 tem o filho 8; L e R apontam para o header. Depois de L.dir = t, o 5 fica pendurado no header como subárvore esquerda e t aponta para 7. Depois de R.esq = t, o 7 fica pendurado no header como subárvore direita e t aponta para 6. Na montagem, 6 é a raiz, com o filho esquerdo 5, que tem o filho 3, e o filho direito 7, que tem o filho 9, que tem o filho 8."}
-
-::: {.simulador tipo="splay" inicial="abb" valores="5 3 7 6 9 8" roteiro="buscar 6"}
-**A consulta da @fig-sequencia-splay, passo a passo.** O 5 vai para $L$, o 7 vai para
-$R$, o 6 é encontrado, e a montagem o deixa na raiz.
+::: {.simulador tipo="splay" inicial="abb" valores="10 20 30 40 50 60 70 80" roteiro="buscar 80"}
+**A busca numa árvore degenerada.** A árvore, montada como uma árvore binária de
+busca comum com as chaves em ordem crescente, é uma lista. Na busca de 80, cada
+zig-zig (`rodaesq` seguida de "liga a L") desce dois níveis, e a montagem deixa uma
+árvore com cerca da metade da altura: a busca cara "paga" pelas próximas.
 :::
 
 ::: {.content-visible when-format="html"}
-No simulador a seguir, insira, consulte e remova as chaves que quiser. Repare como as
-chaves usadas vão para a raiz e como as consultas frequentes a uma mesma chave ficam
-baratas. Use-o também para conferir os exercícios. As chaves são números, comparadas
-como números (o programa do livro usa cadeias de caracteres).
+No simulador a seguir, insira, busque e remova as chaves que quiser. Repare como as
+chaves usadas vão para a raiz e como as buscas repetidas a uma mesma chave ficam
+baratas. Use-o também para conferir os exercícios.
 :::
 
 ::: {.simulador tipo="splay" controles="completo"}
@@ -437,24 +476,35 @@ Remover. Limpar esvazia a árvore.
 
 1. Explique a diferença entre a operação *splay* (dispersão), estudada neste
    capítulo, e as tabelas de espalhamento (*hashing*) do @sec-espalhamento.
-2. Insira, nesta ordem, as chaves 1, 2, 3, 4, 5, 6 e 7 numa árvore *splay* inicialmente
-   vazia, desenhando a árvore depois de cada inserção. Que forma tem a árvore final?
-   Em seguida, consulte a chave 1 e desenhe a árvore resultante.
-3. Na árvore final da @fig-exemplosplay, aplique a operação *splay* sobre o nó `a`,
-   indicando as reestruturações (zig, zig-zig ou zig-zag) feitas em cada passo.
-4. Mostre que o zig-zig não é equivalente a duas rotações simples sucessivas de $x$
-   com o seu pai, desenhando o resultado das duas alternativas para uma árvore com
-   quatro níveis.
-5. Execute o programa principal à mão, desenhando a árvore depois de cada inserção,
-   consulta e remoção, e confira com a saída do programa.
-6. Explique por que a árvore *splay* é vantajosa quando algumas chaves são consultadas
-   com muito mais frequência que as outras.
-7. Escreva uma versão da operação *splay* das folhas para a raiz (*bottom-up*), usando
-   um ponteiro para o pai em cada nó, e compare-a com a versão *top-down*.
+2. Na árvore final da @fig-splay-exemplo, aplique a operação *splay* (*bottom-up*)
+   sobre o nó 45 e depois sobre o nó 95, indicando o passo (zig, zig-zig ou zig-zag)
+   usado em cada etapa e desenhando a árvore resultante.
+3. Insira, nesta ordem, as chaves 1, 2, 3, 4, 5, 6 e 7 numa árvore *splay*
+   inicialmente vazia. Que forma tem a árvore? Em seguida, busque a chave 1 e desenhe
+   a árvore resultante. Confira com o programa.
+4. Na lista formada pelas chaves 1 a 7, com 7 na raiz e cada nó filho esquerdo do
+   anterior, leve o nó 1 até a raiz de duas formas: com a operação *splay* e com seis
+   rotações simples sucessivas, sempre entre 1 e o seu pai. Compare as alturas das
+   duas árvores e explique por que a segunda forma não garante o custo amortizado
+   $O(\log n)$.
+5. Simule à mão o programa principal com a entrada do texto, desenhando as partes $L$,
+   meio e $R$ em cada passo da busca de 30, e confira com a saída do programa.
+6. Explique por que a árvore *splay* é vantajosa quando algumas chaves são buscadas
+   com muito mais frequência que as outras. Dê um exemplo de aplicação com esse
+   padrão de acesso.
+7. Na árvore em que 8 é a raiz, 5 é o filho esquerdo de 8, 1 é o filho esquerdo de 5 e
+   3 é o filho direito de 1, aplique a operação *splay* sobre 3 nas versões
+   *bottom-up* e *top-down*. As árvores obtidas são iguais? Qual passo da versão
+   *top-down* é responsável pela diferença?
+8. A função `retira` sobe o maior nó da subárvore esquerda. Reescreva-a para subir o
+   menor nó da subárvore direita e diga qual chave você usaria na segunda operação
+   *splay*.
 
 ## Atividades
 
-As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+As atividades a seguir são projetos de programação mais longos que os exercícios,
+baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede
+um programa completo, que deve ser testado com entradas variadas.
 
 <!-- Atividade: ED II, Atividade 5 (árvore splay bottom-up). -->
 
@@ -463,8 +513,8 @@ capítulo faz a operação *splay* de cima para baixo (*top-down*), enquanto a d
 na árvore acontece. Na proposta original de Sleator e Tarjan [-@sleator1985], a
 operação é feita de baixo para cima (*bottom-up*): a busca, a inserção ou a remoção
 desce até o nó como numa árvore binária de busca comum e, depois, esse nó sobe até a
-raiz pelas reestruturações *zig*, *zig-zig* e *zig-zag*. Para isso, é preciso voltar
-do nó até a raiz, o que pode ser feito com um ponteiro para o pai em cada nó:
+raiz pelas reestruturações zig, zig-zig e zig-zag. Para isso, é preciso voltar do nó
+até a raiz, o que pode ser feito com um ponteiro para o pai em cada nó:
 
 ```c
 struct no {
@@ -477,5 +527,6 @@ struct no {
 Implemente a árvore *splay* *bottom-up* com essa estrutura, com as operações de
 busca, inserção e remoção. Para as mesmas sequências de operações, as árvores obtidas
 pelas versões *top-down* e *bottom-up* são iguais? Conte o número de rotações feitas
-por cada versão. Como alternativa ao campo pai, experimente a representação com os
-ponteiros para o filho e para o irmão ou o pai, da atividade do @sec-arvore-busca.
+por cada versão em sequências longas de operações aleatórias. Como alternativa ao
+campo pai, experimente a representação com os ponteiros para o filho e para o irmão
+ou o pai, da atividade do @sec-arvore-busca.
