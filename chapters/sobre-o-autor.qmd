@@ -2,4 +2,4 @@
 
 <!-- Rascunho: ajustar o texto final. -->
 
-Luiz Eduardo da Silva é professor da Universidade Federal de Alfenas (UNIFAL-MG), onde leciona há vários anos as disciplinas de **Estrutura de Dados I** e **Estrutura de Dados II**, que deram origem a este livro.
+Luiz Eduardo da Silva é professor da Universidade Federal de Alfenas (UNIFAL-MG), onde lecionou por vários anos as disciplinas de **Estrutura de Dados I** e **Estrutura de Dados II** (atualmente agrupadas numa mesma disciplina da dinâmica curricular denominada **Algoritmos e Estrutura de Dados II**) que deram origem a este livro.

@@ -1,16 +1,17 @@
 // =========================================================================
-// avl.js — simulador animado da inserção na árvore AVL (capítulo de árvores AVL).
+// avl.js — simulador animado da inserção e da remoção na árvore AVL (capítulo de
+// árvores AVL).
 //
 // <div class="sim-avl"
 //      data-valores="1 2 3"                 chaves inseridas sem animação
-//      data-roteiro="inserir 4 5; buscar 3"
+//      data-roteiro="inserir 4 5; buscar 3; remover 2"
 //      data-controles="roteiro|completo">
 //
-// Segue o método insereNo do livro: desce como numa árvore binária de busca,
-// cria o nó novo (altera = true) e, na volta da recursão, atualiza o fator de
+// Segue as funções insere e retira do livro: desce como numa árvore binária de
+// busca e, na volta da recursão, enquanto mudou = 1, atualiza o fator de
 // balanceamento (fb = hE - hD) de cada nó do caminho; quando um nó fica
-// desregulado, aplica a rotação direita, esquerda, esquerda-direita ou
-// direita-esquerda, e altera passa a ser falso.
+// desregulado, balesq ou baldir aplicam a rotação D, E, ED ou DE. Na inserção,
+// uma rotação encerra os ajustes; na remoção, a subida pode continuar.
 // O fator de balanceamento aparece ao lado de cada nó.
 // =========================================================================
 (function () {
@@ -20,6 +21,8 @@
   const R = 17, DX = 44, DY = 62, MX = 34, MY = 34;
 
   const copia = (o) => JSON.parse(JSON.stringify(o));
+
+  const NOMES = { rotdir: "D", rotesq: "E", rotesqdir: "ED", rotdiresq: "DE" };
 
   class Gerador {
     constructor(est) {
@@ -41,26 +44,70 @@
     }
 
     // as quatro rotações, como no livro; devolvem a nova raiz da subárvore
-    rotacaoDir(A) { const n = this.nos, E = n[A].e; n[A].e = n[E].d; n[E].d = A; n[A].fb = 0; return E; }
-    rotacaoEsq(A) { const n = this.nos, D = n[A].d; n[A].d = n[D].e; n[D].e = A; n[A].fb = 0; return D; }
-    rotacaoEsqDir(A) {
+    rotdir(A) {
+      const n = this.nos, E = n[A].e;
+      n[A].e = n[E].d; n[E].d = A;
+      if (n[E].fb === 0) { n[A].fb = 1; n[E].fb = -1; } else n[A].fb = n[E].fb = 0;
+      return E;
+    }
+    rotesq(A) {
+      const n = this.nos, D = n[A].d;
+      n[A].d = n[D].e; n[D].e = A;
+      if (n[D].fb === 0) { n[A].fb = -1; n[D].fb = 1; } else n[A].fb = n[D].fb = 0;
+      return D;
+    }
+    rotesqdir(A) {
       const n = this.nos, E = n[A].e, D = n[E].d;
       n[E].d = n[D].e; n[D].e = E; n[A].e = n[D].d; n[D].d = A;
       n[A].fb = n[D].fb === 1 ? -1 : 0; n[E].fb = n[D].fb === -1 ? 1 : 0; n[D].fb = 0;
       return D;
     }
-    rotacaoDirEsq(A) {
+    rotdiresq(A) {
       const n = this.nos, D = n[A].d, E = n[D].e;
       n[D].e = n[E].d; n[E].d = D; n[A].d = n[E].e; n[E].e = A;
       n[A].fb = n[E].fb === -1 ? 1 : 0; n[D].fb = n[E].fb === 1 ? -1 : 0; n[E].fb = 0;
       return E;
     }
 
+    // r ficaria com fb = 2 (esq = true) ou -2: balesq ou baldir escolhem a rotação
+    balanceia(pai, r, ladoEsq, esq) {
+      const n = this.nos, fb2 = esq ? 2 : -2;
+      const f = esq ? n[r].e : n[r].d;
+      const simples = esq ? n[f].fb >= 0 : n[f].fb <= 0;
+      const metodo = esq ? (simples ? "rotdir" : "rotesqdir") : (simples ? "rotesq" : "rotdiresq");
+      const zero = n[f].fb === 0;
+      this.quadro(`Em ${n[r].v}: fb passaria a ${fb2}. O nó ${n[r].v} está desregulado; ` +
+        `${esq ? "balesq" : "baldir"} escolhe a rotação.`, { [r]: "remover" }, { fbTemp: { [r]: fb2 } });
+      const trio = { [r]: "trio", [f]: "trio" };
+      if (!simples) trio[esq ? n[f].d : n[f].e] = "trio";
+      this.quadro(`O filho ${esq ? "esquerdo" : "direito"}, ${n[f].v}, tem fb = ${n[f].fb}: ` +
+        (simples ? (zero ? `zero (só acontece na remoção), basta a rotação simples ${NOMES[metodo]}.`
+                         : `mesmo sinal que o desequilíbrio de ${n[r].v}, basta a rotação simples ${NOMES[metodo]}.`)
+          : `sinal contrário ao desequilíbrio de ${n[r].v}, é preciso a rotação dupla ${NOMES[metodo]}.`),
+        trio, { fbTemp: { [r]: fb2 } });
+      const neto = simples ? null : (esq ? n[f].d : n[f].e);
+      const fbNeto = neto == null ? null : n[neto].fb;
+      const vr = n[r].v;
+      const B = this[metodo](r);
+      this.liga(pai, ladoEsq, B);
+      const nb = {};
+      Object.keys(trio).forEach((id) => (nb[id] = "trio"));
+      nb[B] = "atual";
+      this.ultimaRot = { nb, texto: `${NOMES[metodo]} em ${vr} (${metodo}): ${n[B].v} sobe ${simples ? "um nível" : "dois níveis"} ` +
+        `e passa a ser a raiz da subárvore. ` +
+        (simples ? (zero ? `Como fb(${n[B].v}) era 0, ${vr} fica com fb = ${n[r].fb} e ${n[B].v} com fb = ${n[B].fb}. `
+                         : `${vr} e ${n[B].v} ficam com fb = 0. `)
+          : `Como fb(${n[B].v}) era ${fbNeto}, ${n[f].v} fica com fb = ${n[f].fb}, ${vr} com fb = ${n[r].fb} ` +
+            `e ${n[B].v} com fb = 0. `), zero };
+      return B;
+    }
+
+    // ------------------------------------------------------------ inserção
     inserir(v) {
-      this.altera = true;
+      this.mudou = true;
       this.caminho = [];
       this.novo = null;
-      this.quadro(`insereNo(${v}): desce a partir da raiz, como numa árvore binária de busca.`);
+      this.quadro(`insere(${v}): desce a partir da raiz, como numa árvore binária de busca.`);
       this.ins(null, this.raiz, v, false);
       if (this.novo != null) this.quadro(`${v} inserido.`, { [this.novo]: "novo" });
     }
@@ -74,15 +121,15 @@
         n[id] = { v, e: null, d: null, fb: 0 };
         this.novo = id;
         this.liga(pai, ladoEsq, id);
-        this.altera = true;
+        this.mudou = true;
         this.quadro((pai == null ? `A árvore estava vazia: ${v} é a raiz` : `Cria o nó ${v}, com fb = 0`) +
-          `. altera = true: a altura da subárvore aumentou, e cada nó do caminho, na volta, atualiza o seu fb.`,
+          `. mudou = 1: a altura da subárvore aumentou, e cada nó do caminho, na volta, atualiza o seu fb.`,
           Object.assign(cam, { [id]: "novo" }));
         return id;
       }
       if (v === n[r].v) {
-        this.quadro(`${v} = ${n[r].v}: chave duplicada, não é inserida (altera = false).`, Object.assign(cam, { [r]: "remover" }));
-        this.altera = false;
+        this.quadro(`${v} já está na árvore: não é inserido de novo (mudou = 0).`, Object.assign(cam, { [r]: "remover" }));
+        this.mudou = false;
         return r;
       }
       const esq = v < n[r].v;
@@ -91,54 +138,108 @@
       this.caminho.push(r);
       this.ins(r, esq ? n[r].e : n[r].d, v, esq);
       this.caminho.pop();
-      if (!this.altera) return r;
+      if (!this.mudou) return r;
 
-      // volta da recursão: atualiza o fator de balanceamento
+      // volta da recursão: a subárvore do lado esq cresceu
       const lado = esq ? "esquerda" : "direita";
       const fb = n[r].fb;
       const novoFb = fb + (esq ? 1 : -1);
       const base = { [r]: "atual", [this.novo]: "novo" };
       if (novoFb === 0) {
         n[r].fb = 0;
-        this.altera = false;
-        this.quadro(`Em ${n[r].v}: a subárvore da ${lado} cresceu e fb passa de ${fb} a 0. A altura de ` +
-          `${n[r].v} não mudou: altera = false, e os nós acima não mudam.`, base);
+        this.mudou = false;
+        this.quadro(`Em ${n[r].v}: a ${lado} cresceu e fb passa de ${fb} a 0. A altura de ` +
+          `${n[r].v} não mudou: mudou = 0, e os nós acima não mudam.`, base);
         return r;
       }
       if (Math.abs(novoFb) === 1) {
         n[r].fb = novoFb;
-        this.quadro(`Em ${n[r].v}: a subárvore da ${lado} cresceu e fb passa de 0 a ${novoFb}. A altura de ` +
+        this.quadro(`Em ${n[r].v}: a ${lado} cresceu e fb passa de 0 a ${novoFb}. A altura de ` +
           `${n[r].v} aumentou: a atualização continua no pai.`, base);
         return r;
       }
-      // desregulado: fb seria 2 ou -2
-      const f = esq ? n[r].e : n[r].d;
-      const simples = n[f].fb === (esq ? 1 : -1);
-      const nome = esq ? (simples ? "rotação direita" : "rotação esquerda-direita")
-        : (simples ? "rotação esquerda" : "rotação direita-esquerda");
-      this.quadro(`Em ${n[r].v}: fb passaria de ${fb} a ${novoFb}. O nó ${n[r].v} está desregulado.`,
-        Object.assign({}, base, { [r]: "remover" }), { fbTemp: { [r]: novoFb } });
-      const trio = { [r]: "trio", [f]: "trio" };
-      if (!simples) trio[esq ? n[f].d : n[f].e] = "trio";
-      this.quadro(`O filho ${esq ? "esquerdo" : "direito"}, ${n[f].v}, tem fb = ${n[f].fb}: ` +
-        (simples ? `mesmo sinal que o desequilíbrio de ${n[r].v}, basta a ${nome}.`
-          : `sinal contrário ao desequilíbrio de ${n[r].v}, é preciso a ${nome} (dupla).`),
-        trio, { fbTemp: { [r]: novoFb } });
-      const metodo = esq ? (simples ? "rotacaoDir" : "rotacaoEsqDir") : (simples ? "rotacaoEsq" : "rotacaoDirEsq");
-      const neto = simples ? null : (esq ? n[f].d : n[f].e);
-      const fbNeto = neto == null ? null : n[neto].fb;
-      const B = this[metodo](r);
-      n[B].fb = 0;
-      this.liga(pai, ladoEsq, B);
-      this.altera = false;
-      const nb = {};
-      Object.keys(trio).forEach((id) => (nb[id] = "trio"));
-      nb[B] = "atual";
-      this.quadro(`${metodo}(${n[r].v}): ${n[B].v} sobe ${simples ? "um nível" : "dois níveis"} e passa a ser a raiz ` +
-        `da subárvore. ` + (simples ? `${n[r].v} e ${n[B].v} ficam com fb = 0. `
-          : `Como fb(${n[B].v}) era ${fbNeto}, ${n[f].v} fica com fb = ${n[f].fb}, ${n[r].v} com fb = ${n[r].fb} ` +
-            `e ${n[B].v} com fb = 0. `) +
-        `A subárvore volta a ter a altura de antes da inserção: altera = false, nenhum outro nó precisa mudar.`, nb);
+      const B = this.balanceia(pai, r, ladoEsq, esq);
+      this.mudou = false;
+      this.quadro(this.ultimaRot.texto + `A subárvore volta a ter a altura de antes da inserção: ` +
+        `mudou = 0, nenhum outro nó precisa mudar.`, this.ultimaRot.nb);
+      return B;
+    }
+
+    // ------------------------------------------------------------- remoção
+    remover(v) {
+      this.mudou = false;
+      this.caminho = [];
+      this.quadro(`retira(${v}): procura o nó, como numa árvore binária de busca.`);
+      this.ret(null, this.raiz, v, false);
+      this.quadro(`Fim da remoção de ${v}.`);
+    }
+
+    ret(pai, r, v, ladoEsq) {
+      const n = this.nos;
+      const cam = {};
+      this.caminho.forEach((id) => (cam[id] = "caminho"));
+      if (r == null) {
+        this.mudou = false;
+        this.quadro(`Chegou a uma subárvore vazia: ${v} não está na árvore (mudou = 0).`, cam);
+        return null;
+      }
+      let esq;
+      if (v !== n[r].v) {
+        esq = v < n[r].v;
+        this.quadro(`${v} ${esq ? "<" : ">"} ${n[r].v}: desce pela ${esq ? "esquerda" : "direita"}.`,
+          Object.assign(cam, { [r]: "atual" }));
+        this.caminho.push(r);
+        this.ret(r, esq ? n[r].e : n[r].d, v, esq);
+        this.caminho.pop();
+      } else if (n[r].e != null && n[r].d != null) {
+        let s = n[r].d;
+        while (n[s].e != null) s = n[s].e;
+        this.quadro(`${v} tem dois filhos: o sucessor, ${n[s].v}, o menor da subárvore direita (minimo), ` +
+          `toma o seu lugar.`, Object.assign(cam, { [r]: "remover", [s]: "sucessor" }));
+        n[r].v = n[s].v;
+        this.quadro(`Copia ${n[s].v} para o nó de ${v}; agora retira ${n[s].v} da subárvore direita.`,
+          { [r]: "achado", [s]: "remover" });
+        esq = false;
+        this.caminho.push(r);
+        this.ret(r, n[r].d, n[r].v, false);
+        this.caminho.pop();
+      } else {
+        const filho = n[r].e != null ? n[r].e : n[r].d;
+        this.quadro(filho == null ? `${v} é uma folha: o apontador do pai passa a ser nulo.`
+          : `${v} tem um só filho, ${n[filho].v}, que ocupa o seu lugar.`, Object.assign(cam, { [r]: "remover" }));
+        this.liga(pai, ladoEsq, filho);
+        delete n[r];
+        this.mudou = true;
+        this.quadro(`${v} retirado. mudou = 1: a altura da subárvore diminuiu, e cada nó do caminho, ` +
+          `na volta, atualiza o seu fb.`, filho == null ? {} : { [filho]: "atual" });
+        return filho;
+      }
+      if (!this.mudou) return r;
+
+      // volta da recursão: a subárvore do lado esq diminuiu
+      const lado = esq ? "esquerda" : "direita";
+      const fb = n[r].fb;
+      const novoFb = fb + (esq ? -1 : 1);
+      if (novoFb === 0) {
+        n[r].fb = 0;
+        this.quadro(`Em ${n[r].v}: a ${lado} diminuiu e fb passa de ${fb} a 0. A altura de ${n[r].v} ` +
+          `diminuiu: a atualização continua no pai.`, { [r]: "atual" });
+        return r;
+      }
+      if (Math.abs(novoFb) === 1) {
+        n[r].fb = novoFb;
+        this.mudou = false;
+        this.quadro(`Em ${n[r].v}: a ${lado} diminuiu e fb passa de 0 a ${novoFb}. A altura de ` +
+          `${n[r].v} não mudou: mudou = 0, e os nós acima não mudam.`, { [r]: "atual" });
+        return r;
+      }
+      const B = this.balanceia(pai, r, ladoEsq, !esq);
+      if (this.ultimaRot.zero) {
+        this.mudou = false;
+        this.quadro(this.ultimaRot.texto + `A altura da subárvore não mudou: mudou = 0.`, this.ultimaRot.nb);
+      } else
+        this.quadro(this.ultimaRot.texto + `A subárvore ficou um nível mais baixa: mudou continua 1, ` +
+          `e o teste continua no pai; pode ser preciso outra rotação.`, this.ultimaRot.nb);
       return B;
     }
 
@@ -160,7 +261,7 @@
 
     limpar() {
       this.nos = {}; this.raiz = null;
-      this.quadro("Árvore vazia (raiz = null).");
+      this.quadro("Árvore vazia (raiz = NULL).");
     }
   }
 
@@ -269,6 +370,7 @@
       for (const [nome, x] of lista) {
         if (nome === "inserir") g.inserir(x);
         else if (nome === "buscar") g.buscar(x);
+        else if (nome === "remover") g.remover(x);
         else if (nome === "limpar") g.limpar();
       }
     };
@@ -309,6 +411,7 @@
         const ins = () => { const v = vals(); if (v.length) executa(v.map((x) => ["inserir", x]), true); };
         botao(f, "Inserir", ins, "sim-principal");
         botao(f, "Buscar", () => { const v = vals(); if (v.length) executa(v.map((x) => ["buscar", x]), true); });
+        botao(f, "Remover", () => { const v = vals(); if (v.length) executa(v.map((x) => ["remover", x]), true); });
         el("span", "sim-sep", "|", f);
         botao(f, "Limpar", () => executa([["limpar"]], true));
         ent.addEventListener("keydown", (e) => { if (e.key === "Enter") ins(); });

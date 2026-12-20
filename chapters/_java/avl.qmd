@@ -1,208 +1,285 @@
 ## Árvores AVL {#sec-java-avl}
 
-Implementação em Java da árvore AVL do @sec-avl.
+Versão em Java da árvore AVL do @sec-avl. Com a mesma entrada, o programa escreve
+exatamente as mesmas linhas que o programa em C.
 
-A classe `No`, com a chave do tipo `String`, o fator de balanceamento e as subárvores:
+O nó é a classe `No`; um campo `int` começa valendo 0 em Java, de modo que o
+construtor só precisa guardar a chave:
 
 ```java
 class No {
-    String info;
-    int fb;  // fator de balanceamento (esquerda-direita)
-    No esq;  // subarvore esquerda
-    No dir;  // subarvore direita
+    int info;
+    int fb;                        /* altura esq - altura dir */
+    No esq, dir;
 
-    public No(String info) {
+    No(int info) {
         this.info = info;
-        fb = 0;
-        esq = null;
-        dir = null;
     }
 }
 ```
 
-O início da classe `AvlTexto`, com os atributos `raiz` e `altera` e os quatro métodos de rotação:
+A classe `ArvoreAVL` guarda a raiz e a variável `mudou`, que em C era global; como os
+dois campos são do objeto, todas as chamadas recursivas os compartilham. Os métodos
+recursivos `insere` e `retira` recebem a raiz da subárvore e são `private`; os métodos
+`public` de mesmo nome, sem esse parâmetro, partem da raiz da árvore. Na remoção, o nó
+retirado não precisa ser liberado: o coletor de lixo de Java devolve a memória. O
+método `altura` guarda no campo `erros` o número de nós com o fator errado, que em C
+era devolvido por um ponteiro:
 
 ```java
-class AvlTexto {
-    No raiz;
-    boolean altera;
+class ArvoreAVL {
+    private No raiz;
+    private boolean mudou;         /* a altura da subarvore mudou? */
 
-    public AvlTexto() {
-        raiz = null;
-    }
-
-    public No rotacaoDir(No A) {
-        System.out.println("Rotacao Direita");
+    /* A tem fb = 2 e o filho E, fb = 1 ou 0 */
+    private No rotdir(No A) {
         No E = A.esq;
         A.esq = E.dir;
         E.dir = A;
-        A.fb = 0;
+        if (E.fb == 0) {           /* so na remocao */
+            A.fb = 1;
+            E.fb = -1;
+        } else
+            A.fb = E.fb = 0;
         return E;
     }
 
-    public No rotacaoEsq(No A) {
-        System.out.println("Rotacao Esquerda");
+    /* A tem fb = -2 e o filho D, fb = -1 ou 0 */
+    private No rotesq(No A) {
         No D = A.dir;
         A.dir = D.esq;
         D.esq = A;
-        A.fb = 0;
+        if (D.fb == 0) {           /* so na remocao */
+            A.fb = -1;
+            D.fb = 1;
+        } else
+            A.fb = D.fb = 0;
         return D;
     }
 
-    public No rotacaoEsqDir(No A) {
-        System.out.println("Rotacao Esquerda Direita");
-        No E = A.esq;
-        No D = E.dir;
+    /* A tem fb = 2, o filho E, fb = -1, e o neto D sobe */
+    private No rotesqdir(No A) {
+        No E = A.esq, D = E.dir;
         E.dir = D.esq;
         D.esq = E;
         A.esq = D.dir;
         D.dir = A;
-        A.fb = (D.fb == 1) ? -1 : 0;
-        E.fb = (D.fb == -1) ? 1 : 0;
+        A.fb = D.fb == 1 ? -1 : 0;
+        E.fb = D.fb == -1 ? 1 : 0;
         D.fb = 0;
         return D;
     }
 
-    public No rotacaoDirEsq(No A) {
-        System.out.println("Rotacao Direita Esquerda");
-        No D = A.dir;
-        No E = D.esq;
+    /* A tem fb = -2, o filho D, fb = 1, e o neto E sobe */
+    private No rotdiresq(No A) {
+        No D = A.dir, E = D.esq;
         D.esq = E.dir;
         E.dir = D;
         A.dir = E.esq;
         E.esq = A;
-        A.fb = (E.fb == -1) ? 1 : 0;
-        D.fb = (E.fb == 1) ? -1 : 0;
+        A.fb = E.fb == -1 ? 1 : 0;
+        D.fb = E.fb == 1 ? -1 : 0;
         E.fb = 0;
         return E;
     }
-```
 
-O método recursivo `insereNo`, que insere a chave e atualiza os fatores de balanceamento:
+    private No balesq(No a) {
+        if (a.esq.fb >= 0) {
+            System.out.printf("  D em %d\n", a.info);
+            return rotdir(a);
+        }
+        System.out.printf("  ED em %d\n", a.info);
+        return rotesqdir(a);
+    }
 
-```java
-    public No insereNo(No raiz, String info) {
-        if (raiz == null) {
-            raiz = new No(info);
-            altera = true;
-        } else if (info.compareTo(raiz.info) < 0) {
-            raiz.esq = insereNo(raiz.esq, info);
-            if (altera) {
-                switch (raiz.fb) {
-                    case -1:
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
-                    case 0:
-                        raiz.fb = 1;
-                        break;
-                    case 1:
-                        if (raiz.esq.fb == 1) {
-                            raiz = rotacaoDir(raiz);
-                        } else {
-                            raiz = rotacaoEsqDir(raiz);
-                        }
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
+    private No baldir(No a) {
+        if (a.dir.fb <= 0) {
+            System.out.printf("  E em %d\n", a.info);
+            return rotesq(a);
+        }
+        System.out.printf("  DE em %d\n", a.info);
+        return rotdiresq(a);
+    }
+
+    private No insere(No a, int x) {
+        if (a == null) {
+            mudou = true;
+            return new No(x);
+        }
+        if (x < a.info) {
+            a.esq = insere(a.esq, x);
+            if (mudou) {           /* a esquerda cresceu */
+                if (a.fb == -1) {
+                    a.fb = 0;
+                    mudou = false;
+                } else if (a.fb == 0)
+                    a.fb = 1;
+                else {
+                    a = balesq(a);
+                    mudou = false;
                 }
             }
-        } else if (info.compareTo(raiz.info) > 0) {
-            raiz.dir = insereNo(raiz.dir, info);
-            if (altera) {
-                switch (raiz.fb) {
-                    case 1:
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
-                    case 0:
-                        raiz.fb = -1;
-                        break;
-                    case -1:
-                        if (raiz.dir.fb == -1) {
-                            raiz = rotacaoEsq(raiz);
-                        } else {
-                            raiz = rotacaoDirEsq(raiz);
-                        }
-                        raiz.fb = 0;
-                        altera = false;
-                        break;
+        } else if (x > a.info) {
+            a.dir = insere(a.dir, x);
+            if (mudou) {           /* a direita cresceu */
+                if (a.fb == 1) {
+                    a.fb = 0;
+                    mudou = false;
+                } else if (a.fb == 0)
+                    a.fb = -1;
+                else {
+                    a = baldir(a);
+                    mudou = false;
                 }
             }
+        } else
+            mudou = false;         /* x ja esta na arvore */
+        return a;
+    }
+
+    public void insere(int x) {
+        raiz = insere(raiz, x);
+    }
+
+    private No esqdiminuiu(No a) {
+        if (a.fb == 1)
+            a.fb = 0;              /* a altura de a diminuiu */
+        else if (a.fb == 0) {
+            a.fb = -1;
+            mudou = false;
         } else {
-            System.out.println("Chave duplicada");
-            altera = false;
+            if (a.dir.fb == 0)
+                mudou = false;     /* a rotacao mantem a altura */
+            a = baldir(a);
         }
-        return raiz;
-    }
-```
-
-Os percursos, o método `mostra`, o método `insere` e o método `main`:
-
-```java
-    public void mostraPreOrdem(No n) {
-        if (n != null) {
-            System.out.println(n.info);
-            mostraPreOrdem(n.esq);
-            mostraPreOrdem(n.dir);
-        }
+        return a;
     }
 
-    public void mostraEmOrdem(No n) {
-        if (n != null) {
-            mostraEmOrdem(n.esq);
-            System.out.println(n.info);
-            mostraEmOrdem(n.dir);
+    private No dirdiminuiu(No a) {
+        if (a.fb == -1)
+            a.fb = 0;
+        else if (a.fb == 0) {
+            a.fb = 1;
+            mudou = false;
+        } else {
+            if (a.esq.fb == 0)
+                mudou = false;
+            a = balesq(a);
         }
+        return a;
     }
 
-    public void mostraPosOrdem(No n) {
-        if (n != null) {
-            mostraPosOrdem(n.esq);
-            mostraPosOrdem(n.dir);
-            System.out.println(n.info);
-        }
+    private No minimo(No a) {
+        while (a.esq != null)
+            a = a.esq;
+        return a;
     }
 
-    public void mostra(No n, int nivel) {
-        if (n != null) {
-            mostra(n.dir, nivel + 1);
+    private No retira(No a, int x) {
+        if (a == null) {
+            mudou = false;         /* x nao esta na arvore */
+            return null;
+        }
+        if (x < a.info) {
+            a.esq = retira(a.esq, x);
+            if (mudou)
+                a = esqdiminuiu(a);
+        } else if (x > a.info) {
+            a.dir = retira(a.dir, x);
+            if (mudou)
+                a = dirdiminuiu(a);
+        } else if (a.esq != null && a.dir != null) {
+            a.info = minimo(a.dir).info;   /* o sucessor */
+            a.dir = retira(a.dir, a.info);
+            if (mudou)
+                a = dirdiminuiu(a);
+        } else {                   /* nenhum ou um filho */
+            a = a.esq != null ? a.esq : a.dir;
+            mudou = true;
+        }
+        return a;
+    }
+
+    public void retira(int x) {
+        raiz = retira(raiz, x);
+    }
+
+    public boolean busca(int x) {
+        No a = raiz;
+        while (a != null && x != a.info)
+            a = x < a.info ? a.esq : a.dir;
+        return a != null;
+    }
+
+    private int erros;             /* calculado por altura */
+
+    private int altura(No a) {
+        if (a == null)
+            return -1;
+        int he = altura(a.esq), hd = altura(a.dir);
+        if (a.fb != he - hd || a.fb < -1 || a.fb > 1)
+            erros++;
+        return 1 + Math.max(he, hd);
+    }
+
+    public int altura() {
+        erros = 0;
+        return altura(raiz);
+    }
+
+    public int erros() {
+        return erros;
+    }
+
+    private void mostra(No a, int nivel) {
+        if (a != null) {
+            mostra(a.dir, nivel + 1);
             for (int i = 0; i < nivel; i++)
-                System.out.print("  ");
-            System.out.println(n.info + " " + n.fb);
-            mostra(n.esq, nivel + 1);
+                System.out.print("      ");
+            System.out.printf("%d (%d)\n", a.info, a.fb);
+            mostra(a.esq, nivel + 1);
         }
     }
 
     public void mostra() {
         mostra(raiz, 0);
     }
-
-    public void insere(String s) {
-        altera = true;
-        raiz = insereNo(raiz, s);
-    }
-
-    public static void main(String args[]) {
-        AvlTexto A = new AvlTexto();
-        A.insere("a");
-        A.insere("b");
-        A.insere("c");
-        A.insere("d");
-        A.insere("e");
-        A.mostra();
-    }
 }
 ```
 
-O programa insere as chaves de "a" a "e", em ordem, e escreve:
+O programa `Chaves` lê os comandos `i`, `r` e `b` como o programa em C:
 
-```text
-Rotacao Esquerda
-Rotacao Esquerda
-    e 0
-  d 0
-    c 0
-b -1
-  a 0
+```java
+import java.util.Scanner;
+
+public class Chaves {
+
+    public static void main(String[] args) {
+        ArvoreAVL arv = new ArvoreAVL();
+        Scanner in = new Scanner(System.in);
+        char op = 'i';
+        while (in.hasNext()) {
+            String pal = in.next();
+            if (!Character.isDigit(pal.charAt(0))) {
+                op = pal.charAt(0);        /* i, b ou r */
+                continue;
+            }
+            int x = Integer.parseInt(pal);
+            if (op == 'i') {
+                System.out.printf("insere %d\n", x);
+                arv.insere(x);
+            } else if (op == 'r') {
+                System.out.printf("retira %d\n", x);
+                arv.retira(x);
+            } else
+                System.out.printf("busca %d: %s\n", x,
+                        arv.busca(x) ? "achou" : "nao achou");
+        }
+        System.out.println();
+        arv.mostra();
+        int h = arv.altura();
+        System.out.printf("\naltura %d, %d fb errados\n", h,
+                arv.erros());
+    }
+}
 ```

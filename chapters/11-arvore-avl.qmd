@@ -4,33 +4,28 @@
 - Entender o objetivo das árvores de busca balanceadas
 - Definir a propriedade de balanceamento da árvore AVL e o fator de balanceamento
 - Aplicar as rotações direita, esquerda, esquerda-direita e direita-esquerda
-- Implementar a inserção numa árvore AVL em C
+- Implementar a inserção e a remoção numa árvore AVL em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoreAVL.tex. -->
 
-O objetivo principal das árvores de busca modificadas (AVL, SBB, rubro-negra etc.) é
-implementar algum mecanismo que torne a operação de consulta de um valor na árvore a
-mais barata possível, computacionalmente falando. Numa árvore binária de busca comum
-(@sec-arvore-busca), o custo da busca é proporcional à altura da árvore, que, no pior caso,
-pode chegar a $n$.
+Numa árvore binária de busca (@sec-arvore-busca), o custo de uma busca é proporcional
+à altura da árvore, que, no pior caso, chega a $n - 1$: as chaves inseridas em ordem
+crescente formam uma lista. As árvores **balanceadas** mantêm a altura proporcional a
+$\log n$, de modo que uma busca custe $O(\log n)$ comparações (@sec-complexidade).
+Para isso, depois de cada inserção ou remoção, que alteram a árvore num ponto
+específico, elas restabelecem a propriedade de balanceamento com algumas operações
+locais, também em $O(\log n)$.
 
-Para garantir um tempo de busca menor, usam-se algoritmos que mantêm a altura da árvore
-próxima de $\log n$, de forma que uma operação de busca custe em torno de $\log n$
-comparações (@sec-complexidade). Uma árvore que mantém essa propriedade em todas as
-suas subárvores é chamada de árvore **balanceada**. Os algoritmos devem ser os mais
-eficientes possíveis, de modo que, depois de uma operação que altera a árvore num ponto
-específico, como uma inserção ou uma remoção, a propriedade de balanceamento possa ser
-restabelecida rapidamente.
-
-No @sec-sbb, vimos uma forma de balanceamento, a árvore SBB. Neste capítulo, estudamos
-a primeira árvore balanceada proposta na literatura, a árvore AVL [@szwarcfiter1994].
+No @sec-sbb, vimos uma forma de balanceamento, a árvore SBB. Neste capítulo,
+estudamos a primeira árvore balanceada proposta na literatura, a árvore AVL
+[@szwarcfiter1994].
 
 ## Árvore AVL
 
-Os matemáticos russos Adel'son-Vel'skii e Landis [-@adelson1962] propuseram uma árvore que
-implementa esse conceito de balanceamento, chamada **árvore AVL** em referência às
-iniciais dos seus autores.
+Os matemáticos russos Adel'son-Vel'skii e Landis [-@adelson1962] propuseram uma
+árvore que implementa esse conceito de balanceamento, chamada **árvore AVL** em
+referência às iniciais dos seus autores.
 
 ::: {#def-arvore-avl}
 ## Árvore AVL
@@ -42,470 +37,537 @@ $$
 $$
 :::
 
-Os nós de $T$ que satisfazem essa propriedade são chamados de **regulados**. Um nó de
-$T$ que não a satisfaz é chamado de **desregulado** e, nesse caso, alguma transformação
-deve ser feita, a partir desse nó, para restabelecer a propriedade de balanceamento da
-árvore AVL. Pode-se mostrar que a altura de uma árvore AVL com $n$ nós é $O(\log n)$.
+Como no @sec-arvores, a altura de uma árvore é o maior nível de um nó, com a raiz no
+nível 0; a de uma árvore vazia é $-1$. Os nós de $T$ que satisfazem a propriedade são
+chamados de **regulados**; um nó que não a satisfaz é **desregulado** e, nesse caso,
+alguma transformação deve ser feita, a partir desse nó, para restabelecer a
+propriedade.
 
-## Inclusão em árvore AVL
-
-Para que uma árvore AVL $T$ se mantenha balanceada, é necessário verificar, após a
-inserção ou a remoção de um nó, se todos os nós continuam regulados. Se algum nó $p$
-se tornou desregulado, é necessário fazer uma transformação para tornar a árvore $T$
-novamente balanceada. Essa verificação não precisa ser feita em todos os nós da árvore,
-somente nos nós do caminho da inserção ou da remoção, pois são os únicos cujas
-subárvores mudaram.
-
-As transformações usadas são as **rotações** indicadas na @fig-avl-operacoes,
-denominadas, respectivamente, **rotação direita**, **rotação esquerda**, **rotação
-esquerda-direita** e **rotação direita-esquerda**. As subárvores rotuladas com os
-números 1, 2, 3 e 4 podem ser vazias ou não.
-
-![Rotações da árvore AVL: a) rotação direita; b) rotação esquerda; c) rotação esquerda-direita; d) rotação direita-esquerda.](images/AVL-operacoes.png){#fig-avl-operacoes width=80%}
-
-Na rotação direita (@fig-avl-operacoes a), o filho esquerdo $E$ do nó $A$ sobe e passa
-a ser a raiz da subárvore; $A$ desce para a direita de $E$, e a subárvore 2, que estava
-à direita de $E$, passa a ser a subárvore esquerda de $A$. A rotação esquerda é
-simétrica. As rotações duplas são compostas de duas rotações simples: na
-esquerda-direita, faz-se primeiro uma rotação esquerda no filho $E$ e, depois, uma
-rotação direita em $A$; o resultado é que o neto $D$ sobe dois níveis e se torna a raiz
-da subárvore, com $E$ e $A$ como filhos. A direita-esquerda é simétrica. Em todos os
-casos, a ordem das chaves é preservada, isto é, o percurso em ordem da subárvore não
-muda.
-
-Considere a inclusão de um nó $z$ numa árvore AVL $T$. Essa inclusão pode desbalancear
-a árvore ou não. Se todos os nós de $T$ continuarem regulados após a inclusão de $z$,
-não é necessário fazer nenhuma transformação.
-
-![Uma situação de inclusão na árvore AVL: $y$ é o nó desregulado mais próximo do nó inserido $z$.](images/inclusaoAVL.png){#fig-inclusaoavl width=40%}
-
-Se, por outro lado, a árvore ficar desbalanceada, existe um nó $y$, o nó desregulado
-mais próximo das folhas no caminho da inserção de $z$, conforme ilustrado na
-@fig-inclusaoavl. Nele, $h_E(y) - h_D(y) = 2$ ou $h_E(y) - h_D(y) = -2$. É necessário,
-então, fazer uma das rotações em $y$ para recuperar a propriedade de balanceamento da
-árvore AVL. A rotação devolve à subárvore de raiz $y$ a mesma altura que ela tinha
-antes da inserção; por isso, na inclusão, uma única rotação (simples ou dupla) é
-suficiente para balancear toda a árvore.
+A propriedade basta para limitar a altura. Seja $N(h)$ o menor número de nós de uma
+árvore AVL de altura $h$. A árvore mais "magra" de altura $h$ tem uma subárvore de
+altura $h - 1$ e a outra, de altura $h - 2$, cada uma também com o menor número de
+nós possível; então $N(h) = N(h-1) + N(h-2) + 1$, com $N(0) = 1$ e $N(1) = 2$. Essa
+recorrência lembra a dos números de Fibonacci (@sec-recursao), e $N(h)$ cresce como
+$1{,}618^h$. Portanto, uma árvore AVL com $n$ nós tem altura menor que
+$1{,}44 \log_2(n + 2)$, no máximo 44% maior que a de uma árvore completa.
 
 ### Fator de balanceamento
 
-Calcular as alturas das subárvores esquerda e direita de um nó é computacionalmente
-caro, pois implica percorrer o caminho mais profundo da subárvore, uma operação de
-complexidade linear no número de nós da subárvore.
-
-Então, em vez de calcular as alturas, mantemos em cada nó um campo chamado **fator de
-balanceamento**,
+Calcular as alturas das subárvores a cada operação seria caro, pois exige percorrer as
+subárvores inteiras. Em vez disso, cada nó guarda o seu **fator de balanceamento**,
 $$
 fb(v) = h_E(v) - h_D(v),
 $$
-que é atualizado toda vez que um nó é inserido na árvore ou removido dela. Para
-verificar se um nó está regulado, basta consultar o campo $fb$: o nó $v$ está regulado
-se $fb(v) \in \{-1, 0, 1\}$.
+que é atualizado sempre que a árvore muda. O nó $v$ está regulado se
+$fb(v) \in \{-1, 0, 1\}$; com $fb(v) = 2$, a subárvore esquerda está dois níveis mais
+alta que a direita, e com $fb(v) = -2$, o contrário. Nas figuras, o fator aparece ao
+lado de cada nó.
 
-A atualização de $fb(v)$, após a inclusão de um novo nó $z$ à esquerda ou à direita de
-$v$ que altere a altura da subárvore correspondente, deve considerar as seguintes
-situações:
+## Rotações
 
-- $fb(v) = 0$:
-  - se $z$ foi inserido à esquerda de $v$, então $fb(v) \leftarrow 1$;
-  - se $z$ foi inserido à direita de $v$, então $fb(v) \leftarrow -1$.
-- $fb(v) = -1$:
-  - se $z$ foi inserido à esquerda de $v$, então $fb(v) \leftarrow 0$;
-  - se $z$ foi inserido à direita de $v$, então $fb(v) \leftarrow -2$, e uma rotação
-    esquerda ou direita-esquerda deve ser feita para regular o nó $v$.
-- $fb(v) = 1$:
-  - se $z$ foi inserido à esquerda de $v$, então $fb(v) \leftarrow 2$, e uma rotação
-    direita ou esquerda-direita deve ser feita para regular o nó $v$;
-  - se $z$ foi inserido à direita de $v$, então $fb(v) \leftarrow 0$.
+As transformações que regulam um nó são as **rotações** da @fig-avl-rotacoes:
+**rotação direita** (D), **rotação esquerda** (E), **rotação esquerda-direita** (ED)
+e **rotação direita-esquerda** (DE). Os triângulos são subárvores, que podem ser
+vazias, e abaixo de cada um está a sua altura.
 
-Quando $fb(v)$ passa de 0 para 1 ou para $-1$, a altura da subárvore de raiz $v$
-aumentou, e a atualização precisa continuar no pai de $v$. Quando $fb(v)$ passa a ser 0,
-ou depois de uma rotação, a altura da subárvore de $v$ não mudou, e os nós acima de $v$
-não precisam ser alterados.
+![As quatro rotações da árvore AVL. O nó desregulado é $A$; os números ao lado dos nós
+são os fatores de balanceamento e, abaixo de cada subárvore, a sua altura. Nas
+rotações duplas, as alturas das subárvores 2 e 3 podem estar trocadas, o que muda os
+fatores finais.](images/avl-rotacoes.png){#fig-avl-rotacoes width=75%}
 
-### Ajuste do fator de balanceamento nas rotações
+Na **rotação direita**, o nó desregulado $A$ tem $fb = 2$, e o seu filho esquerdo $E$
+tem $fb = 1$: os dois desequilíbrios estão "para o mesmo lado". O filho $E$ sobe e
+passa a ser a raiz da subárvore; $A$ desce para a direita de $E$, e a subárvore 2,
+que estava à direita de $E$, passa a ser a subárvore esquerda de $A$, o que mantém a
+ordem das chaves. As alturas mostram que $E$ e $A$ ficam com $fb = 0$, e que a
+subárvore volta a ter a altura $h + 2$. A **rotação esquerda** é simétrica: $A$ tem
+$fb = -2$, o filho direito $D$ tem $fb = -1$, e $D$ sobe.
 
-As rotações também alteram o fator de balanceamento dos nós envolvidos, conforme
-ilustrado na @fig-fb-direita, na @fig-fb-esquerda, na @fig-fb-esquerdadireita e na
-@fig-fb-direitaesquerda.
+Na **rotação esquerda-direita**, $A$ tem $fb = 2$, mas o filho esquerdo $E$ tem
+$fb = -1$: o desequilíbrio de $E$ é para o outro lado, e uma rotação direita não
+resolveria. Quem sobe agora é o neto $D$, o filho direito de $E$, dois níveis, e passa
+a ser a raiz, com $E$ e $A$ como filhos; as suas subárvores, 2 e 3, são repartidas
+entre $E$ e $A$. A rotação equivale a uma rotação esquerda em $E$ seguida de uma
+rotação direita em $A$. Os novos fatores dependem do fator do neto $D$:
 
-![Fator de balanceamento na rotação direita.](images/fb-direita.png){#fig-fb-direita width=80%}
+- se $fb(D) = 1$ (a subárvore 2 é a mais alta, como na figura), então $E$ fica com
+  $fb = 0$ e $A$ com $fb = -1$;
+- se $fb(D) = -1$ (a subárvore 3 é a mais alta), então $E$ fica com $fb = 1$ e $A$
+  com $fb = 0$;
+- se $fb(D) = 0$, então $E$ e $A$ ficam com $fb = 0$.
 
-![Fator de balanceamento na rotação esquerda.](images/fb-esquerda.png){#fig-fb-esquerda width=80%}
+Nos três casos, $D$ fica com $fb = 0$. A **rotação direita-esquerda** é simétrica: $A$
+tem $fb = -2$, o filho direito $D$ tem $fb = 1$, e o neto $E$ sobe. Em todas as
+rotações, a ordem das chaves é preservada: o percurso em ordem da subárvore não muda.
 
-![Fator de balanceamento na rotação esquerda-direita: a) inserção na subárvore direita do neto $D$; b) inserção na subárvore esquerda de $D$.](images/fb-esquerdadireita.png){#fig-fb-esquerdadireita width=80%}
+A regra para escolher a rotação é: se o filho do lado mais alto tem um fator de
+**mesmo sinal** que o do nó desregulado, a rotação simples basta; se o sinal é
+**contrário**, é preciso a dupla. Há ainda um caso que só aparece na remoção: o filho
+com $fb = 0$. Nele se usa a rotação simples, e os fatores finais não são zero: na
+rotação direita, $A$ fica com $fb = 1$ e $E$ com $fb = -1$, e a subárvore mantém a
+altura que tinha antes.
 
-![Fator de balanceamento na rotação direita-esquerda.](images/fb-direitaesquerda.png){#fig-fb-direitaesquerda width=80%}
+## Inserção
 
-Nas rotações simples, depois da rotação, os dois nós envolvidos ficam com fator de
-balanceamento 0. Nas rotações duplas, o novo valor depende do fator do neto ($D$ na
-@fig-fb-esquerdadireita) logo após a inserção:
+A inserção começa como numa árvore binária de busca: a chave desce pela árvore até um
+apontador nulo, onde é criado um nó com $fb = 0$. Só os nós do caminho, da raiz até o
+nó novo, podem mudar de fator, pois são os únicos cujas subárvores mudaram. Na volta,
+do nó novo para a raiz, cada nó $v$ do caminho atualiza o seu fator, se a subárvore
+pela qual a inserção passou ficou mais alta:
 
-- se $fb(D) = -1$ (inserção à direita de $D$), então $E$ fica com $fb = 1$ e $A$ com
-  $fb = 0$;
-- se $fb(D) = 1$ (inserção à esquerda de $D$), então $E$ fica com $fb = 0$ e $A$ com
-  $fb = -1$;
-- se $fb(D) = 0$ (o próprio $D$ é o nó inserido), então $E$ e $A$ ficam com $fb = 0$.
+- $fb(v) = 0$: o fator passa a 1 (inserção à esquerda) ou a $-1$ (à direita); a
+  altura de $v$ aumentou, e a atualização continua no pai de $v$;
+- $fb(v) = -1$ e inserção à esquerda, ou $fb(v) = 1$ e inserção à direita: o fator
+  passa a 0; a altura de $v$ não mudou, e a atualização termina;
+- $fb(v) = 1$ e inserção à esquerda, ou $fb(v) = -1$ e inserção à direita: o fator
+  passaria a 2 ou a $-2$, e $v$ fica desregulado. Uma rotação em $v$ o regula e, como
+  mostra a @fig-avl-rotacoes, devolve à subárvore a altura que ela tinha antes da
+  inserção. Por isso, na inserção, **uma única rotação**, simples ou dupla, basta, e a
+  atualização termina.
 
-Em todos os casos, a nova raiz $D$ fica com $fb = 0$. A rotação direita-esquerda é
-simétrica.
+A @fig-avl-insercao mostra a inserção das chaves 74, 31, 18, 32, 62, 96, 20, 82, 52,
+13, 66 e 26 numa árvore AVL inicialmente vazia. Cada linha mostra uma inserção que
+desregula um nó, à esquerda, e a árvore depois da rotação, à direita.
 
-### Exemplo de inserção
+![Inserção das chaves 74, 31, 18, 32, 62, 96, 20, 82, 52, 13, 66 e 26 numa árvore AVL.
+O nó inserido está em verde e o nó desregulado, em amarelo. Os nós acima dele ainda
+mostram o fator de antes da inserção, porque a atualização ainda não chegou a
+eles.](images/avl-insercao.png){#fig-avl-insercao width=85%}
 
-A @fig-exemplo-avl mostra a inserção, em sequência, dos valores de 1 a 8 numa árvore
-AVL inicialmente vazia. O número ao lado de cada nó é o seu fator de balanceamento.
+A inserção de 18, à esquerda de 31, que está à esquerda de 74, deixa 74 com $fb = 2$,
+e o filho 31, com $fb = 1$, tem o mesmo sinal: uma rotação direita (D em 74) faz 31
+subir. A de 62 desce por 31, 74 e 32, à direita de 32; na volta, 32 fica com
+$fb = -1$, e 74 fica desregulado com $fb = 2$, mas com o filho de sinal contrário: é a
+rotação esquerda-direita (ED em 74), e o neto 62 sobe dois níveis. Como 62 é o nó
+inserido, com $fb = 0$, 32 e 74 ficam com $fb = 0$. A inserção de 96 desregula a raiz
+31, com $fb = -2$ e o filho 62 com $fb = -1$: rotação esquerda (E em 31). A de 20 não
+desregula ninguém, e a de 82 desce por 62, 74 e 96, à esquerda de 96: 74 fica com
+$fb = -2$ e o filho 96, com $fb = 1$: rotação direita-esquerda (DE em 74), e 82 sobe.
+As inserções de 52, 13, 66 e 26 apenas atualizam os fatores dos caminhos. A árvore
+final tem 12 nós e altura 4; a menor altura possível para 12 nós seria 3, mas nenhum
+nó está desregulado.
 
-::: {#fig-exemplo-avl layout-ncol=2}
-![Inserção de 1.](images/AVL-1.png){#fig-avl-1}
-
-![Inserção de 2.](images/AVL-2.png){#fig-avl-2}
-
-![Inserção de 3 (rotação esquerda em 1).](images/AVL-3.png){#fig-avl-3}
-
-![Inserção de 4.](images/AVL-4.png){#fig-avl-4}
-
-![Inserção de 5 (rotação esquerda em 3).](images/AVL-5.png){#fig-avl-5}
-
-![Inserção de 6 (rotação esquerda em 2).](images/AVL-6.png){#fig-avl-6}
-
-![Inserção de 7 (rotação esquerda em 5).](images/AVL-7.png){#fig-avl-7}
-
-![Inserção de 8.](images/AVL-8.png){#fig-avl-8}
-
-Inserção, em sequência, dos valores 1, 2, 3, 4, 5, 6, 7 e 8 numa árvore AVL.
+::: {.simulador tipo="avl" roteiro="inserir 74 31 18 32 62 96 20 82 52 13 66 26"}
+**A sequência da @fig-avl-insercao, passo a passo.** O número ao lado de cada nó é o
+seu fator de balanceamento (em vermelho, quando o nó fica desregulado). Na volta da
+recursão, cada nó do caminho atualiza o seu fator enquanto `mudou` vale 1.
 :::
 
-Na @fig-avl-2, a inserção de 2 à direita de 1 faz $fb(1) = -1$. Ao inserir 3, o nó 1
-passaria a ter $fb = -2$; como o seu filho direito 2 tem $fb = -1$ (os dois
-desequilíbrios estão "para o mesmo lado"), uma rotação esquerda em 1 resolve, e 2 passa
-a ser a raiz (@fig-avl-3). A inserção de 4 apenas atualiza os fatores de 3 e de 2
-(@fig-avl-4). A de 5 desregula o nó 3, corrigido por uma rotação esquerda
-(@fig-avl-5). A de 6 desregula a raiz 2, cujo filho direito, 4, tem $fb = -1$: outra
-rotação esquerda, e 4 passa a ser a raiz (@fig-avl-6). A inserção de 7 desregula o nó 5,
-corrigido por mais uma rotação esquerda (@fig-avl-7), e a de 8 apenas atualiza os
-fatores do caminho (@fig-avl-8). Observe que, mesmo com as chaves chegando em ordem
-crescente, a pior situação para uma árvore binária de busca comum, a árvore continua
-com altura logarítmica.
+::: {.content-visible when-format="html"}
+Com as chaves em ordem crescente, o pior caso da árvore binária de busca, só
+aparecem rotações esquerdas, e a árvore continua baixa:
+:::
 
 ::: {.simulador tipo="avl" roteiro="inserir 1 2 3 4 5 6 7 8"}
-**A sequência da @fig-exemplo-avl, passo a passo.** O número ao lado de cada nó é o
-seu fator de balanceamento (em vermelho, quando o nó fica desregulado). Na volta da
-recursão, cada nó do caminho atualiza o seu fator enquanto `altera` for verdadeiro.
+**As chaves de 1 a 8 em ordem crescente.** As inserções de 3, 5, 6 e 7 provocam
+rotações esquerdas, em 1, 3, 2 e 5.
+:::
+
+## Remoção
+
+A remoção também começa como numa árvore binária de busca (@sec-arvore-busca): um nó
+sem filhos ou com um só filho é retirado, e o filho, se houver, ocupa o seu lugar; um
+nó com dois filhos recebe a chave do seu **sucessor**, o menor nó da subárvore
+direita, e o sucessor, que não tem filho esquerdo, é retirado da subárvore direita. Em
+todos os casos, uma subárvore fica um nível mais baixa, e, na volta, cada nó $v$ do
+caminho atualiza o seu fator enquanto a altura continuar diminuindo. As regras são as
+da inserção com os lados trocados, porque agora uma subárvore diminuiu:
+
+- $fb(v) = 0$: o fator passa a $-1$ (remoção à esquerda) ou a 1 (à direita); a altura
+  de $v$ não mudou, e a atualização termina;
+- $fb(v) = 1$ e remoção à esquerda, ou $fb(v) = -1$ e remoção à direita: o fator passa
+  a 0; a altura de $v$ diminuiu, e a atualização continua no pai;
+- $fb(v) = -1$ e remoção à esquerda, ou $fb(v) = 1$ e remoção à direita: $v$ fica
+  desregulado, e a rotação é escolhida pelo fator do filho do **outro** lado, o mais
+  alto. Se o fator desse filho é 0, a rotação simples mantém a altura da subárvore, e a
+  atualização termina; nos outros casos, a subárvore fica um nível mais baixa que antes
+  da remoção, e a atualização **continua** no pai, que também pode ficar desregulado.
+
+Ao contrário da inserção, portanto, uma remoção pode exigir rotações em vários nós do
+caminho, até um por nível, mas continua custando $O(\log n)$. A @fig-avl-remocao
+mostra a remoção das chaves 96, 31 e 52 da árvore final da @fig-avl-insercao.
+
+![Remoção das chaves 96, 31 e 52 da árvore da @fig-avl-insercao. O nó desregulado está
+em amarelo; os nós acima dele ainda mostram o fator de antes da
+remoção.](images/avl-remocao.png){#fig-avl-remocao}
+
+A remoção de 96, uma folha, deixa 82 com $fb = 2$; o filho 74 tem $fb = 1$, e a
+rotação direita (D em 82) faz 74 subir. A subárvore, que tinha altura 2, passa a ter
+altura 1, e a atualização continua: a raiz 62, que tinha $fb = 1$, fica com
+$fb = 2$, e o filho 31, com $fb = 1$, pede outra rotação direita (D em 62). São duas
+rotações numa só remoção. A remoção de 31, agora a raiz, com dois filhos, copia para a
+raiz a chave do sucessor, 32, e retira o nó de 32, cujo filho 52 ocupa o seu lugar; os
+fatores mudam, mas ninguém fica desregulado. Por fim, a remoção de 52 deixa 62 com
+$fb = -2$; o filho direito, 74, tem $fb = 0$, e a rotação esquerda (E em 62) deixa 74
+com $fb = 1$ e 62 com $fb = -1$, sem mudar a altura da subárvore.
+
+::: {.simulador tipo="avl" valores="74 31 18 32 62 96 20 82 52 13 66 26" roteiro="remover 96 31 52"}
+**A remoção da @fig-avl-remocao, passo a passo.** Na volta da recursão, cada nó do
+caminho atualiza o seu fator enquanto `mudou` vale 1; observe que, depois da primeira
+rotação, a atualização continua e provoca uma segunda.
 :::
 
 ::: {.content-visible when-format="html"}
-Com chaves fora de ordem podem ser necessárias as rotações duplas. No exemplo a
-seguir, a inserção de 30 desregula a raiz 60, cujo filho esquerdo, 20, tem fator de
-sinal contrário: é feita uma rotação esquerda-direita, e os fatores são ajustados
-como na @fig-fb-esquerdadireita b.
-:::
-
-::: {.simulador tipo="avl" valores="60 20 80 10 40" roteiro="inserir 30"}
-**Uma rotação esquerda-direita.** O neto 40 sobe dois níveis e passa a ser a raiz;
-como o fator de 40 era 1 (inserção à sua esquerda), 20 fica com fator 0 e 60 com
-fator $-1$.
-:::
-
-::: {.content-visible when-format="html"}
-No simulador a seguir, insira as chaves que quiser e acompanhe os fatores de
+No simulador a seguir, insira e remova as chaves que quiser e acompanhe os fatores de
 balanceamento e as rotações; use-o também para conferir as respostas dos exercícios.
 Abaixo do desenho, compare a altura da árvore com $\log_2(n + 1) - 1$, a menor altura
 possível para $n$ nós.
 :::
 
 ::: {.simulador tipo="avl" controles="completo"}
-**Experimente.** Digite uma ou mais chaves e use Inserir (ou Enter) e Buscar.
-Limpar esvazia a árvore.
+**Experimente.** Digite uma ou mais chaves e use Inserir (ou Enter), Buscar e
+Remover. Limpar esvazia a árvore.
 :::
 
-### Implementação
+## Implementação
 
-A implementação a seguir, em C, guarda chaves que são cadeias de caracteres
-(`char *`). A estrutura `struct no` tem os campos `info` (a chave), `fb` (o fator de
-balanceamento) e as subárvores `esq` e `dir`. A função `novoNo` aloca um nó com
-`malloc`, guarda nele uma cópia da chave, alocada com `malloc` e copiada com `strcpy`,
-e devolve o nó com fator 0 e as duas subárvores vazias.
+Cada nó é uma estrutura `struct no`, com a chave `info`, o fator de balanceamento `fb`
+e as subárvores `esq` e `dir`. A função `novo` cria um nó com $fb = 0$ e as duas
+subárvores vazias. A variável global `mudou` indica se a altura da subárvore em que se
+inseriu ou de que se removeu um nó mudou: ela é global porque é compartilhada por
+todas as chamadas recursivas, e o valor atribuído numa chamada mais profunda precisa
+ser visto pelas que esperam o seu retorno.
 
 ```{.c #avl-no}
-typedef struct no *ptno;
+#include <stdio.h>
+#include <stdlib.h>
 
+typedef struct no *ptno;
 struct no {
-    char *info;
-    int fb;     /* fator de balanceamento (esquerda-direita) */
-    ptno esq;   /* subarvore esquerda */
-    ptno dir;   /* subarvore direita */
+    int info;
+    int fb;                        /* altura esq - altura dir */
+    ptno esq, dir;
 };
 
-ptno novoNo(char *info) {
-    ptno p = (ptno) malloc(sizeof (struct no));
-    p->info = (char *) malloc(strlen(info) + 1);
-    strcpy(p->info, info);
+int mudou;                     /* 1: a altura da subarvore mudou */
+
+ptno novo(int x) {
+    ptno p = malloc(sizeof(struct no));
+    p->info = x;
     p->fb = 0;
-    p->esq = NULL;
-    p->dir = NULL;
+    p->esq = p->dir = NULL;
     return p;
 }
 ```
 
 As quatro funções de rotação recebem o nó desregulado `A`, reorganizam os apontadores
-como na @fig-avl-operacoes e devolvem a nova raiz da subárvore. Nas rotações simples, o
-fator de `A` passa a ser 0 (o da nova raiz é zerado pela função `insereNo`). Nas
-rotações duplas, os fatores são ajustados de acordo com o fator do neto, como descrito
-na seção anterior. Antes delas são declaradas duas variáveis globais: `raiz`, a raiz
-da árvore, e `altera`, explicada a seguir.
+como na @fig-avl-rotacoes, ajustam os fatores e devolvem a nova raiz da subárvore. As
+rotações simples tratam também o caso do filho com $fb = 0$, que só ocorre na remoção.
+As funções `balesq` e `baldir` são chamadas quando o lado esquerdo ou o direito de um
+nó fica dois níveis mais alto; elas escolhem a rotação pelo fator do filho e escrevem o
+seu nome e a chave do nó desregulado:
 
 ```{.c #avl-rotacoes}
-ptno raiz = NULL;
-bool altera;
-
-ptno rotacaoDir(ptno A) {
-    printf("Rotacao Direita\n");
+/* A tem fb = 2 e o filho E, fb = 1 ou 0 */
+ptno rotdir(ptno A) {
     ptno E = A->esq;
     A->esq = E->dir;
     E->dir = A;
-    A->fb = 0;
+    if (E->fb == 0) {              /* so na remocao */
+        A->fb = 1;
+        E->fb = -1;
+    } else
+        A->fb = E->fb = 0;
     return E;
 }
 
-ptno rotacaoEsq(ptno A) {
-    printf("Rotacao Esquerda\n");
+/* A tem fb = -2 e o filho D, fb = -1 ou 0 */
+ptno rotesq(ptno A) {
     ptno D = A->dir;
     A->dir = D->esq;
     D->esq = A;
-    A->fb = 0;
+    if (D->fb == 0) {              /* so na remocao */
+        A->fb = -1;
+        D->fb = 1;
+    } else
+        A->fb = D->fb = 0;
     return D;
 }
 
-ptno rotacaoEsqDir(ptno A) {
-    printf("Rotacao Esquerda Direita\n");
-    ptno E = A->esq;
-    ptno D = E->dir;
+/* A tem fb = 2, o filho E, fb = -1, e o neto D sobe */
+ptno rotesqdir(ptno A) {
+    ptno E = A->esq, D = E->dir;
     E->dir = D->esq;
     D->esq = E;
     A->esq = D->dir;
     D->dir = A;
-    A->fb = (D->fb == 1) ? -1 : 0;
-    E->fb = (D->fb == -1) ? 1 : 0;
+    A->fb = D->fb == 1 ? -1 : 0;
+    E->fb = D->fb == -1 ? 1 : 0;
     D->fb = 0;
     return D;
 }
 
-ptno rotacaoDirEsq(ptno A) {
-    printf("Rotacao Direita Esquerda\n");
-    ptno D = A->dir;
-    ptno E = D->esq;
+/* A tem fb = -2, o filho D, fb = 1, e o neto E sobe */
+ptno rotdiresq(ptno A) {
+    ptno D = A->dir, E = D->esq;
     D->esq = E->dir;
     E->dir = D;
     A->dir = E->esq;
     E->esq = A;
-    A->fb = (E->fb == -1) ? 1 : 0;
-    D->fb = (E->fb == 1) ? -1 : 0;
+    A->fb = E->fb == -1 ? 1 : 0;
+    D->fb = E->fb == 1 ? -1 : 0;
     E->fb = 0;
     return E;
 }
+
+/* a esquerda de a ficou 2 niveis mais alta: escolhe a rotacao */
+ptno balesq(ptno a) {
+    if (a->esq->fb >= 0) {
+        printf("  D em %d\n", a->info);
+        return rotdir(a);
+    }
+    printf("  ED em %d\n", a->info);
+    return rotesqdir(a);
+}
+
+/* a direita de a ficou 2 niveis mais alta */
+ptno baldir(ptno a) {
+    if (a->dir->fb <= 0) {
+        printf("  E em %d\n", a->info);
+        return rotesq(a);
+    }
+    printf("  DE em %d\n", a->info);
+    return rotdiresq(a);
+}
 ```
 
-A função recursiva `insereNo` desce pela árvore como na inserção numa árvore binária de
-busca, comparando as chaves com `strcmp`, e devolve a nova raiz da subárvore, que quem
-a chamou atribui ao apontador correspondente (`raiz->esq`, `raiz->dir` ou a própria
-raiz). Dentro da função, o parâmetro `raiz` é a raiz da subárvore e esconde a variável
-global de mesmo nome. A variável `altera` indica se a altura da subárvore em que o nó foi inserido
-aumentou: ela é verdadeira logo após a criação do novo nó e, na volta da recursão, cada
-nó do caminho atualiza o seu fator de balanceamento conforme as regras vistas. Ela é
-global porque é compartilhada por todas as chamadas recursivas: o valor atribuído numa
-chamada mais profunda precisa ser visto pelas chamadas que esperam o seu retorno. Quando o
-fator passa a ser 0 ou quando é feita uma rotação, a altura da subárvore volta a ser a
-de antes da inserção, e `altera` passa a ser falso, de modo que os nós acima não são
-mais modificados. Para decidir entre a rotação simples e a dupla, a função consulta o
-fator do filho: se ele tem o mesmo sinal que o do nó desregulado, basta a rotação
-simples; caso contrário, é preciso a dupla. Chaves duplicadas não são inseridas.
+A função recursiva `insere` segue as regras da seção de inserção. Ela devolve a nova
+raiz da subárvore, que quem a chamou atribui ao apontador correspondente. Quando o nó
+é criado, `mudou` vale 1; na volta, enquanto `mudou` vale 1, cada nó do caminho
+atualiza o seu fator, e uma rotação, ou um fator que passa a 0, encerra os ajustes.
+Uma chave que já está na árvore não é inserida de novo:
 
 ```{.c #avl-insere}
-ptno insereNo(ptno raiz, char *info) {
-    if (raiz == NULL) {
-        raiz = novoNo(info);
-        altera = true;
-    } else if (strcmp(info, raiz->info) < 0) {
-        raiz->esq = insereNo(raiz->esq, info);
-        if (altera) {
-            switch (raiz->fb) {
-                case -1:
-                    raiz->fb = 0;
-                    altera = false;
-                    break;
-                case 0:
-                    raiz->fb = 1;
-                    break;
-                case 1:
-                    if (raiz->esq->fb == 1)
-                        raiz = rotacaoDir(raiz);
-                    else
-                        raiz = rotacaoEsqDir(raiz);
-                    raiz->fb = 0;
-                    altera = false;
-                    break;
-            }
-        }
-    } else if (strcmp(info, raiz->info) > 0) {
-        raiz->dir = insereNo(raiz->dir, info);
-        if (altera) {
-            switch (raiz->fb) {
-                case 1:
-                    raiz->fb = 0;
-                    altera = false;
-                    break;
-                case 0:
-                    raiz->fb = -1;
-                    break;
-                case -1:
-                    if (raiz->dir->fb == -1)
-                        raiz = rotacaoEsq(raiz);
-                    else
-                        raiz = rotacaoDirEsq(raiz);
-                    raiz->fb = 0;
-                    altera = false;
-                    break;
-            }
-        }
-    } else {
-        printf("Chave duplicada\n");
-        altera = false;
+ptno insere(ptno a, int x) {
+    if (a == NULL) {
+        mudou = 1;                 /* a folha nova: altura 0 */
+        return novo(x);
     }
-    return raiz;
+    if (x < a->info) {
+        a->esq = insere(a->esq, x);
+        if (mudou) {               /* a esquerda cresceu */
+            if (a->fb == -1) {
+                a->fb = 0;
+                mudou = 0;
+            } else if (a->fb == 0)
+                a->fb = 1;
+            else {
+                a = balesq(a);
+                mudou = 0;
+            }
+        }
+    } else if (x > a->info) {
+        a->dir = insere(a->dir, x);
+        if (mudou) {               /* a direita cresceu */
+            if (a->fb == 1) {
+                a->fb = 0;
+                mudou = 0;
+            } else if (a->fb == 0)
+                a->fb = -1;
+            else {
+                a = baldir(a);
+                mudou = 0;
+            }
+        }
+    } else
+        mudou = 0;                 /* x ja esta na arvore */
+    return a;
 }
 ```
 
-As demais funções fazem os percursos em pré-ordem, em ordem e em pós-ordem
-(@sec-arvores), e a função `mostra` escreve a árvore "deitada", com a raiz à esquerda,
-a subárvore direita em cima e o fator de balanceamento ao lado de cada chave; a função
-`mostraArvore` chama `mostra` a partir da raiz. A função `insere` é o ponto de entrada
-da inserção, a partir da raiz, e a função `libera` devolve à memória, com `free`, as
-chaves e os nós da árvore no fim do programa.
+A remoção usa duas funções auxiliares, `esqdiminuiu` e `dirdiminuiu`, que aplicam as
+regras da seção de remoção a um nó cuja subárvore esquerda ou direita ficou mais
+baixa. A rotação de `baldir` em `esqdiminuiu` é escolhida pelo filho direito, o do
+lado mais alto; se o fator desse filho é 0, a altura da subárvore não muda, e `mudou`
+passa a 0. A função `retira` trata os três casos da remoção numa árvore binária de
+busca; no de dois filhos, ela copia a chave do sucessor, encontrado por `minimo`, e
+retira o sucessor da subárvore direita, que pode ficar mais baixa:
 
-```{.c .executavel inclui="avl-no avl-rotacoes avl-insere"}
-/*---------------------------------------------------------
- Implementacao da Arvore AVL
- ---------------------------------------------------------*/
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdbool.h>
-
-/* ... incluir aqui as funcoes da arvore AVL ... */
-
-void mostraPreOrdem(ptno n) {
-    if (n != NULL) {
-        printf("%s\n", n->info);
-        mostraPreOrdem(n->esq);
-        mostraPreOrdem(n->dir);
+```{.c #avl-retira}
+/* a esquerda de a diminuiu um nivel */
+ptno esqdiminuiu(ptno a) {
+    if (a->fb == 1)
+        a->fb = 0;                 /* a altura de a diminuiu */
+    else if (a->fb == 0) {
+        a->fb = -1;
+        mudou = 0;
+    } else {
+        if (a->dir->fb == 0)
+            mudou = 0;             /* a rotacao mantem a altura */
+        a = baldir(a);
     }
+    return a;
 }
 
-void mostraEmOrdem(ptno n) {
-    if (n != NULL) {
-        mostraEmOrdem(n->esq);
-        printf("%s\n", n->info);
-        mostraEmOrdem(n->dir);
+/* a direita de a diminuiu um nivel */
+ptno dirdiminuiu(ptno a) {
+    if (a->fb == -1)
+        a->fb = 0;
+    else if (a->fb == 0) {
+        a->fb = 1;
+        mudou = 0;
+    } else {
+        if (a->esq->fb == 0)
+            mudou = 0;
+        a = balesq(a);
     }
+    return a;
 }
 
-void mostraPosOrdem(ptno n) {
-    if (n != NULL) {
-        mostraPosOrdem(n->esq);
-        mostraPosOrdem(n->dir);
-        printf("%s\n", n->info);
-    }
+ptno minimo(ptno a) {
+    while (a->esq != NULL)
+        a = a->esq;
+    return a;
 }
 
-void mostra(ptno n, int nivel) {
+ptno retira(ptno a, int x) {
+    ptno p;
+    if (a == NULL) {
+        mudou = 0;                 /* x nao esta na arvore */
+        return NULL;
+    }
+    if (x < a->info) {
+        a->esq = retira(a->esq, x);
+        if (mudou)
+            a = esqdiminuiu(a);
+    } else if (x > a->info) {
+        a->dir = retira(a->dir, x);
+        if (mudou)
+            a = dirdiminuiu(a);
+    } else if (a->esq != NULL && a->dir != NULL) {
+        a->info = minimo(a->dir)->info;   /* o sucessor */
+        a->dir = retira(a->dir, a->info);
+        if (mudou)
+            a = dirdiminuiu(a);
+    } else {                       /* nenhum ou um filho */
+        p = a;
+        a = a->esq != NULL ? a->esq : a->dir;
+        free(p);
+        mudou = 1;
+    }
+    return a;
+}
+
+```
+
+A busca é a de uma árvore binária de busca. A função `altura` confere a
+@def-arvore-avl: ela calcula a altura de cada subárvore e conta os nós cujo fator não
+é igual à diferença das alturas ou está fora do intervalo de $-1$ a 1. A função
+`mostra` escreve a árvore "deitada", com a raiz à esquerda e a subárvore direita em
+cima, como no @sec-arvore-busca, e o fator de cada nó entre parênteses:
+
+```{.c #avl-util}
+ptno busca(ptno a, int x) {
+    while (a != NULL && x != a->info)
+        a = x < a->info ? a->esq : a->dir;
+    return a;
+}
+
+/* altura da arvore (vazia: -1); conta em *erros os nos cujo fb
+   nao confere com as alturas ou esta fora de -1..1 */
+int altura(ptno a, int *erros) {
+    int he, hd;
+    if (a == NULL)
+        return -1;
+    he = altura(a->esq, erros);
+    hd = altura(a->dir, erros);
+    if (a->fb != he - hd || a->fb < -1 || a->fb > 1)
+        (*erros)++;
+    return 1 + (he > hd ? he : hd);
+}
+
+/* a arvore deitada, com o fb de cada no entre parenteses */
+void mostra(ptno a, int nivel) {
     int i;
-    if (n != NULL) {
-        mostra(n->dir, nivel + 1);
+    if (a != NULL) {
+        mostra(a->dir, nivel + 1);
         for (i = 0; i < nivel; i++)
-            printf("  ");
-        printf("%s %d\n", n->info, n->fb);
-        mostra(n->esq, nivel + 1);
+            printf("      ");
+        printf("%d (%d)\n", a->info, a->fb);
+        mostra(a->esq, nivel + 1);
     }
 }
 
-void mostraArvore(void) {
-    mostra(raiz, 0);
-}
-
-void insere(char *s) {
-    altera = true;
-    raiz = insereNo(raiz, s);
-}
-
-void libera(ptno n) {
-    if (n != NULL) {
-        libera(n->esq);
-        libera(n->dir);
-        free(n->info);
-        free(n);
+void destroi(ptno a) {
+    if (a != NULL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
     }
 }
+```
+
+O programa lê comandos como os do @sec-arvore-busca: depois de `i`, as chaves são
+inseridas; depois de `r`, retiradas; e depois de `b`, procuradas. A entrada a seguir
+repete as inserções da @fig-avl-insercao e as remoções da @fig-avl-remocao. Experimente
+também inserir as chaves de 1 a 15, em ordem crescente: a árvore resultante é completa,
+com altura 3.
+
+```{.c .executavel inclui="avl-no avl-rotacoes avl-insere avl-retira avl-util" entrada="i 74 31 18 32 62 96 20 82 52 13 66 26\nr 96 31 52\nb 32 96"}
+//... incluir aqui as funcoes da arvore AVL
+
+#include <ctype.h>
 
 int main(void) {
-    insere("a");
-    insere("b");
-    insere("c");
-    insere("d");
-    insere("e");
-    mostraArvore();
-    libera(raiz);
+    ptno T = NULL;
+    char pal[20], op = 'i';
+    int x, h, erros = 0;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            T = insere(T, x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            T = retira(T, x);
+        } else
+            printf("busca %d: %s\n", x,
+                   busca(T, x) != NULL ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(T, 0);
+    h = altura(T, &erros);
+    printf("\naltura %d, %d fb errados\n", h, erros);
+    destroi(T);
     return 0;
 }
 ```
 
-O programa insere as chaves de "a" a "e", em ordem, e escreve:
-
-```text
-Rotacao Esquerda
-Rotacao Esquerda
-    e 0
-  d 0
-    c 0
-b -1
-  a 0
-```
-
-As duas rotações esquerdas acontecem na inserção de "c" (no nó "a") e na de "e" (no nó
-"c"), exatamente como nas inserções de 3 e de 5 da @fig-exemplo-avl.
-
-A versão original desta implementação, em Java, está na @sec-java-avl.
-
-## Exclusão em árvore AVL
-
-A operação de exclusão de nós numa árvore AVL também pode ser feita em $O(\log n)$
-passos. Basicamente, após a exclusão do nó desejado, como numa árvore binária de busca
-comum, verifica-se se algum nó do caminho até a raiz ficou desregulado, usando os
-mesmos fatores de balanceamento e as mesmas rotações da inclusão. Ao contrário da
-inserção, porém, uma única rotação não basta necessariamente para regular a árvore na
-exclusão: a rotação pode diminuir a altura da subárvore e desregular um nó mais acima,
-de modo que podem ser necessárias rotações em vários nós do caminho até a raiz.
+As rotações escritas pelo programa são as das figuras, e a árvore final é a última da
+@fig-avl-remocao. A versão em Java está na @sec-java-avl.
 
 ## Exercícios
 
-1. Para cada árvore da @fig-exemplo-avl, calcule a altura das subárvores esquerda e
+1. Para cada árvore da @fig-avl-insercao, calcule a altura das subárvores esquerda e
    direita de cada nó e confira os fatores de balanceamento mostrados.
 2. Insira, numa árvore AVL inicialmente vazia, as chaves 50, 40, 30, 45, 47, 20, 10 e
    46, desenhando a árvore e os fatores de balanceamento após cada inserção e indicando
    as rotações feitas.
 3. Mostre, com um exemplo, uma inserção que exija uma rotação esquerda-direita e outra
-   que exija uma rotação direita-esquerda.
-4. Explique por que, na inclusão, depois de uma rotação, não é preciso atualizar os
-   fatores de balanceamento dos nós acima do nó rotacionado.
-5. Seja $N(h)$ o menor número de nós de uma árvore AVL de altura $h$. Mostre que
-   $N(h) = N(h-1) + N(h-2) + 1$ e use esse fato para concluir que a altura de uma
-   árvore AVL com $n$ nós é $O(\log n)$.
-6. Acrescente ao programa uma função que calcule a altura de cada nó e confira se
-   o campo `fb` de todos os nós está correto.
-7. Altere a função `main` para inserir as chaves de 1 a 8 como cadeias de caracteres
-   e compare a saída com a @fig-avl-8. Por que é preciso cuidado com chaves como "10",
-   comparadas como texto?
-8. Implemente a exclusão numa árvore AVL e mostre uma situação em que ela exige
-   rotações em dois nós diferentes.
+   que exija uma rotação direita-esquerda, em que o neto que sobe não seja o nó
+   inserido.
+4. Explique por que, na inserção, depois de uma rotação, não é preciso atualizar os
+   fatores de balanceamento dos nós acima do nó rotacionado. Por que o mesmo não vale
+   para a remoção?
+5. Mostre que $N(h) = N(h-1) + N(h-2) + 1$, onde $N(h)$ é o menor número de nós de uma
+   árvore AVL de altura $h$. Calcule $N(h)$ para $h$ de 0 a 6 e compare com os números
+   de Fibonacci.
+6. Usando as alturas da @fig-avl-rotacoes, confira os fatores finais da rotação
+   direita quando o filho $E$ tem $fb = 0$, e mostre que, nesse caso, a altura da
+   subárvore não muda.
+7. Remova as chaves 32, 18 e 82, nessa ordem, da árvore final da @fig-avl-remocao,
+   desenhando a árvore após cada remoção e indicando as rotações. Confira com o
+   programa.
+8. Uma árvore AVL de altura $h$ com o menor número de nós, $N(h)$, é chamada **árvore
+   de Fibonacci**. Construa uma de altura 4 e encontre uma remoção que provoque
+   rotações em dois níveis diferentes.
+9. Modifique o programa para inserir as chaves de 1 a $n$ em ordem crescente e depois
+   retirá-las na mesma ordem, contando as rotações. Compare os resultados para $n$ =
+   100, 1000 e 10000.
 
 ## Atividades
 
