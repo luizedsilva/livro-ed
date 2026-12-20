@@ -1,771 +1,284 @@
 ## Árvores B {#sec-java-arvore-b}
 
-Implementação em Java da árvore B do @sec-arvore-b.
+Versão em Java da árvore B do @sec-arvore-b. Com a mesma entrada, o programa escreve
+exatamente as mesmas linhas que o programa em C.
 
-### Página e pesquisa
-
-Declaração da página de uma árvore B com registros de um tipo `Item` qualquer.
+A página é a classe `Pagina`. A ordem $m$ não é mais uma constante: ela é passada ao
+construtor, que cria os vetores de chaves e de ponteiros com os tamanhos $2m$ e
+$2m + 1$. A função `pos` do programa em C é aqui um método da página, e o método
+`folha` diz se a página é uma folha:
 
 ```java
-private static class Pagina {
-    int n; Item r[]; Pagina p[];
-    public Pagina (int mm) {
-        this.n = 0; this.r = new Item[mm]; this.p = new Pagina[mm+1];
+class Pagina {
+    int n;                      /* numero de chaves */
+    int[] r;                    /* as chaves, em ordem */
+    Pagina[] p;                 /* p[i]: chaves entre r[i-1] e r[i] */
+
+    Pagina(int m) {
+        n = 0;
+        r = new int[2 * m];
+        p = new Pagina[2 * m + 1];
     }
-}
-```
 
-Pesquisa de um registro na árvore B. O registro deve oferecer o método `compara`.
-
-```java
-private Item pesquisa (Item reg, Pagina ap) {
-    if (ap == null) return null; // Registro nao encontrado
-    else {
+    /* a posicao da primeira chave >= x (ou n, se nao ha) */
+    int pos(int x) {
         int i = 0;
-        while ((i < ap.n-1) && (reg.compara (ap.r[i]) > 0)) i++;
-        if (reg.compara (ap.r[i]) == 0) return ap.r[i];
-        else if (reg.compara (ap.r[i]) < 0) return pesquisa (reg, ap.p[i]);
-        else return pesquisa (reg, ap.p[i+1]);
+        while (i < n && r[i] < x)
+            i++;
+        return i;
+    }
+
+    boolean folha() {
+        return p[0] == null;
     }
 }
 ```
 
-### A classe `ArvoreB`
-
-Os blocos a seguir, nesta ordem, formam o arquivo `ArvoreB.java`.
-
-<!-- Revisar: no original, as páginas eram criadas com new Pagina(this.mm), o que
-alocava vetores com o dobro do tamanho necessário (2 * mm registros), pois o
-construtor já multiplica a ordem por 2; trocado por new Pagina(this.m). A classe
-interna intHolder, que não era usada, foi removida. -->
-
-Declaração da página, com registros `Integer`, e atributos da árvore.
+A classe `ArvoreB` guarda a ordem e a raiz. A função `insere1` do programa em C
+devolvia a chave que sobe e a página nova por meio de dois ponteiros; em Java, elas
+ficam nos campos `sobe` e `nova` do objeto. Os métodos recursivos são privados e têm o
+mesmo nome dos métodos públicos, que recebem só a chave e atualizam a raiz. As páginas
+retiradas numa junção não precisam ser liberadas: o coletor de lixo cuida delas.
 
 ```java
 public class ArvoreB {
+    private final int m;        /* ordem: de m a 2m chaves */
+    private Pagina raiz = null;
+    private int sobe;           /* a chave que sobe numa divisao */
+    private Pagina nova;        /* e a pagina nova, a sua direita */
 
-    private static class Pagina {
-
-        int n;
-        Integer r[];
-        Pagina p[];
-
-        // d = ordem da arvore B
-        public Pagina(int d) {
-            this.n = 0;
-            this.r = new Integer[2 * d];
-            this.p = new Pagina[2 * d + 1];
-        }
-    }
-
-    private Pagina raiz;
-    private int m, mm;
-```
-
-Método `imprime`, que mostra cada página com o seu nível.
-
-```java
-    private void imprime(Pagina p, int nivel) {
-        if (p != null) {
-            System.out.print("  Nivel" + nivel + ":");
-            for (int i = 0; i < p.n; i++) {
-                System.out.print(" " + p.r[i].toString());
-            }
-            System.out.println();
-            for (int i = 0; i <= p.n; i++) {
-                if (p.p[i] != null) {
-                    if (i < p.n) {
-                        System.out.println("  Esq: " + p.r[i].toString());
-                    } else {
-                        System.out.println("  Dir: " + p.r[i - 1].toString());
-                    }
-                }
-                imprime(p.p[i], nivel + 1);
-            }
-        }
-    }
-```
-
-Método `pesquisa`.
-
-```java
-    private Integer pesquisa(Integer reg, Pagina ap) {
-        if (ap == null) {
-            return null; // Registro nao encontrado
-        } else {
-            int i = 0;
-            while ((i < ap.n - 1) && (reg.compareTo(ap.r[i]) > 0)) {
-                i++;
-            }
-            if (reg.compareTo(ap.r[i]) == 0) {
-                return ap.r[i];
-            } else if (reg.compareTo(ap.r[i]) < 0) {
-                return pesquisa(reg, ap.p[i]);
-            } else {
-                return pesquisa(reg, ap.p[i + 1]);
-            }
-        }
-    }
-```
-
-Método `insereNaPagina`, que coloca um registro numa página com espaço livre.
-
-```java
-    private void insereNaPagina(Pagina ap, Integer reg, Pagina apDir) {
-        int k = ap.n - 1;
-        while ((k >= 0) && (reg.compareTo(ap.r[k]) < 0)) {
-            ap.r[k + 1] = ap.r[k];
-            ap.p[k + 2] = ap.p[k + 1];
-            k--;
-        }
-        ap.r[k + 1] = reg;
-        ap.p[k + 2] = apDir;
-        ap.n++;
-    }
-```
-
-Método recursivo `insere`, com a divisão de páginas; `regRetorno` e `cresceu` são vetores de uma posição.
-
-```java
-    private Pagina insere(Integer reg, Pagina ap, Integer[] regRetorno,
-            boolean[] cresceu) {
-        Pagina apRetorno = null;
-        if (ap == null) {
-            cresceu[0] = true;
-            regRetorno[0] = reg;
-        } else {
-            int i = 0;
-            while ((i < ap.n - 1) && (reg.compareTo(ap.r[i]) > 0)) {
-                i++;
-            }
-            if (reg.compareTo(ap.r[i]) == 0) {
-                System.out.println("Erro: Registro ja existente");
-                cresceu[0] = false;
-            } else {
-                if (reg.compareTo(ap.r[i]) > 0) {
-                    i++;
-                }
-                apRetorno = insere(reg, ap.p[i], regRetorno, cresceu);
-                if (cresceu[0]) {
-                    if (ap.n < this.mm) { // A pagina tem espaco
-                        this.insereNaPagina(ap, regRetorno[0], apRetorno);
-                        cresceu[0] = false;
-                        apRetorno = ap;
-                    } else { // Overflow: A pagina tem que ser dividida
-                        Pagina apTemp = new Pagina(this.m);
-                        apTemp.p[0] = null;
-                        if (i <= this.m) {
-                            this.insereNaPagina(apTemp, ap.r[this.mm - 1],
-                                    ap.p[this.mm]);
-                            ap.n--;
-                            this.insereNaPagina(ap, regRetorno[0], apRetorno);
-                        } else {
-                            this.insereNaPagina(apTemp, regRetorno[0], apRetorno);
-                        }
-                        for (int j = this.m + 1; j < this.mm; j++) {
-                            this.insereNaPagina(apTemp, ap.r[j], ap.p[j + 1]);
-                            ap.p[j + 1] = null; // Transfere a posse da memoria
-                        }
-                        ap.n = this.m;
-                        apTemp.p[0] = ap.p[this.m + 1];
-                        regRetorno[0] = ap.r[this.m];
-                        apRetorno = apTemp;
-                    }
-                }
-            }
-        }
-        return (cresceu[0] ? apRetorno : ap);
-    }
-```
-
-Método `reconstitui`, com a redistribuição e a fusão de páginas.
-
-```java
-    private boolean reconstitui(Pagina apPag, Pagina apPai, int posPai) {
-        boolean diminuiu = true;
-        //---------------------------------------------------------
-        if (posPai < apPai.n) { // aux = Pagina a direita de apPag
-            Pagina aux = apPai.p[posPai + 1];
-            int dispAux = (aux.n - this.m + 1) / 2;
-            apPag.r[apPag.n++] = apPai.r[posPai];
-            apPag.p[apPag.n] = aux.p[0];
-            aux.p[0] = null; // Desaloca pagina
-            if (dispAux > 0) { // REDISTRIBUICAO: transfere de aux para apPag
-                for (int j = 0; j < dispAux - 1; j++) {
-                    this.insereNaPagina(apPag, aux.r[j], aux.p[j + 1]);
-                    aux.p[j + 1] = null; // Desaloca memoria
-                }
-                apPai.r[posPai] = aux.r[dispAux - 1];
-                aux.n = aux.n - dispAux;
-                for (int j = 0; j < aux.n; j++) {
-                    aux.r[j] = aux.r[j + dispAux];
-                }
-                for (int j = 0; j <= aux.n; j++) {
-                    aux.p[j] = aux.p[j + dispAux];
-                }
-                aux.p[aux.n + dispAux] = null; // Desaloca memoria
-                diminuiu = false;
-            } else { // FUSAO: intercala aux em apPag e libera aux
-                for (int j = 0; j < this.m; j++) {
-                    this.insereNaPagina(apPag, aux.r[j], aux.p[j + 1]);
-                    aux.p[j + 1] = null; // Desaloca memoria
-                }
-                aux = apPai.p[posPai + 1] = null; /* libera aux */
-                for (int j = posPai; j < apPai.n - 1; j++) {
-                    apPai.r[j] = apPai.r[j + 1];
-                    apPai.p[j + 1] = apPai.p[j + 2];
-                }
-                apPai.p[apPai.n--] = null; // Desaloca memoria
-                diminuiu = apPai.n < this.m;
-            }
-        //---------------------------------------------------------
-        } else { // aux = Pagina a ESQUERDA de apPag
-            Pagina aux = apPai.p[posPai - 1];
-            int dispAux = (aux.n - this.m + 1) / 2;
-            for (int j = apPag.n - 1; j >= 0; j--) {
-                apPag.r[j + 1] = apPag.r[j];
-            }
-            apPag.r[0] = apPai.r[posPai - 1];
-            for (int j = apPag.n; j >= 0; j--) {
-                apPag.p[j + 1] = apPag.p[j];
-            }
-            apPag.n++;
-            if (dispAux > 0) { // REDISTRIBUICAO: transfere de aux para apPag
-                for (int j = 0; j < dispAux - 1; j++) {
-                    this.insereNaPagina(apPag, aux.r[aux.n - j - 1],
-                            aux.p[aux.n - j]);
-                    aux.p[aux.n - j] = null; // Desaloca memoria
-                }
-                apPag.p[0] = aux.p[aux.n - dispAux + 1];
-                aux.p[aux.n - dispAux + 1] = null; // Desaloca memoria
-                apPai.r[posPai - 1] = aux.r[aux.n - dispAux];
-                aux.n = aux.n - dispAux;
-                diminuiu = false;
-            }
-            else { // FUSAO: intercala apPag em aux e libera apPag
-                for (int j = 0; j < this.m; j++) {
-                    this.insereNaPagina(aux, apPag.r[j], apPag.p[j + 1]);
-                    apPag.p[j + 1] = null; // Desaloca memoria
-                }
-                apPag = null; /* libera apPag */
-                apPai.p[apPai.n--] = null; // Desaloca memoria
-                diminuiu = apPai.n < this.m;
-            }
-        }
-        return diminuiu;
-    }
-```
-
-Método `antecessor`.
-
-```java
-    private boolean antecessor(Pagina ap, int ind, Pagina apPai) {
-        boolean diminuiu = true;
-        if (apPai.p[apPai.n] != null) {
-            diminuiu = antecessor(ap, ind, apPai.p[apPai.n]);
-            if (diminuiu) {
-                diminuiu = reconstitui(apPai.p[apPai.n], apPai, apPai.n);
-            }
-        } else {
-            ap.r[ind] = apPai.r[--apPai.n];
-            diminuiu = apPai.n < this.m;
-        }
-        return diminuiu;
-    }
-```
-
-Método recursivo `retira`.
-
-```java
-    private Pagina retira(Integer reg, Pagina ap, boolean[] diminuiu) {
-        if (ap == null) {
-            System.out.println("Erro: Registro nao encontrado");
-            diminuiu[0] = false;
-        } else {
-            int ind = 0;
-            while ((ind < ap.n - 1) && (reg.compareTo(ap.r[ind]) > 0)) {
-                ind++;
-            }
-            if (reg.compareTo(ap.r[ind]) == 0) { // ACHOU
-                if (ap.p[ind] == null) { // Pagina folha
-                    ap.n--;
-                    diminuiu[0] = ap.n < this.m;
-                    for (int j = ind; j < ap.n; j++) {
-                        ap.r[j] = ap.r[j + 1];
-                        ap.p[j] = ap.p[j + 1];
-                    }
-                    ap.p[ap.n] = ap.p[ap.n + 1];
-                    ap.p[ap.n + 1] = null; // Desaloca memoria
-                } else { // Pagina nao eh folha: trocar com antecessor
-                    diminuiu[0] = antecessor(ap, ind, ap.p[ind]);
-                    if (diminuiu[0]) {
-                        diminuiu[0] = reconstitui(ap.p[ind], ap, ind);
-                    }
-                }
-            } else { // NAO ACHOU
-                if (reg.compareTo(ap.r[ind]) > 0) {
-                    ind++;
-                }
-                ap.p[ind] = retira(reg, ap.p[ind], diminuiu);
-                if (diminuiu[0]) {
-                    diminuiu[0] = reconstitui(ap.p[ind], ap, ind);
-                }
-            }
-        }
-        return ap;
-    }
-```
-
-Construtor e métodos públicos `pesquisa`, `insere`, `retira` e `imprime`, que fecham a classe.
-
-```java
     public ArvoreB(int m) {
-        this.raiz = null;
         this.m = m;
-        this.mm = 2 * m;
     }
 
-    public Integer pesquisa(Integer reg) {
-        return this.pesquisa(reg, this.raiz);
-    }
-
-    public void insere(Integer reg) {
-        Integer regRetorno[] = new Integer[1];
-        boolean cresceu[] = new boolean[1];
-        Pagina apRetorno = this.insere(reg, this.raiz, regRetorno, cresceu);
-        if (cresceu[0]) {
-            Pagina apTemp = new Pagina(this.m);
-            apTemp.r[0] = regRetorno[0];
-            apTemp.p[0] = this.raiz;
-            apTemp.p[1] = apRetorno;
-            this.raiz = apTemp;
-            this.raiz.n++;
-        } else {
-            this.raiz = apRetorno;
+    public boolean busca(int x) {
+        Pagina a = raiz;
+        while (a != null) {
+            int i = a.pos(x);
+            if (i < a.n && a.r[i] == x)
+                return true;
+            a = a.p[i];         /* desce pelo intervalo de x */
         }
+        return false;
     }
 
-    public void retira(Integer reg) {
-        boolean diminuiu[] = new boolean[1];
-        this.raiz = this.retira(reg, this.raiz, diminuiu);
-        if (diminuiu[0] && (this.raiz.n == 0)) { // Arvore diminui na altura
-            this.raiz = this.raiz.p[0];
+    /* poe x na posicao i de a, com d a sua direita; a tem espaco */
+    private static void poe(Pagina a, int i, int x, Pagina d) {
+        for (int j = a.n; j > i; j--) {
+            a.r[j] = a.r[j - 1];
+            a.p[j + 1] = a.p[j];
         }
+        a.r[i] = x;
+        a.p[i + 1] = d;
+        a.n++;
     }
 
-    public void imprime() {
-        System.out.println("ARVORE:");
-        this.imprime(this.raiz, 0);
-    }
-}
-```
-
-### Classe principal
-
-A classe `Main` lê e insere chaves, pesquisa chaves e remove chaves, cada etapa encerrada pelo valor zero.
-
-<!-- Revisar: new Integer(chave), obsoleto desde o Java 9 (e marcado para remoção),
-foi trocado por Integer.valueOf(chave). -->
-
-```java
-import java.io.*;
-
-public class Main {
-    public static void main(String[] args) throws Exception {
-        ArvoreB T = new ArvoreB(2);
-        BufferedReader in = new BufferedReader(
-                new InputStreamReader(System.in));
-        System.out.println("Criacao da arvore");
-        System.out.println("Digite valor zero para finalizar!");
-        int chave = Integer.parseInt(in.readLine());
-        while (chave > 0) {
-            T.insere(Integer.valueOf(chave));
-            T.imprime();
-            chave = Integer.parseInt(in.readLine());
+    /* insere x na subarvore a. Se a se divide, devolve true, com
+       a chave do meio em sobe e a nova pagina da direita em nova */
+    private boolean insere(Pagina a, int x) {
+        if (a == null) {        /* abaixo de uma folha */
+            sobe = x;
+            nova = null;
+            return true;
         }
+        int i = a.pos(x);
+        if (i < a.n && a.r[i] == x)
+            return false;       /* x ja esta na arvore */
+        if (!insere(a.p[i], x))
+            return false;
+        if (a.n < 2 * m) {      /* cabe na pagina */
+            poe(a, i, sobe, nova);
+            return false;
+        }
+        /* a pagina esta cheia: as 2m+1 chaves vao para r e p */
+        int[] r = new int[2 * m + 1];
+        Pagina[] p = new Pagina[2 * m + 2];
+        for (int j = 0; j < 2 * m; j++) {
+            r[j] = a.r[j];
+            p[j + 1] = a.p[j + 1];
+        }
+        p[0] = a.p[0];
+        for (int j = 2 * m; j > i; j--) {
+            r[j] = r[j - 1];
+            p[j + 1] = p[j];
+        }
+        r[i] = sobe;
+        p[i + 1] = nova;
+        Pagina d = new Pagina(m);   /* a metade da direita */
+        for (int j = 0; j < m; j++) {
+            a.r[j] = r[j];
+            a.p[j] = p[j];
+            d.r[j] = r[m + 1 + j];
+            d.p[j] = p[m + 1 + j];
+            a.p[m + 1 + j] = null;
+        }
+        a.p[m] = p[m];
+        d.p[m] = p[2 * m + 1];
+        a.n = d.n = m;
+        sobe = r[m];            /* a chave do meio sobe */
+        nova = d;
+        System.out.printf("  divide, sobe %d\n", r[m]);
+        return true;
+    }
 
-        System.out.println("\nPesquisando chaves");
-        chave = Integer.parseInt(in.readLine());
-        while (chave > 0) {
-            Integer item = T.pesquisa(Integer.valueOf(chave));
-            if (item == null) {
-                System.out.println("Item nao encontrado");
-            } else {
-                System.out.println("Item encontrado");
+    public void insere(int x) {
+        if (!insere(raiz, x))
+            return;
+        Pagina t = new Pagina(m);   /* a arvore cresce pela raiz */
+        t.n = 1;
+        t.r[0] = sobe;
+        t.p[0] = raiz;
+        t.p[1] = nova;
+        raiz = t;
+    }
+
+    /* junta a.p[i], a chave a.r[i] e a.p[i+1] numa so pagina */
+    private static void junta(Pagina a, int i) {
+        Pagina e = a.p[i], d = a.p[i + 1];
+        System.out.printf("  junta, desce %d\n", a.r[i]);
+        e.r[e.n] = a.r[i];
+        for (int j = 0; j < d.n; j++) {
+            e.r[e.n + 1 + j] = d.r[j];
+            e.p[e.n + 1 + j] = d.p[j];
+        }
+        e.p[e.n + 1 + d.n] = d.p[d.n];
+        e.n += 1 + d.n;
+        for (int j = i; j < a.n - 1; j++) {
+            a.r[j] = a.r[j + 1];
+            a.p[j + 1] = a.p[j + 2];
+        }
+        a.p[a.n] = null;
+        a.n--;
+    }
+
+    /* a.p[i] ficou com m-1 chaves: empresta de uma irma ou junta */
+    private void corrige(Pagina a, int i) {
+        Pagina f = a.p[i];
+        if (i > 0 && a.p[i - 1].n > m) {
+            Pagina e = a.p[i - 1];  /* empresta da irma da esquerda */
+            System.out.printf("  empresta %d da esquerda\n",
+                              e.r[e.n - 1]);
+            f.p[f.n + 1] = f.p[f.n];
+            for (int j = f.n; j > 0; j--) {
+                f.r[j] = f.r[j - 1];
+                f.p[j] = f.p[j - 1];
             }
-            chave = Integer.parseInt(in.readLine());
-        }
-
-        System.out.println("\nRemovendo algumas chaves");
-        chave = Integer.parseInt(in.readLine());
-        while (chave > 0) {
-            T.retira(Integer.valueOf(chave));
-            T.imprime();
-            chave = Integer.parseInt(in.readLine());
-        }
-    }
-}
-```
-
-Inserindo as chaves 20, 10, 40, 50, 30, 55, 3, 11, 4, 28, 36, 33, 52, 17, 25, 13, 45, 9, 43 e 8, a última árvore mostrada é:
-
-```text
-ARVORE:
-  Nivel0: 30
-  Esq: 30
-  Nivel1: 10 20
-  Esq: 10
-  Nivel2: 3 4 8 9
-  Esq: 20
-  Nivel2: 11 13 17
-  Dir: 20
-  Nivel2: 25 28
-  Dir: 30
-  Nivel1: 40 50
-  Esq: 40
-  Nivel2: 33 36
-  Esq: 50
-  Nivel2: 43 45
-  Dir: 50
-  Nivel2: 52 55
-```
-
-Removendo em seguida a chave 52:
-
-```text
-ARVORE:
-  Nivel0: 10 20 30 40
-  Esq: 10
-  Nivel1: 3 4 8 9
-  Esq: 20
-  Nivel1: 11 13 17
-  Esq: 30
-  Nivel1: 25 28
-  Esq: 40
-  Nivel1: 33 36
-  Dir: 40
-  Nivel1: 43 45 50 55
-```
-
-### Outra implementação
-
-A árvore B de Robert Sedgewick e Kevin Wayne, genérica, com as operações `put` e `get`.
-
-Cabeçalho, atributos e as classes internas `Node` e `Entry`.
-
-```java
-/*******************************************************************
- *  Compilation:  javac BTree.java
- *  Execution:    java BTree
- *  Dependencies: System.out.java
- *
- *  B-tree.
- *
- *  Limitations
- *  -----------
- *   -  Assumes M is even and M >= 4
- *   -  should b be an array of children or list (it would help with
- *      casting to make it a list)
- *
- ******************************************************************/
-
-public class BTree<Key extends Comparable<Key>, Value>  {
-    // max children per B-tree node = M-1
-    // (must be even and greater than 2)
-    private static final int M = 4;
-
-    private Node root;       // root of the B-tree
-    private int height;      // height of the B-tree
-    private int n;           // number of key-value pairs in the B-tree
-
-    // helper B-tree node data type
-    private static final class Node {
-        private int m;                             // number of children
-        private Entry[] children = new Entry[M];   // the array of children
-
-        // create a node with k children
-        private Node(int k) {
-            m = k;
-        }
-    }
-
-    // internal nodes: only use key and next
-    // external nodes: only use key and value
-    private static class Entry {
-        private Comparable key;
-        private Object val;
-        private Node next;     // helper field to iterate over array entries
-        public Entry(Comparable key, Object val, Node next) {
-            this.key  = key;
-            this.val  = val;
-            this.next = next;
-        }
-    }
-```
-
-Construtor e métodos `isEmpty`, `size` e `height`.
-
-```java
-    /**
-     * Initializes an empty B-tree.
-     */
-    public BTree() {
-        root = new Node(0);
-    }
-
-    /**
-     * Returns true if this symbol table is empty.
-     * @return {@code true} if this symbol table is empty;
-     *         {@code false} otherwise
-     */
-    public boolean isEmpty() {
-        return size() == 0;
-    }
-
-    /**
-     * Returns the number of key-value pairs in this symbol table.
-     * @return the number of key-value pairs in this symbol table
-     */
-    public int size() {
-        return n;
-    }
-
-    /**
-     * Returns the height of this B-tree (for debugging).
-     *
-     * @return the height of this B-tree
-     */
-    public int height() {
-        return height;
-    }
-```
-
-Pesquisa: métodos `get` e `search`.
-
-```java
-    /**
-     * Returns the value associated with the given key.
-     *
-     * @param  key the key
-     * @return the value associated with the given key if the key is in the
-     *         symbol table and {@code null} if the key is not in the symbol table
-     * @throws NullPointerException if {@code key} is {@code null}
-     */
-    public Value get(Key key) {
-        if (key == null) throw new NullPointerException("key must not be null");
-        return search(root, key, height);
-    }
-
-    private Value search(Node x, Key key, int ht) {
-        Entry[] children = x.children;
-
-        // external node
-        if (ht == 0) {
-            for (int j = 0; j < x.m; j++) {
-                if (eq(key, children[j].key)) return (Value) children[j].val;
+            f.r[0] = a.r[i - 1];
+            f.p[0] = e.p[e.n];
+            e.p[e.n] = null;
+            a.r[i - 1] = e.r[e.n - 1];
+            e.n--;
+            f.n++;
+        } else if (i < a.n && a.p[i + 1].n > m) {
+            Pagina d = a.p[i + 1];  /* empresta da irma da direita */
+            System.out.printf("  empresta %d da direita\n", d.r[0]);
+            f.r[f.n] = a.r[i];
+            f.p[f.n + 1] = d.p[0];
+            f.n++;
+            a.r[i] = d.r[0];
+            for (int j = 0; j < d.n - 1; j++) {
+                d.r[j] = d.r[j + 1];
+                d.p[j] = d.p[j + 1];
             }
-        }
+            d.p[d.n - 1] = d.p[d.n];
+            d.p[d.n] = null;
+            d.n--;
+        } else if (i > 0)
+            junta(a, i - 1);    /* junta com a irma da esquerda */
+        else
+            junta(a, i);        /* junta com a irma da direita */
+    }
 
-        // internal node
-        else {
-            for (int j = 0; j < x.m; j++) {
-                if (j+1 == x.m || less(key, children[j+1].key))
-                    return search(children[j].next, key, ht-1);
+    /* retira x da subarvore a; devolve true se a ficou com menos
+       de m chaves */
+    private boolean retira(Pagina a, int x) {
+        if (a == null)
+            return false;       /* x nao esta na arvore */
+        int i = a.pos(x);
+        if (i < a.n && a.r[i] == x) {
+            if (a.folha()) {    /* x esta numa folha */
+                for (int j = i; j < a.n - 1; j++)
+                    a.r[j] = a.r[j + 1];
+                a.n--;
+                return a.n < m;
             }
+            Pagina f = a.p[i];  /* troca x pelo antecessor */
+            while (f.p[f.n] != null)
+                f = f.p[f.n];
+            x = a.r[i] = f.r[f.n - 1];
+            System.out.printf("  troca pelo antecessor %d\n", x);
         }
-        return null;
-    }
-```
-
-Inserção: métodos `put`, `insert` e `split`.
-
-```java
-    /**
-     * Inserts the key-value pair into the symbol table, overwriting the old
-     * value with the new value if the key is already in the symbol table.
-     * If the value is {@code null}, this effectively deletes the key from the
-     * symbol table.
-     *
-     * @param  key the key
-     * @param  val the value
-     * @throws NullPointerException if {@code key} is {@code null}
-     */
-    public void put(Key key, Value val) {
-        if (key == null) throw new NullPointerException("key must not be null");
-        Node u = insert(root, key, val, height);
-        n++;
-        if (u == null) return;
-
-        // need to split root
-        Node t = new Node(2);
-        t.children[0] = new Entry(root.children[0].key, null, root);
-        t.children[1] = new Entry(u.children[0].key, null, u);
-        root = t;
-        height++;
+        if (retira(a.p[i], x))
+            corrige(a, i);
+        return a.n < m;
     }
 
-    private Node insert(Node h, Key key, Value val, int ht) {
-        int j;
-        Entry t = new Entry(key, val, null);
-
-        // external node
-        if (ht == 0) {
-            for (j = 0; j < h.m; j++) {
-                if (less(key, h.children[j].key)) break;
-            }
-        }
-
-        // internal node
-        else {
-            for (j = 0; j < h.m; j++) {
-                if ((j+1 == h.m) || less(key, h.children[j+1].key)) {
-                    Node u = insert(h.children[j++].next, key, val, ht-1);
-                    if (u == null) return null;
-                    t.key = u.children[0].key;
-                    t.next = u;
-                    break;
-                }
-            }
-        }
-
-        for (int i = h.m; i > j; i--)
-            h.children[i] = h.children[i-1];
-        h.children[j] = t;
-        h.m++;
-        if (h.m < M) return null;
-        else         return split(h);
+    public void retira(int x) {
+        retira(raiz, x);
+        if (raiz != null && raiz.n == 0)   /* a raiz ficou vazia */
+            raiz = raiz.p[0];
     }
 
-    // split node in half
-    private Node split(Node h) {
-        Node t = new Node(M/2);
-        h.m = M/2;
-        for (int j = 0; j < M/2; j++)
-            t.children[j] = h.children[M/2+j];
-        return t;
-    }
-```
-
-Representação em texto, comparações e método `main` de teste.
-
-```java
-    /**
-     * Returns a string representation of this B-tree (for debugging).
-     *
-     * @return a string representation of this B-tree.
-     */
-    public String toString() {
-        return toString(root, height, "") + "\n";
-    }
-
-    private String toString(Node h, int ht, String indent) {
+    /* uma pagina por linha, recuada conforme o nivel */
+    private static void mostra(Pagina a, int nivel) {
+        if (a == null)
+            return;
         StringBuilder s = new StringBuilder();
-        Entry[] children = h.children;
-
-        if (ht == 0) {
-            for (int j = 0; j < h.m; j++) {
-                s.append(indent + children[j].key + " " + children[j].val + "\n");
-            }
-        }
-        else {
-            for (int j = 0; j < h.m; j++) {
-                if (j > 0) s.append(indent + "(" + children[j].key + ")\n");
-                s.append(toString(children[j].next, ht-1, indent + "     "));
-            }
-        }
-        return s.toString();
+        for (int i = 0; i < nivel; i++)
+            s.append("    ");
+        s.append("[");
+        for (int i = 0; i < a.n; i++)
+            s.append(i > 0 ? " " : "").append(a.r[i]);
+        System.out.println(s.append("]"));
+        for (int i = 0; i <= a.n; i++)
+            mostra(a.p[i], nivel + 1);
     }
 
-
-    // comparison functions - make Comparable instead of Key to avoid casts
-    private boolean less(Comparable k1, Comparable k2) {
-        return k1.compareTo(k2) < 0;
+    public void mostra() {
+        mostra(raiz, 0);
     }
 
-    private boolean eq(Comparable k1, Comparable k2) {
-        return k1.compareTo(k2) == 0;
+    public int altura() {
+        int h = -1;
+        for (Pagina a = raiz; a != null; a = a.p[0])
+            h++;
+        return h;
     }
-
-
-    /**
-     * Unit tests the {@code BTree} data type.
-     *
-     * @param args the command-line arguments
-     */
-    public static void main(String[] args) {
-        BTree<String, String> st = new BTree<String, String>();
-
-        st.put("www.cs.princeton.edu", "128.112.136.12");
-        st.put("www.cs.princeton.edu", "128.112.136.11");
-        st.put("www.princeton.edu",    "128.112.128.15");
-        st.put("www.yale.edu",         "130.132.143.21");
-        st.put("www.simpsons.com",     "209.052.165.60");
-        st.put("www.apple.com",        "17.112.152.32");
-        st.put("www.amazon.com",       "207.171.182.16");
-        st.put("www.ebay.com",         "66.135.192.87");
-        st.put("www.cnn.com",          "64.236.16.20");
-        st.put("www.google.com",       "216.239.41.99");
-        st.put("www.nytimes.com",      "199.239.136.200");
-        st.put("www.microsoft.com",    "207.126.99.140");
-        st.put("www.dell.com",         "143.166.224.230");
-        st.put("www.slashdot.org",     "66.35.250.151");
-        st.put("www.espn.com",         "199.181.135.201");
-        st.put("www.weather.com",      "63.111.66.11");
-        st.put("www.yahoo.com",        "216.109.118.65");
-
-
-        System.out.println("cs.princeton.edu:  " + st.get("www.cs.princeton.edu"));
-        System.out.println("hardvardsucks.com: " + st.get("www.harvardsucks.com"));
-        System.out.println("simpsons.com:      " + st.get("www.simpsons.com"));
-        System.out.println("apple.com:         " + st.get("www.apple.com"));
-        System.out.println("ebay.com:          " + st.get("www.ebay.com"));
-        System.out.println("dell.com:          " + st.get("www.dell.com"));
-        System.out.println();
-
-        System.out.println("size:    " + st.size());
-        System.out.println("height:  " + st.height());
-        System.out.println(st);
-        System.out.println();
-    }
-
 }
-
-/*******************************************************************
- *  Copyright 2002-2016, Robert Sedgewick and Kevin Wayne.
- *
- *  This file is part of algs4.jar, which accompanies the textbook
- *
- *      Algorithms, 4th edition by Robert Sedgewick and Kevin Wayne,
- *      Addison-Wesley Professional, 2011, ISBN 0-321-57351-X.
- *      http://algs4.cs.princeton.edu
- *
- *
- *  algs4.jar is free software: you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation, either version 3 of the License, or
- *  (at your option) any later version.
- *
- *  algs4.jar is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with algs4.jar.  If not, see http://www.gnu.org/licenses.
- ******************************************************************/
 ```
 
-Início da representação da árvore mostrada pelo programa:
+O programa `Chaves` lê os comandos `i`, `b` e `r` como o programa em C, numa árvore de
+ordem 2:
 
-```text
-          www.amazon.com 207.171.182.16
-          www.apple.com 17.112.152.32
-          www.cnn.com 64.236.16.20
-     (www.cs.princeton.edu)
-          www.cs.princeton.edu 128.112.136.12
-          www.cs.princeton.edu 128.112.136.11
-          www.dell.com 143.166.224.230
-(www.ebay.com)
-          www.ebay.com 66.135.192.87
-          ...
+```java
+import java.util.Scanner;
+
+public class Chaves {
+
+    public static void main(String[] args) {
+        ArvoreB arv = new ArvoreB(2);
+        Scanner in = new Scanner(System.in);
+        char op = 'i';
+        while (in.hasNext()) {
+            String pal = in.next();
+            if (!Character.isDigit(pal.charAt(0))) {
+                op = pal.charAt(0);        /* i, b ou r */
+                continue;
+            }
+            int x = Integer.parseInt(pal);
+            if (op == 'i') {
+                System.out.printf("insere %d\n", x);
+                arv.insere(x);
+            } else if (op == 'r') {
+                System.out.printf("retira %d\n", x);
+                arv.retira(x);
+            } else
+                System.out.printf("busca %d: %s\n", x,
+                        arv.busca(x) ? "achou" : "nao achou");
+        }
+        System.out.println();
+        arv.mostra();
+        System.out.printf("\naltura %d\n", arv.altura());
+    }
+}
 ```

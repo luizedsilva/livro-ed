@@ -1,782 +1,565 @@
 # Árvores B {#sec-arvore-b}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Entender a organização em páginas de uma árvore B e as propriedades que ela mantém
-- Pesquisar uma chave numa árvore B
-- Inserir e remover chaves, com divisão, redistribuição e fusão de páginas
+- Entender a organização em páginas de uma árvore B e por que ela é baixa
+- Buscar uma chave numa árvore B
+- Inserir chaves, com a divisão de páginas, e retirar chaves, com o empréstimo e a
+  junção de páginas
 - Ler e testar uma implementação completa da árvore B em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoreB.tex. -->
 
-As árvores estudadas até aqui, como as árvores SBB (@sec-sbb), AVL (@sec-avl) e
-rubro-negras (@sec-rubro-negra), são árvores binárias: cada nó guarda uma única chave
-e tem no máximo dois filhos. Elas são muito eficientes quando todos os dados cabem na
+As árvores dos capítulos anteriores, como as árvores SBB (@sec-sbb), AVL (@sec-avl) e
+rubro-negras (@sec-rubro-negra), são árvores binárias: cada nó guarda uma chave e tem
+no máximo dois filhos. Elas são muito eficientes quando todos os dados cabem na
 memória principal. Quando os dados ficam em disco, porém, cada nó visitado pode
-custar um acesso ao disco, que é milhares de vezes mais lento que um acesso à memória.
-Numa árvore binária balanceada com um milhão de chaves, uma pesquisa visita cerca de
-20 nós; se cada visita for uma leitura de disco, a pesquisa fica lenta.
+custar uma leitura do disco, que é milhares de vezes mais lenta que um acesso à
+memória. Numa árvore binária balanceada com um milhão de chaves, uma busca visita
+cerca de 20 nós; com uma leitura de disco por nó, ela fica lenta.
 
-A ideia da **árvore B** é guardar **muitas chaves em cada nó**, de modo que cada
-leitura do disco traga um bloco inteiro de chaves. Com mais filhos por nó, a árvore
-fica muito mais baixa, e o número de acessos ao disco cai drasticamente. A árvore B
-foi apresentada por Bayer e McCreight [-@bayer1972] como uma técnica para a organização e a
-manutenção de arquivos, e até hoje é a base dos índices de sistemas de bancos de dados
-e de sistemas de arquivos. A apresentação e a implementação deste capítulo seguem
-@ziviani1999.
+Um disco não lê uma chave de cada vez, e sim um **bloco** inteiro, de alguns
+milhares de bytes. A ideia da **árvore B** é aproveitar o bloco: guardar **muitas
+chaves em cada nó**, de modo que uma leitura traga todas elas. Com muitos filhos por
+nó, a árvore fica muito baixa, e o número de leituras cai drasticamente. A árvore B
+foi apresentada por Bayer e McCreight [-@bayer1972] para organizar e manter índices
+de arquivos, e até hoje é a base dos índices dos sistemas de bancos de dados e dos
+sistemas de arquivos. A apresentação deste capítulo segue @ziviani1999.
 
-## Definições
+## Definição
 
-Uma árvore de pesquisa em que cada nó pode conter várias chaves (e, portanto, mais de
-dois filhos) é chamada **árvore $n$-ária** ou **árvore de múltiplos caminhos**. A
-árvore B é uma árvore $n$-ária balanceada. Nela, cada nó recebe o nome de
-**página**.
+Uma árvore de busca em que cada nó pode ter várias chaves, e portanto mais de dois
+filhos, é chamada **árvore de múltiplos caminhos**. A árvore B é uma árvore de
+múltiplos caminhos balanceada, e nela cada nó recebe o nome de **página**.
 
 ::: {#def-arvore-b}
 ## Árvore B
-Seja $T$ uma árvore B de **ordem** $m$. Então:
+Uma **árvore B de ordem** $m$ é uma árvore de múltiplos caminhos em que:
 
-- cada página de $T$ contém no mínimo $m$ chaves (e $m + 1$ filhos) e no máximo $2m$
-  chaves (e $2m + 1$ filhos), exceto a página raiz, que pode conter de 1 até $2m$
-  chaves;
-- todas as páginas folhas de $T$ aparecem no mesmo nível.
+- cada página tem no mínimo $m$ e no máximo $2m$ chaves, exceto a raiz, que pode ter
+  de 1 a $2m$ chaves;
+- uma página com $k$ chaves que não é folha tem $k + 1$ filhas;
+- todas as folhas estão no mesmo nível.
 :::
 
-A primeira propriedade garante que cada página esteja pelo menos pela metade
-ocupada, o que evita desperdício de espaço; a segunda garante que a árvore seja
-sempre perfeitamente balanceada em altura. Observe a @fig-b-exemplo.
+A primeira condição garante que cada página esteja ao menos pela metade ocupada, o
+que evita o desperdício de espaço; a última garante que a árvore seja perfeitamente
+balanceada. A @fig-b-exemplo mostra uma árvore B de ordem $m = 2$, com 20 chaves em
+três níveis: as páginas têm de 2 a 4 chaves, e a raiz tem uma só.
 
-![Exemplo de árvore B de ordem $m = 2$.](images/B-exemplo.png){#fig-b-exemplo width=100%}
+![Uma árvore B de ordem $m = 2$, com 20 chaves. As páginas têm de 2 a 4 chaves (a raiz, uma só), e as folhas estão todas no mesmo nível.](images/b-exemplo.png){#fig-b-exemplo width=95%}
 
-A figura representa uma árvore B de ordem $m = 2$ com 3 níveis. Todas as páginas
-contêm 2, 3 ou 4 chaves, exceto a página raiz, que contém uma única chave. Em cada
-página, as chaves aparecem em ordem crescente, da esquerda para a direita. A ligação
-identificada pela letra *a* liga a página *x* à página filha *y*; ela sai do espaço
-entre as chaves 10 e 20. Assim, a página *y* contém as chaves maiores que 10 e
-menores que 20 (11, 13 e 17). Essa propriedade vale para todas as páginas da árvore
-B, e é ela que permite pesquisar uma chave descendo por um único caminho, como numa
-árvore binária de pesquisa.
+Dentro de cada página, as chaves estão em ordem crescente. Entre cada duas chaves
+vizinhas sai uma ligação para uma página filha, que guarda as chaves que ficam entre
+elas na ordem. Na @fig-b-exemplo, a ligação que sai entre 10 e 20 leva à folha com
+11, 13 e 17, as chaves maiores que 10 e menores que 20. A @fig-b-pagina mostra a forma
+geral de uma página com $n$ chaves $k_1 < k_2 < \dots < k_n$ e os seus $n + 1$
+ponteiros: $p_0$ leva às chaves menores que $k_1$, $p_i$ leva às chaves entre $k_i$ e
+$k_{i+1}$ e $p_n$ leva às chaves maiores que $k_n$. Numa folha, todos os ponteiros
+são nulos.
 
-A forma geral de uma página da árvore B está representada na @fig-b-pagina, para uma
-página com $m$ chaves.
+![A forma geral de uma página: as chaves em ordem, intercaladas com os ponteiros para as páginas filhas.](images/b-pagina.png){#fig-b-pagina width=65%}
 
-![Forma geral de uma página de árvore B: as chaves, em ordem, intercaladas com os ponteiros para as páginas filhas.](images/B-pagina.png){#fig-b-pagina width=75%}
+Essa é a mesma propriedade da árvore binária de busca (@sec-arvore-busca), com várias
+chaves por nó, e é ela que permite buscar uma chave descendo por um único caminho.
 
-Para cada $\mathit{chave}_i$, com $1 \leq i \leq m$, existem dois ponteiros (campos
-de ligação), $p_{i-1}$ e $p_i$, que apontam, respectivamente, para a página onde
-estão as chaves menores que $\mathit{chave}_i$ e para a página onde estão as chaves
-maiores que $\mathit{chave}_i$. Assim, o ponteiro $p_0$ aponta para a página com as
-chaves menores que $\mathit{chave}_1$; o ponteiro $p_1$, para a página com as chaves
-maiores que $\mathit{chave}_1$ e menores que $\mathit{chave}_2$; e assim
-sucessivamente, até $p_m$, que aponta para a página com as chaves maiores que
-$\mathit{chave}_m$. Uma página com $k$ chaves tem, portanto, $k + 1$ ponteiros.
+### A altura da árvore B
 
-## Implementação da árvore B {#sec-arvore-b-implementacao}
+Quantos níveis pode ter uma árvore B com $n$ chaves? A árvore mais alta possível é a
+que tem as páginas mais vazias: uma raiz com uma chave e duas filhas, e todas as
+outras páginas com $m$ chaves e $m + 1$ filhas. Chame de $h$ a altura, isto é, o
+número de níveis abaixo da raiz. Essa árvore tem 2 páginas no nível 1,
+$2(m + 1)$ no nível 2 e $2(m + 1)^{k-1}$ no nível $k$, cada uma com $m$ chaves. Somando
+as chaves,
+$$
+n \;\geq\; 1 + 2m \sum_{k=1}^{h} (m + 1)^{k-1} \;=\; 2(m + 1)^h - 1,
+\qquad\text{e então}\qquad
+h \;\leq\; \log_{m+1} \frac{n + 1}{2}.
+$$
 
-A estrutura de dados de uma página da árvore B está representada na seguinte
-declaração em C:
+Uma busca lê no máximo $h + 1$ páginas. Com páginas de ordem $m = 100$ (até 200
+chaves) e um milhão de chaves, $h \leq 2$: uma busca lê no máximo três páginas, e
+apenas duas do disco se a raiz ficar sempre na memória. Uma árvore binária
+balanceada com as mesmas chaves teria cerca de 20 níveis.
 
-```c
-typedef struct {
-    int chave;
-    /* ... demais campos do registro ... */
-} Item;
+## Busca
 
-typedef struct pagina *ptpag;
+A busca de uma chave $x$ começa na raiz. Em cada página, procura-se $x$ entre as
+chaves; se $x$ não está lá, desce-se pelo ponteiro do intervalo em que $x$ se
+encontra. Se o ponteiro for nulo, a busca chegou abaixo de uma folha, e $x$ não está
+na árvore. Na @fig-b-exemplo, a busca de 25 compara 25 com a raiz, 30, e desce pela
+esquerda; na página com 10 e 20, 25 é maior que 20, e a busca desce pelo último
+ponteiro, até a folha com 25 e 28, onde encontra 25. A busca de 14 desce da mesma
+forma até a folha com 11, 13 e 17; 14 fica entre 13 e 17, mas o ponteiro desse
+intervalo é nulo, e a busca termina sem sucesso.
 
-struct pagina {
-    int n;        /* numero de registros na pagina */
-    Item *r;      /* registros, em ordem crescente */
-    ptpag *p;     /* ponteiros para as paginas filhas */
-};
+Dentro de cada página, a procura pode ser sequencial ou, como as chaves estão em
+ordem, uma busca binária. Para uma árvore em disco, o tempo gasto dentro da página é
+pequeno perto do tempo da leitura da página.
 
-ptpag novaPagina(int mm) {
-    int i;
-    ptpag ap = (ptpag) malloc(sizeof (struct pagina));
-    ap->n = 0;
-    ap->r = (Item *) malloc(mm * sizeof (Item));
-    ap->p = (ptpag *) malloc((mm + 1) * sizeof (ptpag));
-    for (i = 0; i <= mm; i++)
-        ap->p[i] = NULL;
-    return ap;
-}
-```
+## Inserção
 
-O campo `n` guarda o número de registros presentes na página; o vetor `r` guarda os
-registros (cada um com a sua chave), em ordem crescente; e o vetor `p` guarda os
-ponteiros para as páginas filhas. A função `novaPagina` aloca uma página vazia. Ela
-recebe `mm`, que é o número máximo de registros por página, isto é, $2m$; por isso o
-vetor de ponteiros tem uma posição a mais, `mm + 1`. Todos os ponteiros começam com
-`NULL`; numa página folha, eles continuam valendo `NULL`. O tipo `Item` representa um
-registro qualquer, uma `struct` com a chave e os demais campos; para ele deve existir
-uma função `compara(a, b)`, que devolve um valor negativo, zero ou positivo conforme o
-registro `a` seja menor, igual ou maior que o registro `b`.
+Uma chave nova é sempre inserida numa **folha**: a busca desce até a folha onde a
+chave deveria estar e a coloca ali, na posição que mantém as chaves em ordem. Se a
+folha tem menos de $2m$ chaves, a inserção termina.
 
-## Consulta na árvore B
+Se a folha já está cheia, com $2m$ chaves, ela ficaria com $2m + 1$. Ela então se
+**divide** em duas páginas: as $m$ menores chaves ficam na página, as $m$ maiores vão
+para uma página nova, à sua direita, e a **chave do meio sobe** para a página pai,
+onde é inserida entre as duas. Se a página pai também estava cheia, ela se divide da
+mesma forma, e a divisão se propaga para cima. Se a raiz se divide, a chave do meio
+forma uma **raiz nova**, e a árvore cresce um nível. A árvore B cresce, portanto,
+pela raiz, e não pelas folhas: por isso as folhas continuam todas no mesmo nível.
 
-Para consultar uma chave na árvore B, usamos um algoritmo semelhante ao de consulta
-na árvore binária de pesquisa. Para procurar uma chave $x$, primeiro a comparamos com
-as chaves da raiz da árvore. Se uma chave igual a $x$ for encontrada, a pesquisa
-termina com sucesso. Caso contrário, a pesquisa prossegue recursivamente pela
-subárvore do intervalo em que a chave $x$ se encaixa: se
-$\mathit{chave}_{i} < x < \mathit{chave}_{i+1}$, a pesquisa prossegue pelo ponteiro
-$p_i$. Se a pesquisa chegar a um ponteiro nulo, a chave não está na árvore.
+A @fig-b-insercao mostra a construção da árvore da @fig-b-exemplo com as chaves 20,
+10, 40, 50, 30, 55, 3, 11, 4, 28, 36, 33, 52, 17, 25, 13, 45, 9, 43 e 8, inseridas
+nessa ordem. As quatro primeiras cabem na raiz, que é também uma folha. Com 30, a raiz
+ficaria com 10, 20, 30, 40 e 50: ela se divide, 30 sobe e forma a raiz nova. As
+inserções seguintes dividem três folhas, e as chaves que sobem, 10, 40 e 20, enchem a
+raiz. A inserção de 43 vai para a folha cheia com 45, 50, 52 e 55. Ela se divide e 50
+sobe, mas a raiz também está cheia: ela se divide, e 30 sobe para uma raiz nova. A
+última chave, 8, entra na folha com 3, 4 e 9.
 
-```c
-Item *pesquisa(Item reg, ptpag ap) {
-    int i;
-    if (ap == NULL)
-        return NULL;                  /* registro nao encontrado */
-    else {
-        i = 0;
-        while ((i < ap->n - 1) && (compara(reg, ap->r[i]) > 0))
-            i++;
-        if (compara(reg, ap->r[i]) == 0)
-            return &ap->r[i];
-        else if (compara(reg, ap->r[i]) < 0)
-            return pesquisa(reg, ap->p[i]);
-        else
-            return pesquisa(reg, ap->p[i + 1]);
-    }
-}
-```
+![A inserção na árvore B de ordem 2. Acima, a primeira divisão, que cria a raiz. Abaixo, a inserção de 43: a folha cheia se divide e 50 sobe; a raiz fica com 5 chaves, se divide, e 30 sobe para uma raiz nova.](images/b-insercao.png){#fig-b-insercao width=85%}
 
-A repetição `while` percorre as chaves da página até encontrar a primeira chave maior
-ou igual a `reg` (ou até a última chave). Se essa chave for igual a `reg`, o registro
-foi encontrado, e a função devolve o seu endereço na página; se a pesquisa chegar a um
-ponteiro nulo, ela devolve `NULL`. Se `reg` for menor que a chave, a pesquisa desce
-pelo ponteiro à esquerda da chave, `ap->p[i]`; se for maior (o que só acontece quando
-`i` parou na última chave), desce pelo ponteiro à direita, `ap->p[i+1]`.
-
-Como as chaves de cada página estão ordenadas, a busca dentro da página também pode
-ser feita com **pesquisa binária**, em vez da pesquisa sequencial do código acima.
-Para páginas grandes, com centenas de chaves, isso reduz o trabalho feito em memória;
-o número de páginas visitadas, que é o que mais pesa quando elas estão em disco, é o
-mesmo.
-
-## Inserção na árvore B
-
-Para inserir um novo registro na árvore, devemos, em primeiro lugar, procurar a
-página folha onde ele deve ser inserido. Se essa página tiver menos de $2m$
-registros, a inserção é trivial: basta colocar o registro na página, na posição que
-mantém as chaves ordenadas. O problema acontece quando o novo registro deve ser
-inserido numa página que já tem $2m$ registros (uma **página cheia**). Nesse caso, a
-inserção provoca a criação de uma nova página. A @fig-b-insere ilustra o que acontece
-quando o registro de chave 14 é inserido numa página cheia de uma árvore de ordem
-$m = 2$.
-
-![Inserção da chave 14 numa árvore B de ordem 2: a página cheia é dividida em duas, e a chave do meio sobe para a página pai.](images/B-insere.png){#fig-b-insere width=100%}
-
-Passo a passo:
-
-1. O registro com a chave 14 deve ser inserido na página que contém 16, 20, 25 e 29,
-   que já está cheia.
-2. Essa página é dividida (repartida) em duas páginas.
-3. Os $2m + 1$ registros (neste exemplo, os 5 registros 14, 16, 20, 25 e 29) são
-   divididos igualmente entre as duas páginas, e a chave central (20, neste caso) é
-   movida para a página do nível anterior, a página pai, onde passa a separar as duas
-   novas páginas.
-
-Neste exemplo, a página raiz tinha espaço para acomodar o novo registro. Se ela
-também estivesse cheia, o mesmo processo de divisão seria aplicado a ela: a divisão
-pode se propagar, nível a nível, até a raiz. Quando a própria raiz é dividida, uma
-nova raiz é criada, contendo apenas a chave central, e a árvore B cresce um nível.
-Note que a árvore B cresce **para cima**, pela raiz, e não pelas folhas; é por isso
-que todas as folhas permanecem sempre no mesmo nível.
-
-::: {.simulador tipo="arvoreb" valores="3 7 10 16 20 9 25 29" roteiro="inserir 14"}
-**A inserção da @fig-b-insere, passo a passo.** A busca chega à folha cheia 16, 20,
-25, 29. Com o 14, ela ficaria com cinco registros: é dividida, e o 20, o registro
-central, sobe para a raiz. Cada registro é uma caixa que se move entre as páginas.
+::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9" roteiro="inserir 43"}
+**A inserção de 43, passo a passo.** A busca chega à folha cheia com 45, 50, 52 e 55.
+Ela se divide, e 50 sobe para a raiz, que também está cheia: a raiz se divide, e 30
+sobe para uma raiz nova, como na @fig-b-insercao.
 :::
 
-## Remoção na árvore B
+## Remoção
 
-Quando a página que contém o registro a ser retirado é uma página folha, a operação é
-simples: basta retirar o registro da página. Se não é uma página folha, o registro a
-ser retirado deve ser substituído pelo seu **antecessor** (ou pelo seu sucessor) na
-árvore, assim como é feito na árvore binária de pesquisa. Para localizar a chave
-antecessora, basta procurar a página folha mais à direita da subárvore esquerda da
-chave. Por exemplo, na árvore da parte *a* da @fig-b-remove, a antecessora da chave 30 é a
-chave 28. O antecessor está sempre numa folha; assim, toda remoção acaba retirando
-um registro de uma página folha.
+A remoção também começa com uma busca. Se a chave $x$ a retirar está numa página
+interna, ela é trocada pelo seu **antecessor**, a maior chave da subárvore à sua
+esquerda, como na árvore binária de busca. O antecessor está sempre numa folha: é a
+última chave da folha a que se chega descendo, a partir do ponteiro à esquerda de
+$x$, sempre pelo último ponteiro de cada página. Na @fig-b-exemplo, o antecessor de
+30 é 28 e o de 10 é 9. Depois da troca, o antecessor é retirado da folha. Assim, toda
+remoção acaba retirando uma chave de uma folha.
 
-Depois que o registro é retirado da página folha, é necessário verificar se a página
-continua com pelo menos $m$ registros. Se isso não acontecer, a propriedade da árvore
-B é violada, e é preciso emprestar um registro de uma página vizinha (irmã). Existem
-duas possibilidades:
+Se a folha fica com pelo menos $m$ chaves (ou é a raiz), a remoção termina. Se ela fica
+com $m - 1$ chaves, ela é **deficiente** e precisa ser corrigida com a ajuda de uma
+página **irmã**, vizinha a ela e filha da mesma página pai:
 
-- **Redistribuição**: o número de registros na página vizinha é maior que $m$. Então
-  basta tomar um registro dela: o registro da página pai que separa as duas páginas
-  desce para a página deficiente, e um registro da vizinha sobe para o lugar dele na
-  página pai.
-- **Fusão**: o número de registros na página vizinha é exatamente $m$. Então o número
-  total de registros nas duas páginas é $2m - 1$, e as duas páginas podem ser
-  fundidas numa só, que recebe também, emprestada da página pai, a chave do meio que
-  as separava. A página resultante fica com $2m$ registros.
+- **Empréstimo.** Se uma irmã tem mais que $m$ chaves, ela pode ceder uma. A chave
+  do pai que separa as duas páginas desce para a página deficiente, e a chave da irmã
+  mais próxima dela sobe para o seu lugar: a maior chave da irmã da esquerda ou a
+  menor da irmã da direita. Se as páginas não são folhas, o ponteiro do lado da chave
+  que sobe passa para a página deficiente. O pai não muda de tamanho, e a remoção
+  termina.
+- **Junção.** Se nenhuma irmã pode ceder, porque têm exatamente $m$ chaves, a página
+  deficiente, a irmã e a chave do pai que as separa formam uma única página, com
+  $(m - 1) + 1 + m = 2m$ chaves, que cabe. A outra página é liberada, e o pai perde
+  uma chave e um ponteiro.
 
-Na fusão, a página pai perde um registro e pode, por sua vez, ficar com menos de $m$
-registros. Nesse caso, o mesmo tratamento é aplicado a ela, e assim por diante, até a
-raiz. Se a raiz ficar sem nenhum registro, ela é eliminada, e a árvore diminui um
-nível.
+A junção é o contrário da divisão. Como o pai perde uma chave, ele pode ficar
+deficiente também, e a correção se propaga para cima. Se a raiz perde a sua última
+chave, a página que resultou da junção passa a ser a raiz, e a árvore **diminui um
+nível**. A árvore B diminui, portanto, também pela raiz.
 
-<!-- Revisar: na figura B-remove, a parte b) mostra a folha "43 45 48", mas a árvore
-de partida (parte a) tem a folha "43 45"; o 48 em b) parece ser um resto da
-@fig-b-exemplo. O texto abaixo segue a parte a). -->
+A @fig-b-remocao mostra dois exemplos, ambos aplicados à árvore da @fig-b-exemplo. Na
+remoção de 28, a folha com 25 e 28 fica só com 25. A sua irmã da esquerda, com 11,
+13 e 17, tem 3 chaves e pode emprestar: 20 desce do pai para a folha, que fica com 20
+e 25, e 17 sobe para o lugar de 20. Na remoção de 52, a folha com 52 e 55 fica só com
+55. A sua única irmã, com 43 e 45, tem 2 chaves e não pode emprestar. As duas folhas
+e 50, que as separava, formam a folha com 43, 45, 50 e 55, e o pai fica só com 40,
+deficiente. A irmã dele, com 10 e 20, também não pode emprestar: as duas páginas e 30
+formam a página com 10, 20, 30 e 40, a raiz fica vazia, e essa página passa a ser a
+raiz.
 
-![Exemplo de remoção numa árvore B de ordem 2. a) Árvore B antes da remoção. b) Árvore após a remoção da chave 28. c) Árvore após a remoção da chave 52.](images/B-remove.png){#fig-b-remove width=90%}
+![A remoção na árvore B de ordem 2, a partir da árvore da @fig-b-exemplo. Acima, a remoção de 28, com o empréstimo de uma chave da irmã da esquerda. Abaixo, a remoção de 52, com duas junções: a raiz se esvazia, e a árvore diminui um nível.](images/b-remocao.png){#fig-b-remocao width=85%}
 
-A @fig-b-remove mostra dois exemplos, ambos aplicados à árvore da parte *a*, de
-ordem $m = 2$:
-
-- **Remoção da chave 28** (parte *b*): o 28 está na folha que contém 25 e 28. Ao ser
-  retirado, a folha fica só com o 25, menos que $m = 2$ registros. A página vizinha
-  à esquerda (11, 13 e 17) tem 3 registros, mais que $m$; então há
-  **redistribuição**: a chave 20, que separava as duas páginas na página pai, desce
-  para a folha deficiente, que fica com 20 e 25, e a chave 17 sobe para a página pai,
-  que passa a conter 10 e 17.
-- **Remoção da chave 52** (parte *c*): a folha 52, 55 fica só com o 55. A vizinha à
-  esquerda (43, 45) tem exatamente $m$ registros; então há **fusão**: as duas páginas
-  e a chave 50, que as separava, formam a página 43, 45, 50, 55. A página pai, que
-  continha 40 e 50, fica só com o 40, abaixo do mínimo. A sua vizinha (10, 20) também
-  tem exatamente $m$ registros, e nova fusão é feita, agora com a chave 30 da raiz: a
-  página resultante, 10, 20, 30, 40, passa a ser a nova raiz, e a árvore diminui um
-  nível.
+Quando as duas irmãs existem, há uma escolha a fazer. O código deste capítulo tenta
+primeiro o empréstimo da irmã da esquerda, depois o da irmã da direita, e só faz a
+junção se nenhuma das duas pode ceder; na junção, prefere a irmã da esquerda.
+Outras implementações fazem outras escolhas. A de @ziviani1999, por exemplo, usa
+primeiro a irmã da direita e, no empréstimo, passa metade das chaves que sobram na
+irmã, em vez de uma só. Todas mantêm as propriedades da árvore B.
 
 ::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8" roteiro="remover 28"}
-**Remoção da chave 28: redistribuição.** A árvore é a da parte *a* da
-@fig-b-remove. A folha que fica com um só registro recebe o 20 da página pai, e o 17
-sobe da vizinha.
+**A remoção de 28, passo a passo.** A folha fica com uma só chave, e a irmã da
+esquerda, com 3 chaves, empresta: 20 desce para a folha, e 17 sobe para o seu lugar,
+como no alto da @fig-b-remocao.
 :::
 
 ::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8" roteiro="remover 52"}
-**Remoção da chave 52: duas fusões.** A partir da mesma árvore, a primeira fusão
-deixa a página pai com um só registro, e a segunda esvazia a raiz: a árvore diminui
-um nível.
+**A remoção de 52, passo a passo.** Nenhuma irmã pode emprestar, e há duas junções:
+primeiro a das folhas, com 50, e depois a das páginas do nível 1, com 30. A raiz
+fica vazia, e a árvore diminui um nível.
 :::
 
-## Uma implementação completa da árvore B
+## Implementação {#sec-arvore-b-implementacao}
 
-O programa apresentado a seguir em partes implementa a pesquisa, a inserção, a
-remoção e a impressão de uma árvore B cujos registros são simplesmente números
-inteiros (`int`). Ele segue a implementação de @ziviani1999. Os blocos desta seção, na
-ordem em que aparecem, formam o programa completo, que pode ser executado no fim da
-seção. A versão original desta implementação, em Java, está na @sec-java-arvore-b.
+A implementação a seguir guarda chaves inteiras, numa árvore B de ordem `M`. Numa
+aplicação real, cada chave viria acompanhada dos demais campos do registro, ou do
+endereço do registro no arquivo. A versão em Java está na @sec-java-arvore-b.
 
-### Página e variáveis da árvore
+### A página
 
-O programa começa com a declaração da página, agora com registros do tipo `int`, e
-com as variáveis globais da árvore: a raiz, a ordem `m` e o número máximo de registros
-por página, `mm`, que vale $2m$. Como o programa trabalha com uma única árvore, essas
-variáveis são globais, e as funções as usam diretamente. A função `novaPagina` recebe
-agora a ordem `d` da árvore e aloca os vetores com $2d$ registros e $2d + 1$
-ponteiros; a função `liberaPagina` devolve ao sistema a memória de uma página que
-deixa de ser usada.
+A página guarda o número de chaves, `n`, o vetor de chaves, `r`, em ordem crescente,
+e o vetor de ponteiros, `p`, com uma posição a mais. O ponteiro `p[i]` leva às chaves
+entre `r[i-1]` e `r[i]`: `p[0]` às menores que `r[0]` e `p[n]` às maiores que
+`r[n-1]`. A função `novapag` cria uma página vazia, com todos os ponteiros nulos. Uma
+página é uma folha quando `p[0]` é nulo.
 
-```{.c #btree-pagina}
-typedef struct pagina *ptpag;
-
-struct pagina {
-    int n;        /* numero de registros na pagina */
-    int *r;       /* registros, em ordem crescente */
-    ptpag *p;     /* ponteiros para as paginas filhas */
-};
-
-ptpag raiz;       /* raiz da arvore */
-int m, mm;        /* ordem da arvore e maximo de registros (2m) */
-
-/* d = ordem da arvore B */
-ptpag novaPagina(int d) {
-    int i;
-    ptpag ap = (ptpag) malloc(sizeof (struct pagina));
-    ap->n = 0;
-    ap->r = (int *) malloc(2 * d * sizeof (int));
-    ap->p = (ptpag *) malloc((2 * d + 1) * sizeof (ptpag));
-    for (i = 0; i <= 2 * d; i++)
-        ap->p[i] = NULL;
-    return ap;
-}
-
-void liberaPagina(ptpag ap) {
-    free(ap->r);
-    free(ap->p);
-    free(ap);
-}
-```
-
-### Impressão
-
-A função `imprime` percorre a árvore recursivamente e mostra, para cada página, o seu
-nível e as suas chaves. Antes de descer para cada filho, ele indica de que lado de
-qual chave o filho está: `Esq: 20` indica a página à esquerda da chave 20, e
-`Dir: 50` indica a página à direita da chave 50 (a última da página).
-
-```{.c #btree-imprime}
-void imprime(ptpag p, int nivel) {
-    int i;
-    if (p != NULL) {
-        printf("  Nivel%d:", nivel);
-        for (i = 0; i < p->n; i++)
-            printf(" %d", p->r[i]);
-        printf("\n");
-        for (i = 0; i <= p->n; i++) {
-            if (p->p[i] != NULL) {
-                if (i < p->n)
-                    printf("  Esq: %d\n", p->r[i]);
-                else
-                    printf("  Dir: %d\n", p->r[i - 1]);
-            }
-            imprime(p->p[i], nivel + 1);
-        }
-    }
-}
-```
-
-### Pesquisa
-
-A pesquisa é a mesma da seção de consulta, agora com os operadores de comparação de
-inteiros (`>`, `==` e `<`) no lugar da função `compara`.
-
-```{.c #btree-pesquisa}
-int *pesquisa(int reg, ptpag ap) {
-    int i;
-    if (ap == NULL)
-        return NULL;                  /* registro nao encontrado */
-    else {
-        i = 0;
-        while ((i < ap->n - 1) && (reg > ap->r[i]))
-            i++;
-        if (reg == ap->r[i])
-            return &ap->r[i];
-        else if (reg < ap->r[i])
-            return pesquisa(reg, ap->p[i]);
-        else
-            return pesquisa(reg, ap->p[i + 1]);
-    }
-}
-```
-
-### Inserção
-
-A função auxiliar `insereNaPagina` coloca o registro `reg` numa página que tem espaço
-livre, mantendo a ordem das chaves. Ela funciona como a ordenação por inserção
-(@sec-ordenacao): desloca uma posição para a direita os registros maiores que `reg`,
-junto com os ponteiros à direita deles, e coloca `reg` na posição liberada. O
-ponteiro `apDir` é a página que deve ficar à direita do novo registro.
-
-```{.c #btree-inserenapagina}
-void insereNaPagina(ptpag ap, int reg, ptpag apDir) {
-    int k = ap->n - 1;
-    while ((k >= 0) && (reg < ap->r[k])) {
-        ap->r[k + 1] = ap->r[k];
-        ap->p[k + 2] = ap->p[k + 1];
-        k--;
-    }
-    ap->r[k + 1] = reg;
-    ap->p[k + 2] = apDir;
-    ap->n++;
-}
-```
-
-A função recursiva `insere` desce pela árvore até um ponteiro nulo, no ponto em que o
-registro deveria estar, e volta subindo. Além da página que devolve, ela precisa
-informar mais duas coisas a quem a chamou; para isso, recebe os endereços de duas
-variáveis de quem a chamou (passagem por referência, com ponteiros):
-
-- `*cresceu` indica se a subárvore "cresceu", isto é, se há um registro subindo para
-  ser inserido na página do nível de cima;
-- `*regRetorno` é esse registro que sobe.
-
-O valor de retorno, `apRetorno`, é a página que deve ficar à direita do registro que
-sobe (a nova página criada por uma divisão).
-
-```{.c #btree-insere}
-ptpag insere(int reg, ptpag ap, int *regRetorno, bool *cresceu) {
-    int i, j;
-    ptpag apTemp, apRetorno = NULL;
-    if (ap == NULL) {
-        *cresceu = true;
-        *regRetorno = reg;
-    } else {
-        i = 0;
-        while ((i < ap->n - 1) && (reg > ap->r[i]))
-            i++;
-        if (reg == ap->r[i]) {
-            printf("Erro: Registro ja existente\n");
-            *cresceu = false;
-        } else {
-            if (reg > ap->r[i])
-                i++;
-            apRetorno = insere(reg, ap->p[i], regRetorno, cresceu);
-            if (*cresceu) {
-                if (ap->n < mm) {     /* a pagina tem espaco */
-                    insereNaPagina(ap, *regRetorno, apRetorno);
-                    *cresceu = false;
-                    apRetorno = ap;
-                } else {              /* overflow: a pagina tem que ser dividida */
-                    apTemp = novaPagina(m);
-                    apTemp->p[0] = NULL;
-                    if (i <= m) {
-                        insereNaPagina(apTemp, ap->r[mm - 1], ap->p[mm]);
-                        ap->n--;
-                        insereNaPagina(ap, *regRetorno, apRetorno);
-                    } else
-                        insereNaPagina(apTemp, *regRetorno, apRetorno);
-                    for (j = m + 1; j < mm; j++) {
-                        insereNaPagina(apTemp, ap->r[j], ap->p[j + 1]);
-                        ap->p[j + 1] = NULL;  /* ponteiro passou para apTemp */
-                    }
-                    ap->n = m;
-                    apTemp->p[0] = ap->p[m + 1];
-                    *regRetorno = ap->r[m];
-                    apRetorno = apTemp;
-                }
-            }
-        }
-    }
-    return (*cresceu ? apRetorno : ap);
-}
-```
-
-Ao chegar a um ponteiro nulo (`ap == NULL`), a função indica que o registro deve ser
-inserido no nível de cima. Na volta da recursão, se `*cresceu` for verdadeiro, há
-dois casos:
-
-- **a página tem espaço**: o registro que sobe é inserido nela com
-  `insereNaPagina`, e a propagação para;
-- **a página está cheia** (*overflow*): é criada uma nova página, `apTemp`, com
-  `novaPagina`. Se a posição `i` do novo registro está na metade esquerda
-  (`i <= m`), o último registro da página vai para `apTemp` e o novo registro entra
-  na página `ap`; caso contrário,
-  o novo registro vai diretamente para `apTemp`. Em seguida, os registros das
-  posições `m + 1` a `mm - 1` são transferidos para `apTemp`. A página `ap` fica com
-  os `m` primeiros registros, o registro da posição `m` (o registro central) é o que
-  sobe para o nível de cima, em `*regRetorno`, e `apTemp` fica com os demais. Os
-  ponteiros que passam para `apTemp` são anulados em `ap`, que deixa de usá-los.
-
-### Remoção
-
-A função `reconstitui` é chamada quando a página `apPag`, que é o filho de posição
-`posPai` da página `apPai`, ficou com menos de `m` registros. Ela trata os dois casos
-vistos na seção sobre a remoção: **redistribuição** e **fusão**. A página vizinha
-usada, `aux`, é a da direita, se ela existir; senão, é a da esquerda. A variável
-`dispAux` calcula quantos registros a vizinha pode ceder: ela vale zero quando a
-vizinha tem exatamente `m` registros, e nesse caso é feita a fusão. O valor devolvido
-indica se a página pai, por sua vez, ficou com menos de `m` registros.
-
-```{.c #btree-reconstitui}
-bool reconstitui(ptpag apPag, ptpag apPai, int posPai) {
-    bool diminuiu = true;
-    int j, dispAux;
-    ptpag aux;
-    /*---------------------------------------------------------*/
-    if (posPai < apPai->n) {          /* aux = pagina a DIREITA de apPag */
-        aux = apPai->p[posPai + 1];
-        dispAux = (aux->n - m + 1) / 2;
-        apPag->r[apPag->n++] = apPai->r[posPai];
-        apPag->p[apPag->n] = aux->p[0];
-        aux->p[0] = NULL;             /* ponteiro passou para apPag */
-        if (dispAux > 0) {            /* REDISTRIBUICAO: transfere de aux para apPag */
-            for (j = 0; j < dispAux - 1; j++) {
-                insereNaPagina(apPag, aux->r[j], aux->p[j + 1]);
-                aux->p[j + 1] = NULL;
-            }
-            apPai->r[posPai] = aux->r[dispAux - 1];
-            aux->n = aux->n - dispAux;
-            for (j = 0; j < aux->n; j++)
-                aux->r[j] = aux->r[j + dispAux];
-            for (j = 0; j <= aux->n; j++)
-                aux->p[j] = aux->p[j + dispAux];
-            aux->p[aux->n + dispAux] = NULL;
-            diminuiu = false;
-        } else {                      /* FUSAO: intercala aux em apPag e libera aux */
-            for (j = 0; j < m; j++) {
-                insereNaPagina(apPag, aux->r[j], aux->p[j + 1]);
-                aux->p[j + 1] = NULL;
-            }
-            liberaPagina(aux);        /* libera aux */
-            apPai->p[posPai + 1] = NULL;
-            for (j = posPai; j < apPai->n - 1; j++) {
-                apPai->r[j] = apPai->r[j + 1];
-                apPai->p[j + 1] = apPai->p[j + 2];
-            }
-            apPai->p[apPai->n--] = NULL;
-            diminuiu = apPai->n < m;
-        }
-    /*---------------------------------------------------------*/
-    } else {                          /* aux = pagina a ESQUERDA de apPag */
-        aux = apPai->p[posPai - 1];
-        dispAux = (aux->n - m + 1) / 2;
-        for (j = apPag->n - 1; j >= 0; j--)
-            apPag->r[j + 1] = apPag->r[j];
-        apPag->r[0] = apPai->r[posPai - 1];
-        for (j = apPag->n; j >= 0; j--)
-            apPag->p[j + 1] = apPag->p[j];
-        apPag->n++;
-        if (dispAux > 0) {            /* REDISTRIBUICAO: transfere de aux para apPag */
-            for (j = 0; j < dispAux - 1; j++) {
-                insereNaPagina(apPag, aux->r[aux->n - j - 1],
-                               aux->p[aux->n - j]);
-                aux->p[aux->n - j] = NULL;
-            }
-            apPag->p[0] = aux->p[aux->n - dispAux + 1];
-            aux->p[aux->n - dispAux + 1] = NULL;
-            apPai->r[posPai - 1] = aux->r[aux->n - dispAux];
-            aux->n = aux->n - dispAux;
-            diminuiu = false;
-        } else {                      /* FUSAO: intercala apPag em aux e libera apPag */
-            for (j = 0; j < m; j++) {
-                insereNaPagina(aux, apPag->r[j], apPag->p[j + 1]);
-                apPag->p[j + 1] = NULL;
-            }
-            liberaPagina(apPag);      /* libera apPag */
-            apPai->p[apPai->n--] = NULL;
-            diminuiu = apPai->n < m;
-        }
-    }
-    return diminuiu;
-}
-```
-
-Nos dois lados, o primeiro passo é o mesmo: a chave da página pai que separa as duas
-páginas desce para `apPag`. Na redistribuição, a vizinha cede `dispAux` registros:
-`dispAux - 1` deles vão para `apPag`, e mais um sobe para a página pai, no lugar da
-chave que desceu. Na fusão, todos os registros de uma página são inseridos na outra,
-e a página pai perde uma chave e um ponteiro. A página que fica vazia na fusão (`aux`,
-quando a vizinha é a da direita; `apPag`, quando é a da esquerda) é liberada com
-`liberaPagina`. As demais atribuições de `NULL` não liberam nada: elas apenas anulam
-os ponteiros que passaram para outra página e não são mais necessários na página de
-origem.
-
-A função `antecessor` trata a remoção de uma chave que não está numa folha. Ela desce
-sempre pelo último ponteiro (o mais à direita) a partir da subárvore esquerda da
-chave, até chegar a uma folha; lá, o último registro da folha (o antecessor) é
-copiado para a posição `ind` da página `ap`, no lugar da chave removida, e retirado
-da folha. Na volta da recursão, as páginas que ficaram deficientes são reconstituídas.
-
-```{.c #btree-antecessor}
-bool antecessor(ptpag ap, int ind, ptpag apPai) {
-    bool diminuiu = true;
-    if (apPai->p[apPai->n] != NULL) {
-        diminuiu = antecessor(ap, ind, apPai->p[apPai->n]);
-        if (diminuiu)
-            diminuiu = reconstitui(apPai->p[apPai->n], apPai, apPai->n);
-    } else {
-        ap->r[ind] = apPai->r[--apPai->n];
-        diminuiu = apPai->n < m;
-    }
-    return diminuiu;
-}
-```
-
-Finalmente, a função recursiva `retira` procura a chave. Se ela está numa folha, é
-retirada diretamente, deslocando para a esquerda os registros seguintes; se está numa
-página interna, é trocada pelo antecessor. Em qualquer caso, a variável
-`*diminuiu`, passada por referência como `*cresceu` na inserção, informa ao nível de cima se a página ficou com menos de `m` registros,
-e então `reconstitui` é chamado.
-
-```{.c #btree-retira}
-ptpag retira(int reg, ptpag ap, bool *diminuiu) {
-    int ind, j;
-    if (ap == NULL) {
-        printf("Erro: Registro nao encontrado\n");
-        *diminuiu = false;
-    } else {
-        ind = 0;
-        while ((ind < ap->n - 1) && (reg > ap->r[ind]))
-            ind++;
-        if (reg == ap->r[ind]) {      /* ACHOU */
-            if (ap->p[ind] == NULL) { /* pagina folha */
-                ap->n--;
-                *diminuiu = ap->n < m;
-                for (j = ind; j < ap->n; j++) {
-                    ap->r[j] = ap->r[j + 1];
-                    ap->p[j] = ap->p[j + 1];
-                }
-                ap->p[ap->n] = ap->p[ap->n + 1];
-                ap->p[ap->n + 1] = NULL;
-            } else {                  /* pagina nao eh folha: trocar com antecessor */
-                *diminuiu = antecessor(ap, ind, ap->p[ind]);
-                if (*diminuiu)
-                    *diminuiu = reconstitui(ap->p[ind], ap, ind);
-            }
-        } else {                      /* NAO ACHOU */
-            if (reg > ap->r[ind])
-                ind++;
-            ap->p[ind] = retira(reg, ap->p[ind], diminuiu);
-            if (*diminuiu)
-                *diminuiu = reconstitui(ap->p[ind], ap, ind);
-        }
-    }
-    return ap;
-}
-```
-
-### Funções de acesso à árvore
-
-As funções a seguir escondem os detalhes da recursão: são elas que o programa
-principal usa. A função `criaArvoreB` cria uma árvore vazia com a ordem dada. A função
-`insereArvore` trata o caso em que a divisão chegou até a raiz (`cresceu`
-verdadeiro): cria uma nova raiz com o registro que subiu, tendo a raiz antiga à
-esquerda e a nova página à direita; é assim que a árvore cresce em altura. Do mesmo
-modo, a função `retiraArvore` trata o caso em que a raiz ficou vazia: o seu único
-filho passa a ser a nova raiz, a raiz antiga é liberada, e a árvore diminui de
-altura.
-
-```{.c #btree-publicas}
-void criaArvoreB(int ordem) {
-    raiz = NULL;
-    m = ordem;
-    mm = 2 * ordem;
-}
-
-int *pesquisaArvore(int reg) {
-    return pesquisa(reg, raiz);
-}
-
-void insereArvore(int reg) {
-    int regRetorno;
-    bool cresceu;
-    ptpag apTemp, apRetorno = insere(reg, raiz, &regRetorno, &cresceu);
-    if (cresceu) {                    /* a arvore cresce na altura */
-        apTemp = novaPagina(m);
-        apTemp->r[0] = regRetorno;
-        apTemp->p[0] = raiz;
-        apTemp->p[1] = apRetorno;
-        raiz = apTemp;
-        raiz->n++;
-    } else
-        raiz = apRetorno;
-}
-
-void retiraArvore(int reg) {
-    bool diminuiu;
-    ptpag velha;
-    raiz = retira(reg, raiz, &diminuiu);
-    if (diminuiu && (raiz->n == 0)) { /* a arvore diminui na altura */
-        velha = raiz;
-        raiz = raiz->p[0];
-        liberaPagina(velha);
-    }
-}
-
-void imprimeArvore(void) {
-    printf("ARVORE:\n");
-    imprime(raiz, 0);
-}
-```
-
-### Programa principal
-
-O programa principal cria uma árvore B de ordem 2 e executa três etapas, cada uma
-encerrada com a digitação do valor zero (ou com o fim da entrada): primeiro lê chaves
-e as insere, mostrando a árvore depois de cada inserção; depois lê chaves e informa se
-cada uma está na árvore; por fim, lê chaves e as remove, mostrando a árvore depois de
-cada remoção. A entrada já preenchida insere as chaves do exemplo a seguir, pesquisa
-28 e 14 e remove 52.
-
-```{.c .executavel inclui="btree-pagina btree-imprime btree-pesquisa btree-inserenapagina btree-insere btree-reconstitui btree-antecessor btree-retira btree-publicas" entrada="20\n10\n40\n50\n30\n55\n3\n11\n4\n28\n36\n33\n52\n17\n25\n13\n45\n9\n43\n8\n0\n28\n14\n0\n52\n0"}
+```{.c #b-pag}
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdbool.h>
 
-/* ... incluir aqui as funcoes da arvore B ... */
+#define M 2                     /* ordem: de M a 2M chaves */
 
-int leChave(void) {
-    int chave;
-    if (scanf("%d", &chave) != 1)
-        chave = 0;                    /* fim da entrada */
-    return chave;
+typedef struct pag *ptpag;
+struct pag {
+    int n;                      /* numero de chaves */
+    int r[2 * M];               /* as chaves, em ordem */
+    ptpag p[2 * M + 1];         /* p[i]: chaves entre r[i-1] e r[i] */
+};
+
+ptpag novapag(void) {
+    int i;
+    ptpag a = malloc(sizeof(struct pag));
+    a->n = 0;
+    for (i = 0; i <= 2 * M; i++)
+        a->p[i] = NULL;
+    return a;
+}
+```
+
+### Busca
+
+A função `pos` devolve a posição da primeira chave da página que é maior ou igual a
+`x`, ou `n` se não há nenhuma. Se a chave nessa posição é `x`, a busca terminou;
+senão, `x` fica entre `r[i-1]` e `r[i]`, e a busca desce por `p[i]`. Com a mesma
+regra, a busca não precisa de recursão:
+
+```{.c #b-busca}
+/* a posicao da primeira chave >= x (ou n, se nao ha) */
+int pos(ptpag a, int x) {
+    int i = 0;
+    while (i < a->n && a->r[i] < x)
+        i++;
+    return i;
 }
 
-int main(void) {
-    int chave, *item;
-    criaArvoreB(2);
-    printf("Criacao da arvore\n");
-    printf("Digite valor zero para finalizar!\n");
-    chave = leChave();
-    while (chave > 0) {
-        insereArvore(chave);
-        imprimeArvore();
-        chave = leChave();
-    }
-
-    printf("\nPesquisando chaves\n");
-    chave = leChave();
-    while (chave > 0) {
-        item = pesquisaArvore(chave);
-        if (item == NULL)
-            printf("Item nao encontrado\n");
-        else
-            printf("Item encontrado\n");
-        chave = leChave();
-    }
-
-    printf("\nRemovendo algumas chaves\n");
-    chave = leChave();
-    while (chave > 0) {
-        retiraArvore(chave);
-        imprimeArvore();
-        chave = leChave();
+int busca(ptpag a, int x) {
+    int i;
+    while (a != NULL) {
+        i = pos(a, x);
+        if (i < a->n && a->r[i] == x)
+            return 1;
+        a = a->p[i];            /* desce pelo intervalo de x */
     }
     return 0;
 }
 ```
 
-Por exemplo, inserindo, nesta ordem, as chaves 20, 10, 40, 50, 30, 55, 3, 11, 4,
-28, 36, 33, 52, 17, 25, 13, 45, 9, 43 e 8, obtemos a árvore da parte *a* da @fig-b-remove, que
-o programa mostra assim:
+### Inserção
 
-```text
-ARVORE:
-  Nivel0: 30
-  Esq: 30
-  Nivel1: 10 20
-  Esq: 10
-  Nivel2: 3 4 8 9
-  Esq: 20
-  Nivel2: 11 13 17
-  Dir: 20
-  Nivel2: 25 28
-  Dir: 30
-  Nivel1: 40 50
-  Esq: 40
-  Nivel2: 33 36
-  Esq: 50
-  Nivel2: 43 45
-  Dir: 50
-  Nivel2: 52 55
+A função `insere1` insere `x` na subárvore `a`, recursivamente. Ela desce até abaixo
+de uma folha, onde `a` é nulo, e ali devolve 1, com `x` em `*sobe` e um ponteiro nulo
+em `*nova`: é como se `x` subisse para a folha. De volta em cada página, se a chamada
+recursiva devolveu 1, a chave `*sobe` e a página `*nova` têm de ser inseridas na
+página, na posição `i` pela qual a busca desceu. Se a página tem espaço, a função
+`poe` desloca as chaves e os ponteiros maiores uma posição para a direita, como na
+ordenação por inserção (@sec-ordenacao), e põe a chave, com a página nova à sua
+direita; a propagação para, e `insere1` devolve 0.
+
+Se a página está cheia, as $2m$ chaves e a nova são copiadas para os vetores locais
+`r` e `p`, com uma posição a mais. A página fica com as $m$ primeiras chaves, uma
+página nova `d` fica com as $m$ últimas, e a chave do meio, `r[M]`, sobe, com `d`:
+`insere1` devolve 1, e a página pai faz a inserção. Se `x` já está na árvore, nada
+é inserido. A função `insere` cria uma raiz nova se a divisão chegou até a raiz, e
+devolve a raiz da árvore:
+
+```{.c #b-insere}
+/* poe x na posicao i de a, com d a sua direita; a tem espaco */
+void poe(ptpag a, int i, int x, ptpag d) {
+    int j;
+    for (j = a->n; j > i; j--) {
+        a->r[j] = a->r[j - 1];
+        a->p[j + 1] = a->p[j];
+    }
+    a->r[i] = x;
+    a->p[i + 1] = d;
+    a->n++;
+}
+
+/* insere x na subarvore a. Se a se divide, devolve 1, com a
+   chave do meio em *sobe e a nova pagina da direita em *nova */
+int insere1(ptpag a, int x, int *sobe, ptpag *nova) {
+    int i, j, r[2 * M + 1];
+    ptpag p[2 * M + 2], d;
+    if (a == NULL) {            /* abaixo de uma folha */
+        *sobe = x;
+        *nova = NULL;
+        return 1;
+    }
+    i = pos(a, x);
+    if (i < a->n && a->r[i] == x)
+        return 0;               /* x ja esta na arvore */
+    if (!insere1(a->p[i], x, sobe, nova))
+        return 0;
+    if (a->n < 2 * M) {         /* cabe na pagina */
+        poe(a, i, *sobe, *nova);
+        return 0;
+    }
+    /* a pagina esta cheia: as 2M+1 chaves vao para r e p */
+    for (j = 0; j < 2 * M; j++) {
+        r[j] = a->r[j];
+        p[j + 1] = a->p[j + 1];
+    }
+    p[0] = a->p[0];
+    for (j = 2 * M; j > i; j--) {
+        r[j] = r[j - 1];
+        p[j + 1] = p[j];
+    }
+    r[i] = *sobe;
+    p[i + 1] = *nova;
+    d = novapag();              /* a metade da direita */
+    for (j = 0; j < M; j++) {
+        a->r[j] = r[j];
+        a->p[j] = p[j];
+        d->r[j] = r[M + 1 + j];
+        d->p[j] = p[M + 1 + j];
+        a->p[M + 1 + j] = NULL;
+    }
+    a->p[M] = p[M];
+    d->p[M] = p[2 * M + 1];
+    a->n = d->n = M;
+    *sobe = r[M];               /* a chave do meio sobe */
+    *nova = d;
+    printf("  divide, sobe %d\n", r[M]);
+    return 1;
+}
+
+ptpag insere(ptpag t, int x) {
+    int sobe;
+    ptpag nova, raiz;
+    if (!insere1(t, x, &sobe, &nova))
+        return t;
+    raiz = novapag();           /* a arvore cresce pela raiz */
+    raiz->n = 1;
+    raiz->r[0] = sobe;
+    raiz->p[0] = t;
+    raiz->p[1] = nova;
+    return raiz;
+}
 ```
 
-Removendo em seguida a chave 52, o programa faz as duas fusões descritas na seção
-sobre a remoção, e a árvore fica com apenas dois níveis:
+As linhas que começam com dois espaços escrevem as divisões, para que se possa
+acompanhar a execução; numa implementação real, elas seriam retiradas.
 
-```text
-ARVORE:
-  Nivel0: 10 20 30 40
-  Esq: 10
-  Nivel1: 3 4 8 9
-  Esq: 20
-  Nivel1: 11 13 17
-  Esq: 30
-  Nivel1: 25 28
-  Esq: 40
-  Nivel1: 33 36
-  Dir: 40
-  Nivel1: 43 45 50 55
+### Remoção
+
+A função `corrige` é chamada quando a filha `a->p[i]` da página `a` ficou com
+$m - 1$ chaves. Ela tenta o empréstimo da irmã da esquerda, `a->p[i-1]`, e o da irmã
+da direita, `a->p[i+1]`, nessa ordem. No empréstimo da esquerda, as chaves da página
+deficiente, `f`, se deslocam uma posição para a direita, e a chave separadora
+`a->r[i-1]` entra na posição 0, com o último ponteiro da irmã à sua esquerda; a última
+chave da irmã sobe para o lugar da separadora. O empréstimo da direita é simétrico.
+Se nenhuma irmã pode ceder, a função `junta` junta a página `a->p[i]`, a chave
+`a->r[i]` e a página `a->p[i+1]` numa só, a da esquerda, e libera a da direita. As
+chaves e os ponteiros seguintes de `a` se deslocam uma posição para a esquerda.
+
+```{.c #b-corrige}
+/* junta a->p[i], a chave a->r[i] e a->p[i+1] numa so pagina */
+void junta(ptpag a, int i) {
+    int j;
+    ptpag e = a->p[i], d = a->p[i + 1];
+    printf("  junta, desce %d\n", a->r[i]);
+    e->r[e->n] = a->r[i];
+    for (j = 0; j < d->n; j++) {
+        e->r[e->n + 1 + j] = d->r[j];
+        e->p[e->n + 1 + j] = d->p[j];
+    }
+    e->p[e->n + 1 + d->n] = d->p[d->n];
+    e->n += 1 + d->n;
+    free(d);
+    for (j = i; j < a->n - 1; j++) {
+        a->r[j] = a->r[j + 1];
+        a->p[j + 1] = a->p[j + 2];
+    }
+    a->p[a->n] = NULL;
+    a->n--;
+}
+
+/* a->p[i] ficou com M-1 chaves: empresta de uma irma ou junta */
+void corrige(ptpag a, int i) {
+    int j;
+    ptpag f = a->p[i], e, d;
+    if (i > 0 && a->p[i - 1]->n > M) {
+        e = a->p[i - 1];        /* empresta da irma da esquerda */
+        printf("  empresta %d da esquerda\n", e->r[e->n - 1]);
+        f->p[f->n + 1] = f->p[f->n];
+        for (j = f->n; j > 0; j--) {
+            f->r[j] = f->r[j - 1];
+            f->p[j] = f->p[j - 1];
+        }
+        f->r[0] = a->r[i - 1];
+        f->p[0] = e->p[e->n];
+        e->p[e->n] = NULL;
+        a->r[i - 1] = e->r[e->n - 1];
+        e->n--;
+        f->n++;
+    } else if (i < a->n && a->p[i + 1]->n > M) {
+        d = a->p[i + 1];        /* empresta da irma da direita */
+        printf("  empresta %d da direita\n", d->r[0]);
+        f->r[f->n] = a->r[i];
+        f->p[f->n + 1] = d->p[0];
+        f->n++;
+        a->r[i] = d->r[0];
+        for (j = 0; j < d->n - 1; j++) {
+            d->r[j] = d->r[j + 1];
+            d->p[j] = d->p[j + 1];
+        }
+        d->p[d->n - 1] = d->p[d->n];
+        d->p[d->n] = NULL;
+        d->n--;
+    } else if (i > 0)
+        junta(a, i - 1);        /* junta com a irma da esquerda */
+    else
+        junta(a, i);            /* junta com a irma da direita */
+}
+```
+
+A função `retira1` retira `x` da subárvore `a` e devolve 1 se `a` ficou deficiente,
+isto é, com menos de $m$ chaves; a página pai a corrige, com `corrige`. Se `x` está
+numa folha, as chaves seguintes se deslocam para a esquerda. Se `x` está numa página
+interna, ele é trocado pelo seu antecessor `y`, a última chave da folha mais à
+direita da subárvore `a->p[i]`; a remoção continua então nessa subárvore, agora para
+retirar `y`, que está numa folha. Como `y` é maior que todas as outras chaves dessa
+subárvore, a descida a partir de `a->p[i]` chega exatamente a ele. A função `retira`
+trata a raiz: se ela ficou sem nenhuma chave depois de uma junção, a sua única filha
+passa a ser a raiz.
+
+```{.c #b-retira}
+/* retira x da subarvore a; devolve 1 se a ficou com menos
+   de M chaves */
+int retira1(ptpag a, int x) {
+    int i, j;
+    ptpag f;
+    if (a == NULL)
+        return 0;               /* x nao esta na arvore */
+    i = pos(a, x);
+    if (i < a->n && a->r[i] == x) {
+        if (a->p[0] == NULL) {  /* x esta numa folha */
+            for (j = i; j < a->n - 1; j++)
+                a->r[j] = a->r[j + 1];
+            a->n--;
+            return a->n < M;
+        }
+        f = a->p[i];            /* troca x pelo antecessor */
+        while (f->p[f->n] != NULL)
+            f = f->p[f->n];
+        x = a->r[i] = f->r[f->n - 1];
+        printf("  troca pelo antecessor %d\n", x);
+    }
+    if (retira1(a->p[i], x))
+        corrige(a, i);
+    return a->n < M;
+}
+
+ptpag retira(ptpag t, int x) {
+    ptpag raiz;
+    retira1(t, x);
+    if (t != NULL && t->n == 0) {   /* a raiz ficou vazia */
+        raiz = t->p[0];
+        free(t);
+        return raiz;
+    }
+    return t;
+}
+```
+
+### O programa
+
+A função `mostra` escreve a árvore com uma página por linha, entre colchetes, e as
+filhas abaixo da mãe, com um recuo a mais: é a ordem de um percurso em pré-ordem.
+Como todas as folhas estão no mesmo nível, a altura é o número de vezes que se pode
+descer por `p[0]`.
+
+```{.c #b-util}
+/* uma pagina por linha, recuada conforme o nivel */
+void mostra(ptpag a, int nivel) {
+    int i;
+    if (a == NULL)
+        return;
+    for (i = 0; i < nivel; i++)
+        printf("    ");
+    printf("[");
+    for (i = 0; i < a->n; i++)
+        printf(i > 0 ? " %d" : "%d", a->r[i]);
+    printf("]\n");
+    for (i = 0; i <= a->n; i++)
+        mostra(a->p[i], nivel + 1);
+}
+
+int altura(ptpag a) {
+    return a == NULL ? -1 : 1 + altura(a->p[0]);
+}
+
+void destroi(ptpag a) {
+    int i;
+    if (a != NULL) {
+        for (i = 0; i <= a->n; i++)
+            destroi(a->p[i]);
+        free(a);
+    }
+}
+```
+
+O programa principal lê comandos: `i` seguido de chaves para inserir, `b` para
+buscar e `r` para remover. A entrada insere as 20 chaves da @fig-b-insercao, com as
+seis divisões, duas delas da raiz, busca 28 e 14 e retira 28 e 52, como na
+@fig-b-remocao. Agora, porém, as remoções são feitas uma depois da outra: depois do
+empréstimo da remoção de 28, a página do nível 1 à esquerda tem 10 e 17, e a remoção
+de 52 termina com a raiz 10, 17, 30 e 40.
+
+```{.c .executavel inclui="b-pag b-busca b-insere b-corrige b-retira b-util" entrada="i 20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8\nb 28 14\nr 28 52"}
+//... incluir aqui as funcoes da arvore B
+
+#include <ctype.h>
+
+int main(void) {
+    ptpag T = NULL;
+    char pal[20], op = 'i';
+    int x;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            T = insere(T, x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            T = retira(T, x);
+        } else
+            printf("busca %d: %s\n", x,
+                   busca(T, x) ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(T, 0);
+    printf("\naltura %d\n", altura(T));
+    destroi(T);
+    return 0;
+}
 ```
 
 ::: {.simulador tipo="arvoreb" roteiro="inserir 20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8"}
 **A construção da árvore, inserção por inserção.** As vinte chaves do exemplo são
-inseridas, a partir de uma árvore vazia, como faz o programa principal. Observe as
-divisões de página e as duas vezes em que a raiz é dividida e a árvore cresce um
+inseridas a partir de uma árvore vazia, como faz o programa principal. Observe as
+divisões de página e as duas vezes em que a raiz se divide e a árvore cresce um
 nível.
 :::
 
 ::: {.content-visible when-format="html"}
-No simulador a seguir, insira, pesquise e remova as chaves que quiser, numa árvore B
+No simulador a seguir, insira, busque e remova as chaves que quiser, numa árvore B
 de ordem 1, 2 ou 3 (mudar a ordem esvazia a árvore). Use-o também para conferir os
-exercícios 2, 3 e 4.
+exercícios.
 :::
 
 ::: {.simulador tipo="arvoreb" controles="completo"}
@@ -784,408 +567,66 @@ exercícios 2, 3 e 4.
 Remover. Limpar esvazia a árvore.
 :::
 
-## Outra implementação
+## Árvores B+ {#sec-arvore-b-mais}
 
-A implementação a seguir é a tradução para C de uma implementação em Java de Robert
-Sedgewick e Kevin Wayne, da biblioteca que acompanha o livro *Algorithms* (4.ª
-edição) [@sedgewick2011]; os nomes e os comentários em inglês do original foram mantidos. Ela organiza
-a árvore B de forma diferente: os registros ficam todos no último nível, e os níveis
-de cima servem apenas de índice para chegar até eles. Ela implementa uma **tabela de símbolos**, que associa a cada chave um valor, com as
-operações `put` (inserir) e `get` (pesquisar):
+Numa árvore B, uma chave pode estar em qualquer nível. Na variante mais usada em
+bancos de dados e sistemas de arquivos, a **árvore B+**, todas as chaves (com os seus
+registros) ficam nas **folhas**, e as páginas internas guardam apenas cópias de
+algumas chaves, que servem de **índice** para chegar às folhas. Cada chave de uma
+página interna é a menor chave da subárvore à sua direita. Além disso, cada folha tem
+um ponteiro para a folha seguinte, de modo que as folhas formam uma lista encadeada
+em ordem crescente. A @fig-b-mais mostra uma árvore B+ com as mesmas 20 chaves da
+@fig-b-exemplo.
 
-- os pares chave–valor ficam todos nos nós do último nível (nós externos, com altura
-  `ht == 0`);
-- os nós internos guardam apenas chaves e ponteiros (o campo `next`) e servem de
-  índice: cada entrada de um nó interno contém a menor chave da subárvore para a qual
-  aponta;
-- cada nó tem no máximo `M - 1` entradas; quando um nó chega a `M` entradas, ele é
-  dividido ao meio pela função `split`, e a nova metade é inserida no nó pai. Se a
-  raiz é dividida, uma nova raiz é criada e a altura da árvore aumenta.
+![Uma árvore B+ com as chaves da @fig-b-exemplo. As chaves estão todas nas folhas, que formam uma lista encadeada; a raiz, em cinza, guarda só cópias que servem de índice.](images/b-mais.png){#fig-b-mais width=100%}
 
-No original em Java, a classe é **genérica**: as chaves podem ser de qualquer tipo
-comparável (`Comparable`). Na versão em C, as chaves e os valores são cadeias de
-caracteres (`char *`), comparadas com `strcmp`. Ela não oferece remoção. A versão
-original, em Java, também está na @sec-java-arvore-b.
+A busca numa árvore B+ sempre desce até uma folha, mesmo que encontre a chave numa
+página interna: na @fig-b-mais, a busca de 20 passa pela raiz e chega à folha com 20,
+25, 28 e 30, que guarda o registro. Em troca, a árvore B+ tem duas vantagens. As
+páginas internas, sem os registros, cabem mais chaves, e a árvore fica ainda mais
+baixa. E uma **consulta por intervalo**, como "todas as chaves de 11 a 36", desce uma
+única vez até a folha da primeira chave e depois segue a lista de folhas, sem voltar
+a subir na árvore.
 
-```{.c #btree-sw-no}
-/*******************************************************************
- *  Arvore B (B-tree), de Sedgewick e Wayne, traduzida de Java para C.
- *
- *  Limitations
- *  -----------
- *   -  Assumes M is even and M >= 4
- *
- ******************************************************************/
-
-/* max children per B-tree node = M-1
-   (must be even and greater than 2) */
-#define M 4
-
-typedef struct node *ptnode;
-
-/* internal nodes: only use key and next
-   external nodes: only use key and value */
-typedef struct entry {
-    char *key;
-    char *val;
-    ptnode next;      /* helper field to iterate over array entries */
-} Entry;
-
-/* helper B-tree node data type */
-struct node {
-    int m;                 /* number of children */
-    Entry children[M];     /* the array of children */
-};
-
-typedef struct btree {
-    ptnode root;      /* root of the B-tree */
-    int height;       /* height of the B-tree */
-    int n;            /* number of key-value pairs in the B-tree */
-} BTree;
-
-/* create a node with k children */
-ptnode newNode(int k) {
-    ptnode x = (ptnode) malloc(sizeof (struct node));
-    x->m = k;
-    return x;
-}
-
-Entry newEntry(char *key, char *val, ptnode next) {
-    Entry e;
-    e.key = key;
-    e.val = val;
-    e.next = next;
-    return e;
-}
-```
-
-A `struct node` é um nó da árvore: `m` é o número de entradas em uso e `children` é
-o vetor de entradas. Cada `Entry` guarda uma chave e, conforme o nó seja externo ou
-interno, um valor (`val`) ou um ponteiro para o nó filho (`next`). A `struct btree`
-reúne a raiz, a altura e o número de pares da árvore, e é passada a todas as funções
-de acesso. As funções `newNode` e `newEntry` criam um nó e uma entrada. A seguir vêm a
-função `newBTree`, que cria uma árvore com uma raiz vazia, e funções simples de
-consulta ao tamanho e à altura.
-
-```{.c #btree-sw-cria}
-/* Initializes an empty B-tree. */
-BTree *newBTree(void) {
-    BTree *st = (BTree *) malloc(sizeof (BTree));
-    st->root = newNode(0);
-    st->height = 0;
-    st->n = 0;
-    return st;
-}
-
-int size(BTree *st);
-
-/* Returns true if this symbol table is empty. */
-bool isEmpty(BTree *st) {
-    return size(st) == 0;
-}
-
-/* Returns the number of key-value pairs in this symbol table. */
-int size(BTree *st) {
-    return st->n;
-}
-
-/* Returns the height of this B-tree (for debugging). */
-int height(BTree *st) {
-    return st->height;
-}
-```
-
-A pesquisa (`get` e `search`) desce pela árvore controlando a altura `ht`. Num nó
-interno, ela escolhe a entrada `j` tal que a chave procurada é maior ou igual a
-`children[j].key` e menor que `children[j+1].key` (ou `j` é a última entrada), e
-desce pelo seu ponteiro `next`. Num nó externo (`ht == 0`), ela procura a chave entre
-as entradas e devolve o valor associado, ou `NULL` se não a encontrar.
-
-```{.c #btree-sw-busca}
-char *search(ptnode x, char *key, int ht);
-
-/* Returns the value associated with the given key, or NULL
-   if the key is not in the symbol table. */
-char *get(BTree *st, char *key) {
-    if (key == NULL) {
-        printf("key must not be null\n");
-        exit(1);
-    }
-    return search(st->root, key, st->height);
-}
-
-char *search(ptnode x, char *key, int ht) {
-    int j;
-    Entry *children = x->children;
-
-    /* external node */
-    if (ht == 0) {
-        for (j = 0; j < x->m; j++) {
-            if (eq(key, children[j].key)) return children[j].val;
-        }
-    }
-
-    /* internal node */
-    else {
-        for (j = 0; j < x->m; j++) {
-            if (j+1 == x->m || less(key, children[j+1].key))
-                return search(children[j].next, key, ht-1);
-        }
-    }
-    return NULL;
-}
-```
-
-A inserção (`put` e `insert`) também desce até um nó externo e insere a nova
-entrada na posição ordenada; antes, `put` copia a chave e o valor para cadeias
-alocadas com `malloc`. Se o nó fica com `M` entradas, `split` cria um novo nó
-com a metade direita das entradas e o devolve ao nível de cima, que insere nele uma
-entrada apontando para o novo nó, com a sua menor chave. Se a raiz é dividida, `put`
-cria uma nova raiz com duas entradas, e a altura aumenta. Note que, ao contrário do
-que diz o comentário de `put`, esta versão não substitui o valor de uma chave já
-existente: ela insere uma segunda entrada com a mesma chave, como se vê na saída do
-exemplo, mais adiante.
-
-```{.c #btree-sw-insere}
-ptnode insert(ptnode h, char *key, char *val, int ht);
-ptnode split(ptnode h);
-
-/* Inserts the key-value pair into the symbol table, overwriting the old
-   value with the new value if the key is already in the symbol table.
-   If the value is NULL, this effectively deletes the key from the
-   symbol table. */
-void put(BTree *st, char *key, char *val) {
-    ptnode u, t;
-    if (key == NULL) {
-        printf("key must not be null\n");
-        exit(1);
-    }
-    u = insert(st->root, copia(key), copia(val), st->height);
-    st->n++;
-    if (u == NULL) return;
-
-    /* need to split root */
-    t = newNode(2);
-    t->children[0] = newEntry(st->root->children[0].key, NULL, st->root);
-    t->children[1] = newEntry(u->children[0].key, NULL, u);
-    st->root = t;
-    st->height++;
-}
-
-ptnode insert(ptnode h, char *key, char *val, int ht) {
-    int i, j;
-    ptnode u;
-    Entry t = newEntry(key, val, NULL);
-
-    /* external node */
-    if (ht == 0) {
-        for (j = 0; j < h->m; j++) {
-            if (less(key, h->children[j].key)) break;
-        }
-    }
-
-    /* internal node */
-    else {
-        for (j = 0; j < h->m; j++) {
-            if ((j+1 == h->m) || less(key, h->children[j+1].key)) {
-                u = insert(h->children[j++].next, key, val, ht-1);
-                if (u == NULL) return NULL;
-                t.key = u->children[0].key;
-                t.next = u;
-                break;
-            }
-        }
-    }
-
-    for (i = h->m; i > j; i--)
-        h->children[i] = h->children[i-1];
-    h->children[j] = t;
-    h->m++;
-    if (h->m < M) return NULL;
-    else          return split(h);
-}
-
-/* split node in half */
-ptnode split(ptnode h) {
-    int j;
-    ptnode t = newNode(M/2);
-    h->m = M/2;
-    for (j = 0; j < M/2; j++)
-        t->children[j] = h->children[M/2+j];
-    return t;
-}
-```
-
-O último bloco é o programa completo. Antes das funções dos blocos anteriores, ele
-define as funções de comparação, `less` e `eq`, e a função `copia`, que são usadas por
-elas. Depois vêm as funções `show` e `showNode`, que imprimem a árvore em texto, com
-recuo proporcional ao nível (as chaves dos nós internos aparecem entre parênteses),
-como o método `toString` do original. A função `main` é um teste: ela associa nomes de
-sites aos seus endereços IP, pesquisa alguns deles e mostra a árvore; para uma chave
-não encontrada, ela mostra `null`, como o original em Java.
-
-```{.c .executavel inclui="btree-sw-no btree-sw-cria btree-sw-busca btree-sw-insere"}
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdbool.h>
-
-/* comparison functions */
-bool less(char *k1, char *k2) {
-    return strcmp(k1, k2) < 0;
-}
-
-bool eq(char *k1, char *k2) {
-    return strcmp(k1, k2) == 0;
-}
-
-/* copia a cadeia s para uma nova area de memoria */
-char *copia(char *s) {
-    char *c = (char *) malloc(strlen(s) + 1);
-    strcpy(c, s);
-    return c;
-}
-
-/* ... incluir aqui as funcoes da arvore B dos blocos anteriores ... */
-
-/* Prints this B-tree (for debugging). */
-void showNode(ptnode h, int ht, char *indent) {
-    int j;
-    char novo[100];
-    Entry *children = h->children;
-
-    if (ht == 0) {
-        for (j = 0; j < h->m; j++) {
-            printf("%s%s %s\n", indent, children[j].key, children[j].val);
-        }
-    }
-    else {
-        sprintf(novo, "%s     ", indent);
-        for (j = 0; j < h->m; j++) {
-            if (j > 0) printf("%s(%s)\n", indent, children[j].key);
-            showNode(children[j].next, ht-1, novo);
-        }
-    }
-}
-
-void show(BTree *st) {
-    showNode(st->root, st->height, "");
-    printf("\n");
-}
-
-/* devolve "null" no lugar de um ponteiro nulo, como o Java */
-char *texto(char *s) {
-    return s != NULL ? s : "null";
-}
-
-/* Unit tests the BTree data type. */
-int main(void) {
-    BTree *st = newBTree();
-
-    put(st, "www.cs.princeton.edu", "128.112.136.12");
-    put(st, "www.cs.princeton.edu", "128.112.136.11");
-    put(st, "www.princeton.edu",    "128.112.128.15");
-    put(st, "www.yale.edu",         "130.132.143.21");
-    put(st, "www.simpsons.com",     "209.052.165.60");
-    put(st, "www.apple.com",        "17.112.152.32");
-    put(st, "www.amazon.com",       "207.171.182.16");
-    put(st, "www.ebay.com",         "66.135.192.87");
-    put(st, "www.cnn.com",          "64.236.16.20");
-    put(st, "www.google.com",       "216.239.41.99");
-    put(st, "www.nytimes.com",      "199.239.136.200");
-    put(st, "www.microsoft.com",    "207.126.99.140");
-    put(st, "www.dell.com",         "143.166.224.230");
-    put(st, "www.slashdot.org",     "66.35.250.151");
-    put(st, "www.espn.com",         "199.181.135.201");
-    put(st, "www.weather.com",      "63.111.66.11");
-    put(st, "www.yahoo.com",        "216.109.118.65");
-
-
-    printf("cs.princeton.edu:  %s\n", texto(get(st, "www.cs.princeton.edu")));
-    printf("hardvardsucks.com: %s\n", texto(get(st, "www.harvardsucks.com")));
-    printf("simpsons.com:      %s\n", texto(get(st, "www.simpsons.com")));
-    printf("apple.com:         %s\n", texto(get(st, "www.apple.com")));
-    printf("ebay.com:          %s\n", texto(get(st, "www.ebay.com")));
-    printf("dell.com:          %s\n", texto(get(st, "www.dell.com")));
-    printf("\n");
-
-    printf("size:    %d\n", size(st));
-    printf("height:  %d\n", height(st));
-    show(st);
-    printf("\n");
-    printf("\n");
-    return 0;
-}
-
-/*******************************************************************
- *  Copyright 2002-2016, Robert Sedgewick and Kevin Wayne.
- *
- *  This file is part of algs4.jar, which accompanies the textbook
- *
- *      Algorithms, 4th edition by Robert Sedgewick and Kevin Wayne,
- *      Addison-Wesley Professional, 2011, ISBN 0-321-57351-X.
- *      http://algs4.cs.princeton.edu
- *
- *
- *  algs4.jar is free software: you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation, either version 3 of the License, or
- *  (at your option) any later version.
- *
- *  algs4.jar is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with algs4.jar.  If not, see http://www.gnu.org/licenses.
- ******************************************************************/
-```
-
-Executado, o programa mostra que a chave `www.harvardsucks.com`, que não foi
-inserida, não é encontrada (`null`); que a árvore tem 17 entradas e altura 2; e que
-`www.cs.princeton.edu`, inserida duas vezes, aparece em duas entradas, e `get`
-devolve o valor da primeira delas. O início da representação da árvore é:
-
-```text
-          www.amazon.com 207.171.182.16
-          www.apple.com 17.112.152.32
-          www.cnn.com 64.236.16.20
-     (www.cs.princeton.edu)
-          www.cs.princeton.edu 128.112.136.12
-          www.cs.princeton.edu 128.112.136.11
-          www.dell.com 143.166.224.230
-(www.ebay.com)
-          www.ebay.com 66.135.192.87
-          ...
-```
+A inserção e a remoção são parecidas com as da árvore B. Quando uma folha se divide,
+uma **cópia** da menor chave da folha nova sobe para o pai, e a chave continua na
+folha; quando uma página interna se divide, a chave do meio sobe, como na árvore B.
+Na remoção, a chave sai apenas da folha; uma cópia que fique numa página interna
+continua servindo para separar as subárvores.
 
 ## Exercícios
 
 1. Explique por que a árvore B é mais adequada que uma árvore AVL para organizar um
    índice guardado em disco.
-2. Qual é o número mínimo e o número máximo de chaves que podem ser armazenados numa
-   árvore B de ordem $m = 2$ com 3 níveis?
+2. Qual é o número mínimo e o número máximo de chaves de uma árvore B de ordem
+   $m = 2$ com três níveis? E de ordem $m$ com $h + 1$ níveis?
 3. Desenhe a árvore B de ordem $m = 2$ que resulta da inserção, a partir de uma árvore
    vazia, das chaves 20, 40, 10, 30, 15, 35, 7, 26, 18, 22, 5, 42, 13, 46, 27, 8, 32,
    38, 24, 45 e 25, mostrando cada divisão de página. Confira o resultado com o
-   programa da seção anterior.
-4. Na árvore da parte *a* da @fig-b-remove, mostre o resultado da remoção da chave 30 (que está
-   na raiz). Depois, a partir da mesma árvore, mostre o resultado da remoção da chave
-   36.
-5. Altere a função `pesquisa` da árvore B para que a busca dentro de cada
-   página seja feita por pesquisa binária.
-6. Acrescente ao programa da árvore B uma função que devolva a altura da árvore e outra
-   que imprima todas as chaves em ordem crescente.
-7. Compare a implementação completa da árvore B com a de Sedgewick e Wayne: em que
-   nós ficam os registros em cada uma delas? Na segunda, por que a pesquisa precisa
-   sempre descer até o último nível, mesmo quando a chave aparece num nó de cima?
-8. Altere a função `insert` da implementação de Sedgewick e Wayne para que, ao receber uma chave já
-   existente, ele substitua o valor associado, em vez de criar uma nova entrada.
+   programa ou com o simulador.
+4. Na árvore da @fig-b-exemplo, mostre o resultado da remoção da chave 30, que está na
+   raiz. Depois, a partir da mesma árvore, mostre o resultado da remoção da chave 36,
+   que não tem irmã à esquerda.
+5. Uma árvore B de ordem $m = 1$ é chamada **árvore 2-3**: cada página tem uma ou duas
+   chaves. Desenhe a árvore 2-3 que resulta da inserção das chaves 1 a 10, em ordem
+   crescente. Compare com a árvore SBB (@sec-sbb), que tem a mesma ideia.
+6. Altere a função `pos` para que a procura dentro da página seja uma busca binária.
+   A partir de que ordem a mudança compensa?
+7. Escreva uma função que escreva as chaves de uma árvore B em ordem crescente e outra
+   que escreva apenas as chaves entre dois valores $a$ e $b$, sem visitar as páginas
+   que não podem ter chaves desse intervalo.
+8. Na inserção, uma alternativa à divisão é a **redistribuição**: se uma irmã da página
+   cheia tem espaço, uma chave passa para ela pelo pai, como no empréstimo da
+   remoção. Altere `insere1` para tentar a redistribuição antes da divisão. Que
+   vantagem isso traz?
+9. Desenhe a árvore B+ de ordem 2 que resulta da inserção das chaves da
+   @fig-b-insercao, na mesma ordem, e compare-a com a @fig-b-mais.
 
 ## Atividades
 
-As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+As atividades a seguir são projetos de programação mais longos que os exercícios,
+baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede
+um programa completo, que deve ser testado com entradas variadas.
 
 <!-- Atividade: adaptação do trabalho "Árvore e indexação" (ED I) para a árvore B
      em disco. -->

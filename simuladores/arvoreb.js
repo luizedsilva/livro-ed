@@ -2,16 +2,16 @@
 // arvoreb.js — simulador animado da árvore B (capítulo de árvores B).
 //
 // <div class="sim-arvoreb"
-//      data-ordem="2"                       ordem m (páginas com m a 2m registros)
+//      data-ordem="2"                       ordem m (páginas com m a 2m chaves)
 //      data-valores="3 7 10 16 20 9 25 29"  chaves inseridas sem animação
 //      data-roteiro="inserir 14; remover 7; buscar 9"
 //      data-controles="roteiro|completo">
 //
-// Segue a classe ArvoreB do livro: pesquisa; insere (com insereNaPagina e a
-// divisão da página cheia, cujo registro central sobe); retira (com
-// antecessor e reconstitui, que faz a redistribuição ou a fusão com a página
-// vizinha da direita ou, se não houver, da esquerda). Cada registro é
-// desenhado como uma caixa que se move entre as páginas.
+// Segue o código do livro: busca; insere (com poe e a divisão da página
+// cheia, cuja chave do meio sobe); retira (com a troca pelo antecessor e
+// corrige, que empresta uma chave da irmã da esquerda ou, se ela não puder
+// ceder, da direita, ou junta a página com uma irmã). Cada chave é desenhada
+// como uma caixa que se move entre as páginas.
 // =========================================================================
 (function () {
   "use strict";
@@ -79,7 +79,7 @@
 
     // ------------------------------------------------------------ pesquisa
     pesquisa(reg) {
-      if (this.raiz == null) { this.quadro(`pesquisa(${reg}): a árvore está vazia, registro não encontrado.`); return; }
+      if (this.raiz == null) { this.quadro(`busca(${reg}): a árvore está vazia.`); return; }
       let ap = this.raiz;
       const cam = {};
       while (ap != null) {
@@ -110,7 +110,7 @@
       const a = this.pag[ap];
       const d = this.desce(reg, ap);
       if (d.achou) {
-        this.quadro(`Na página ${lista(this.ch(ap))}, ${reg} já existe: "Erro: Registro ja existente".`,
+        this.quadro(`Na página ${lista(this.ch(ap))}, ${reg} já existe: nada é inserido.`,
           Object.assign({}, cam, { [ap]: "atual" }), { [reg]: "achado" });
         ret.cresceu = false;
         return ap;
@@ -118,7 +118,7 @@
       const i = d.k;
       const folha = a.p[i] == null;
       this.quadro(`Na página ${lista(this.ch(ap))}: ${d.onde}; ` + (folha
-        ? `o ponteiro p[${i}] é nulo, e ${reg} deve entrar nesta folha: ele "sobe" da recursão para ser inserido nela (cresceu = true).`
+        ? `o ponteiro p[${i}] é nulo, e ${reg} deve entrar nesta folha: ele "sobe" da recursão para ser inserido nela.`
         : `desce pelo ponteiro p[${i}].`), Object.assign({}, cam, { [ap]: "atual" }), {},
       folha ? { flut: { v: reg, perto: ap } } : null);
       cam[ap] = "caminho";
@@ -129,16 +129,16 @@
       if (a.n < this.mm) {
         this.insereNaPagina(ap, sobe, apRetorno);
         ret.cresceu = false;
-        this.quadro(`A página tem espaço (${a.n - 1} < 2m = ${this.mm}): insereNaPagina coloca ${sobe} na posição que ` +
+        this.quadro(`A página tem espaço (${a.n - 1} < 2m = ${this.mm}): poe coloca ${sobe} na posição que ` +
           `mantém a ordem${apRetorno != null ? ", com a nova página à sua direita" : ""}, e a propagação para.`,
         Object.assign({}, cam, { [ap]: "mudou" }), { [sobe]: "novo" });
         return ap;
       }
-      // página cheia: mostra como ficaria com 2m + 1 registros
+      // página cheia: mostra como ficaria com 2m + 1 chaves
       const ks = this.ch(ap), ps = a.p.slice(0, a.n + 1);
       const pos = ks.filter((x) => x < sobe).length;
       ks.splice(pos, 0, sobe); ps.splice(pos + 1, 0, apRetorno);
-      this.quadro(`A página ${lista(this.ch(ap))} está cheia (2m = ${this.mm} registros): com ${sobe}, ficaria com ` +
+      this.quadro(`A página ${lista(this.ch(ap))} está cheia (2m = ${this.mm} chaves): com ${sobe}, ficaria com ` +
         `${this.mm + 1}. Ela tem que ser dividida.`, Object.assign({}, cam, { [ap]: "cheia" }), { [sobe]: "novo" },
       { cheia: { id: ap, pag: { n: ks.length, r: ks, p: ps } } });
       // divisão, como no código
@@ -154,8 +154,8 @@
       t.p[0] = a.p[this.m + 1];
       ret.reg = a.r[this.m];
       for (let j = this.m + 1; j <= this.mm; j++) a.p[j] = null;
-      this.quadro(`Divisão: a página fica com os m = ${this.m} primeiros registros, ${lista(this.ch(ap))}, a nova página ` +
-        `(apTemp) fica com os últimos, ${lista(this.ch(apTemp))}, e o registro central, ${ret.reg}, sobe para o nível de cima.`,
+      this.quadro(`Divisão: a página fica com as m = ${this.m} primeiras chaves, ${lista(this.ch(ap))}, a nova página ` +
+        `fica com as últimas, ${lista(this.ch(apTemp))}, e a chave do meio, ${ret.reg}, sobe para o nível de cima.`,
       Object.assign({}, cam, { [ap]: "mudou", [apTemp]: "novo" }), { [ret.reg]: "sobe" },
       { solta: { id: apTemp, apos: ap }, flut: { v: ret.reg, entre: [ap, apTemp] } });
       return apTemp;
@@ -182,76 +182,51 @@
     }
 
     // -------------------------------------------------------------- remoção
-    reconstitui(apPag, apPai, posPai) {
-      const m = this.m, P = this.pag, pai = P[apPai], pg = P[apPag];
-      let diminuiu = true;
-      const direita = posPai < pai.n;
-      const auxId = direita ? pai.p[posPai + 1] : pai.p[posPai - 1], aux = P[auxId];
-      const sep = direita ? pai.r[posPai] : pai.r[posPai - 1];
-      const dispAux = Math.floor((aux.n - m + 1) / 2);
-      this.quadro(`A página ${lista(this.ch(apPag))} ficou com ${pg.n} ${pg.n === 1 ? "registro" : "registros"}, menos que ` +
-        `m = ${m}: reconstitui usa a vizinha da ${direita ? "direita" : "esquerda"}, ${lista(this.ch(auxId))}, que tem ` +
-        `${aux.n} registros (dispAux = (${aux.n} − ${m} + 1) / 2 = ${dispAux}). ${sep} é a chave da página pai que separa as duas.`,
-      { [apPag]: "deficiente", [auxId]: "vizinha", [apPai]: "caminho" }, { [sep]: "sobe" });
-      const antes = this.ch(auxId);
-      let msg;
-      if (direita) {
-        pg.r[pg.n++] = pai.r[posPai];
-        pg.p[pg.n] = aux.p[0];
-        aux.p[0] = null;
-        if (dispAux > 0) {
-          for (let j = 0; j < dispAux - 1; j++) { this.insereNaPagina(apPag, aux.r[j], aux.p[j + 1]); aux.p[j + 1] = null; }
-          pai.r[posPai] = aux.r[dispAux - 1];
-          aux.n = aux.n - dispAux;
-          for (let j = 0; j < aux.n; j++) aux.r[j] = aux.r[j + dispAux];
-          for (let j = 0; j <= aux.n; j++) aux.p[j] = aux.p[j + dispAux];
-          for (let j = aux.n + 1; j <= this.mm; j++) aux.p[j] = null;
-          diminuiu = false;
-          msg = this.msgRedist(sep, antes.slice(0, dispAux - 1), pai.r[posPai]);
-        } else {
-          for (let j = 0; j < m; j++) { this.insereNaPagina(apPag, aux.r[j], aux.p[j + 1]); aux.p[j + 1] = null; }
-          pai.p[posPai + 1] = null;
-          delete P[auxId];
-          for (let j = posPai; j < pai.n - 1; j++) { pai.r[j] = pai.r[j + 1]; pai.p[j + 1] = pai.p[j + 2]; }
-          pai.p[pai.n--] = null;
-          diminuiu = pai.n < m;
-          msg = this.msgFusao(sep, apPag, apPai, diminuiu);
-        }
-      } else {
-        for (let j = pg.n - 1; j >= 0; j--) pg.r[j + 1] = pg.r[j];
-        pg.r[0] = pai.r[posPai - 1];
-        for (let j = pg.n; j >= 0; j--) pg.p[j + 1] = pg.p[j];
-        pg.n++;
-        if (dispAux > 0) {
-          for (let j = 0; j < dispAux - 1; j++) { this.insereNaPagina(apPag, aux.r[aux.n - j - 1], aux.p[aux.n - j]); aux.p[aux.n - j] = null; }
-          pg.p[0] = aux.p[aux.n - dispAux + 1];
-          aux.p[aux.n - dispAux + 1] = null;
-          pai.r[posPai - 1] = aux.r[aux.n - dispAux];
-          aux.n = aux.n - dispAux;
-          diminuiu = false;
-          msg = this.msgRedist(sep, antes.slice(antes.length - dispAux + 1), pai.r[posPai - 1]);
-        } else {
-          for (let j = 0; j < m; j++) { this.insereNaPagina(auxId, pg.r[j], pg.p[j + 1]); pg.p[j + 1] = null; }
-          delete P[apPag];
-          pai.p[pai.n--] = null;
-          diminuiu = pai.n < m;
-          msg = this.msgFusao(sep, auxId, apPai, diminuiu);
-        }
+    corrige(apPag, apPai, i) {
+      const m = this.m, P = this.pag, pai = P[apPai], f = P[apPag];
+      const e = i > 0 ? pai.p[i - 1] : null, d = i < pai.n ? pai.p[i + 1] : null;
+      this.quadro(`A página ${lista(this.ch(apPag))} ficou com ${f.n} ${f.n === 1 ? "chave" : "chaves"}, menos que ` +
+        `m = ${m}: corrige olha as irmãs` + (e != null ? `; a da esquerda, ${lista(this.ch(e))}, tem ${P[e].n}` : "") +
+        (d != null ? `; a da direita, ${lista(this.ch(d))}, tem ${P[d].n}` : "") + ".",
+      Object.assign({ [apPag]: "deficiente", [apPai]: "caminho" }, e != null ? { [e]: "vizinha" } : {}, d != null ? { [d]: "vizinha" } : {}));
+      if (e != null && P[e].n > m) {             // empresta da esquerda
+        const E = P[e], desce = pai.r[i - 1], sobe = E.r[E.n - 1];
+        f.p[f.n + 1] = f.p[f.n];
+        for (let j = f.n; j > 0; j--) { f.r[j] = f.r[j - 1]; f.p[j] = f.p[j - 1]; }
+        f.r[0] = desce; f.p[0] = E.p[E.n]; E.p[E.n] = null;
+        pai.r[i - 1] = sobe; E.n--; f.n++;
+        this.quadro(`Empréstimo da esquerda: a irmã tem mais que m chaves. ${desce}, que separa as duas na página pai, ` +
+          `desce para a página deficiente, e ${sobe}, a maior chave da irmã, sobe para o seu lugar.`,
+        { [apPag]: "mudou", [e]: "mudou", [apPai]: "mudou" }, { [desce]: "novo", [sobe]: "sobe" });
+        return pai.n < m;
       }
-      const fica = P[apPag] ? apPag : auxId;
-      this.quadro(msg, { [fica]: "mudou", [apPai]: diminuiu ? "deficiente" : "mudou" }, {});
+      if (d != null && P[d].n > m) {             // empresta da direita
+        const D = P[d], desce = pai.r[i], sobe = D.r[0];
+        f.r[f.n] = desce; f.p[f.n + 1] = D.p[0]; f.n++;
+        pai.r[i] = sobe;
+        for (let j = 0; j < D.n - 1; j++) { D.r[j] = D.r[j + 1]; D.p[j] = D.p[j + 1]; }
+        D.p[D.n - 1] = D.p[D.n]; D.p[D.n] = null; D.n--;
+        this.quadro(`Empréstimo da direita: a irmã da esquerda não pode ceder, mas a da direita tem mais que m chaves. ` +
+          `${desce}, que separa as duas na página pai, desce para a página deficiente, e ${sobe}, a menor chave da irmã, ` +
+          `sobe para o seu lugar.`, { [apPag]: "mudou", [d]: "mudou", [apPai]: "mudou" }, { [desce]: "novo", [sobe]: "sobe" });
+        return pai.n < m;
+      }
+      const k = e != null ? i - 1 : i;             // junta p[k], r[k] e p[k+1]
+      const esq = pai.p[k], dir = pai.p[k + 1], L = P[esq], Dd = P[dir], sep = pai.r[k];
+      L.r[L.n] = sep;
+      for (let j = 0; j < Dd.n; j++) { L.r[L.n + 1 + j] = Dd.r[j]; L.p[L.n + 1 + j] = Dd.p[j]; }
+      L.p[L.n + 1 + Dd.n] = Dd.p[Dd.n];
+      L.n += 1 + Dd.n;
+      delete P[dir];
+      for (let j = k; j < pai.n - 1; j++) { pai.r[j] = pai.r[j + 1]; pai.p[j + 1] = pai.p[j + 2]; }
+      pai.p[pai.n] = null; pai.n--;
+      const diminuiu = pai.n < m;
+      this.quadro(`Junção: nenhuma irmã pode ceder, pois ${e != null && d != null ? "as duas têm" : "ela tem"} só m chaves. A página deficiente, a irmã da ` +
+        `${e != null ? "esquerda" : "direita"} e ${sep}, que as separava, formam a página ${lista(this.ch(esq))}. A página pai ` +
+        `perde ${sep} e um ponteiro e fica com ${pai.n} ${pai.n === 1 ? "chave" : "chaves"}` +
+        (diminuiu ? (apPai === this.raiz ? "." : ", menos que m: ela também precisa ser corrigida.") : "."),
+      { [esq]: "mudou", [apPai]: diminuiu ? "deficiente" : "mudou" }, { [sep]: "novo" });
       return diminuiu;
-    }
-    msgRedist(desce, passam, sobe) {
-      return `Redistribuição: ${desce} desce da página pai para a página deficiente` +
-        (passam.length ? `, ${passam.join(", ")} ${passam.length === 1 ? "passa" : "passam"} da vizinha para ela` : "") +
-        `, e ${sobe} sobe da vizinha para o lugar de ${desce} na página pai.`;
-    }
-    msgFusao(sep, fica, pai, diminuiu) {
-      const n = this.pag[pai].n;
-      return `Fusão: as duas páginas e ${sep}, que as separava, formam a página ${lista(this.ch(fica))}. A página pai ` +
-        `perde ${sep} e um ponteiro, e fica com ${n} ${n === 1 ? "registro" : "registros"}` +
-        (diminuiu ? (pai === this.raiz ? "." : `, menos que m: ela também precisa ser reconstituída.`) : ".");
     }
 
     antecessor(ap, ind, apPai) {
@@ -261,15 +236,15 @@
         this.quadro(`O antecessor está na folha mais à direita: desce pelo último ponteiro de ${lista(this.ch(apPai))}.`,
           { [apPai]: "caminho", [f]: "atual" }, { [this.pag[ap].r[ind]]: "remover" });
         let diminuiu = this.antecessor(ap, ind, f);
-        if (diminuiu) diminuiu = this.reconstitui(pp.p[pp.n], apPai, pp.n);
+        if (diminuiu) diminuiu = this.corrige(pp.p[pp.n], apPai, pp.n);
         return diminuiu;
       }
       const x = this.pag[ap].r[ind];
       const y = pp.r[pp.n - 1];
       this.pag[ap].r[ind] = pp.r[--pp.n];
       pp.p[pp.n + 1] = null;
-      this.quadro(`O antecessor de ${x} é ${y}, o último registro da folha: ele ocupa o lugar de ${x} e sai da folha, ` +
-        `que fica com ${pp.n} ${pp.n === 1 ? "registro" : "registros"}.`, { [ap]: "mudou", [apPai]: pp.n < this.m ? "deficiente" : "mudou" }, { [y]: "sobe" });
+      this.quadro(`O antecessor de ${x} é ${y}, a última chave da folha: ela ocupa o lugar de ${x} e sai da folha, ` +
+        `que fica com ${pp.n} ${pp.n === 1 ? "chave" : "chaves"}.`, { [ap]: "mudou", [apPai]: pp.n < this.m ? "deficiente" : "mudou" }, { [y]: "sobe" });
       return pp.n < this.m;
     }
 
@@ -280,21 +255,21 @@
       while (ind < a.n - 1 && reg > a.r[ind]) ind++;
       if (reg === a.r[ind]) {
         if (a.p[ind] == null) {
-          this.quadro(`${reg} está na folha ${lista(this.ch(ap))}: é retirado, e os registros seguintes são deslocados para a esquerda.`,
+          this.quadro(`${reg} está na folha ${lista(this.ch(ap))}: é retirado, e as chaves seguintes são deslocadas para a esquerda.`,
             Object.assign({}, cam, { [ap]: "atual" }), { [reg]: "remover" });
           a.n--;
           res.diminuiu = a.n < this.m;
           for (let j = ind; j < a.n; j++) { a.r[j] = a.r[j + 1]; a.p[j] = a.p[j + 1]; }
           a.p[a.n] = a.p[a.n + 1]; a.p[a.n + 1] = null;
           if (a.n > 0 && (!res.diminuiu || ap === this.raiz))
-            this.quadro(`A folha fica com ${a.n} ${a.n === 1 ? "registro" : "registros"}` +
-              (ap === this.raiz ? " (a raiz pode ter de 1 a 2m registros)." : `, pelo menos m = ${this.m}: nada mais a fazer.`),
+            this.quadro(`A folha fica com ${a.n} ${a.n === 1 ? "chave" : "chaves"}` +
+              (ap === this.raiz ? " (a raiz pode ter de 1 a 2m chaves)." : `, pelo menos m = ${this.m}: nada mais a fazer.`),
             Object.assign({}, cam, { [ap]: "mudou" }));
         } else {
           this.quadro(`${reg} está na página ${lista(this.ch(ap))}, que não é folha: ele será trocado pelo seu antecessor, ` +
-            `o maior registro da subárvore à sua esquerda.`, Object.assign({}, cam, { [ap]: "atual", [a.p[ind]]: "caminho" }), { [reg]: "remover" });
+            `a maior chave da subárvore à sua esquerda.`, Object.assign({}, cam, { [ap]: "atual", [a.p[ind]]: "caminho" }), { [reg]: "remover" });
           res.diminuiu = this.antecessor(ap, ind, a.p[ind]);
-          if (res.diminuiu) res.diminuiu = this.reconstitui(a.p[ind], ap, ind);
+          if (res.diminuiu) res.diminuiu = this.corrige(a.p[ind], ap, ind);
         }
         return ap;
       }
@@ -302,16 +277,16 @@
       const f = a.p[ind];
       const d = this.desce(reg, ap);
       this.quadro(`Na página ${lista(this.ch(ap))}: ${d.onde}; desce pelo ponteiro p[${ind}]` +
-        (f == null ? `, que é nulo: "Erro: Registro nao encontrado".` : "."), Object.assign({}, cam, { [ap]: f == null ? "deficiente" : "atual" }));
+        (f == null ? `, que é nulo: ${reg} não está na árvore.` : "."), Object.assign({}, cam, { [ap]: f == null ? "deficiente" : "atual" }));
       cam[ap] = "caminho";
       a.p[ind] = this.retiraRec(reg, f, res, cam);
       delete cam[ap];
-      if (res.diminuiu) res.diminuiu = this.reconstitui(a.p[ind], ap, ind);
+      if (res.diminuiu) res.diminuiu = this.corrige(a.p[ind], ap, ind);
       return ap;
     }
 
     retira(reg) {
-      if (this.raiz == null) { this.quadro(`retira(${reg}): a árvore está vazia, "Erro: Registro nao encontrado".`); return; }
+      if (this.raiz == null) { this.quadro(`retira(${reg}): a árvore está vazia.`); return; }
       this.quadro(`retira(${reg}): procura ${reg} a partir da raiz.`);
       const res = { diminuiu: false };
       this.raiz = this.retiraRec(reg, this.raiz, res, {});
@@ -320,7 +295,7 @@
         this.raiz = this.pag[velha].p[0];
         delete this.pag[velha];
         this.quadro(this.raiz == null ? "A raiz ficou vazia, e a árvore também."
-          : "A raiz ficou sem nenhum registro: o seu único filho passa a ser a nova raiz, e a árvore diminui um nível.",
+          : "A raiz ficou sem nenhuma chave: a sua única filha passa a ser a nova raiz, e a árvore diminui um nível.",
         this.raiz == null ? {} : { [this.raiz]: "mudou" });
       }
     }
@@ -328,7 +303,7 @@
     limpar(m) {
       if (m) { this.m = m; this.mm = 2 * m; }
       this.pag = {}; this.raiz = null;
-      this.quadro(`Árvore vazia, de ordem m = ${this.m}: cada página tem de ${this.m} a ${this.mm} registros (a raiz, de 1 a ${this.mm}).`);
+      this.quadro(`Árvore vazia, de ordem m = ${this.m}: cada página tem de ${this.m} a ${this.mm} chaves (a raiz, de 1 a ${this.mm}).`);
     }
   }
 
@@ -343,7 +318,7 @@
     };
     vai(q.raiz, 0);
     if (q.solta) return null;
-    return `ordem m = ${q.m} &nbsp;·&nbsp; ${ch} ${ch === 1 ? "registro" : "registros"} &nbsp;·&nbsp; ${pg} ` +
+    return `ordem m = ${q.m} &nbsp;·&nbsp; ${ch} ${ch === 1 ? "chave" : "chaves"} &nbsp;·&nbsp; ${pg} ` +
       `${pg === 1 ? "página" : "páginas"} &nbsp;·&nbsp; <b>${niv}</b> ${niv === 1 ? "nível" : "níveis"}`;
   }
 
@@ -481,7 +456,7 @@
     let rep;
     const executa = (lista, tocar) => {
       const g = new Gerador(rep.quadros.length ? rep.ultimo : estado);
-      g.quadro(`Árvore B de ordem m = ${g.m}: cada página tem de ${g.m} a ${g.mm} registros (a raiz, de 1 a ${g.mm}).`);
+      g.quadro(`Árvore B de ordem m = ${g.m}: cada página tem de ${g.m} a ${g.mm} chaves (a raiz, de 1 a ${g.mm}).`);
       aplica(g, lista);
       const f = g.q[g.q.length - 1];
       g.q.push(Object.assign({}, f, { msg: "Fim.", cp: {}, ck: {}, flut: null, solta: null }));
