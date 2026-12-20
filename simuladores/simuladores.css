@@ -420,3 +420,15 @@
 .cpx-val { display: inline-block; margin-right: .8em; font-family: var(--bs-font-monospace, monospace); font-size: .9em; }
 .cpx-val.o0 { color: #6b7280; } .cpx-val.o1 { color: #2e7d3a; } .cpx-val.o2 { color: #4a6fa5; } .cpx-val.o3 { color: #6a4c93; }
 .cpx-val.o4 { color: #a8650a; } .cpx-val.o5 { color: #b0405a; } .cpx-val.o6 { color: #b03030; }
+
+/* ---------- contorno.js: visualizador de contornos ---------- */
+.ctn-rotulo { min-width: 7em; font-weight: 600; }
+.ctn-rotulo.ctn-original { color: #495057; }
+.ctn-rotulo.ctn-simplificado { color: #c92a2a; }
+.ctn-caixa { background: #fff; border: 1px solid #d0d7de; border-radius: 4px; }
+.ctn-svg { display: block; width: 100%; max-height: 32em; }
+.ctn-moldura { fill: none; stroke: #dee2e6; stroke-dasharray: 2 2; stroke-width: .5; }
+.ctn-svg .ctn-original { fill: #f1f3f5; stroke: #495057; }
+.ctn-svg .ctn-simplificado { fill: none; stroke: #e03131; stroke-linejoin: round; }
+.ctn-ponto-simplificado { fill: #e03131; }
+.ctn-ponto-original { fill: #495057; }

@@ -671,8 +671,8 @@ Os casos escritos pelo programa são os das figuras, e a árvore final é a últ
    nessa ordem, desenhando a árvore após cada remoção e indicando os casos da correção.
 4. Por que o novo nó inserido é sempre vermelho? O que aconteceria com as propriedades
    da árvore se ele fosse preto?
-5. Desenhe a árvore 2-3-4 e a árvore SBB correspondentes à árvore final da
-   @fig-rn-insercao.
+5. Desenhe a árvore 2-3-4 e a árvore SBB correspondentes à última árvore da
+   @fig-rn-insercao, construída pelas inserções do exemplo.
 6. Mostre que uma árvore rubro-negra em que todos os nós internos são pretos é uma
    árvore binária completa. Quantos nós vermelhos, no máximo, pode ter uma árvore
    rubro-negra com altura de pretos 2?

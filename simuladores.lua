@@ -18,6 +18,7 @@
 --              "ordenacao" (métodos de ordenação interna)
 --              "recursao" (modo fatorial ou hanoi; valores = n)
 --              "arvore" (modo caminhamento, construcao ou huffman)
+--              "contorno" (visualizador de contornos .ptos; sem atributos)
 --              "colorir" (preenchimento de regiões com fila; valores = i j cor)
 --              ou "matriz" (representação linear: modo linear, diagonal, triangular,
 --              simetrica, antissimetrica, tridiagonal ou esparsa)
@@ -119,7 +120,7 @@ local function carrega(tipo)
     quarto.doc.include_text("in-header",
       '<link rel="stylesheet" href="' .. dir .. 'simuladores.css">')
   end
-  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao" or tipo == "recursao" or tipo == "arvore" or tipo == "colorir" or tipo == "matriz" or tipo == "complexidade") and not carregados["sim-base"] then
+  if (tipo == "pilha" or tipo == "fila" or tipo == "lista" or tipo == "sbb" or tipo == "avl" or tipo == "rn" or tipo == "splay" or tipo == "digital" or tipo == "arvoreb" or tipo == "hash" or tipo == "ordenacao" or tipo == "recursao" or tipo == "arvore" or tipo == "colorir" or tipo == "matriz" or tipo == "complexidade" or tipo == "contorno") and not carregados["sim-base"] then
     carregados["sim-base"] = true
     quarto.doc.include_text("in-header",
       '<script src="' .. dir .. 'sim-base.js" defer></script>')
