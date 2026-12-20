@@ -33,7 +33,7 @@ syntax-highlighting: github
 
 book:
   title: "Estruturas de Dados"
-  subtitle: "Fundamentos, árvores balanceadas e pesquisa — livro interativo com código em C e Java"
+  subtitle: "Uma abordagem interativa com código em C e Java"
   site-url: https://luizedsilva.github.io/livro-ed/
   repo-url: https://github.com/luizedsilva/livro-ed
   repo-actions: [source, issue]

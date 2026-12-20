@@ -52,12 +52,14 @@ Juntas, elas garantem que o caminho mais longo da raiz até uma folha, que alter
 pretos e vermelhos, tem no máximo o dobro do comprimento do caminho mais curto, formado
 só por nós pretos. Um exemplo de árvore rubro-negra está na @fig-rn-exemplo.
 
-![Exemplo de árvore rubro-negra. As folhas NIL, todas pretas, não foram desenhadas.](images/RN-Exemplo.png){#fig-rn-exemplo width=65% fig-alt="Árvore binária com raiz 35, preta. Os filhos de 35 são 30 e 63, vermelhos. Os filhos de 30 são 21 e 31, pretos; os de 63 são 44 e 96, pretos. Os filhos de 21 são 20 e 28, vermelhos; 44 tem o filho 43 e 96 tem o filho 81, ambos vermelhos."}
+![Exemplo de árvore rubro-negra. As folhas NIL, todas pretas, não foram desenhadas.](images/RN-Exemplo.png){#fig-rn-exemplo width=65% fig-alt="Árvore binária com raiz 47, preta. Os filhos de 47 são 22, vermelho, e 71, preto. Os filhos de 22 são 15 e 34, pretos; os de 71 são 58 e 90, vermelhos. O nó 15 tem o filho esquerdo 8, vermelho, e o nó 34 tem os filhos 29 e 40, vermelhos."}
 
-Confira as propriedades na @fig-rn-exemplo: a raiz 35 é preta; os filhos dos nós
-vermelhos 30 e 63 são todos pretos; e qualquer caminho da raiz até uma folha NIL passa
-por exatamente dois nós pretos internos (o 35 e um dos nós 21, 31, 44 ou 96), mais a
-folha NIL.
+Confira as propriedades na @fig-rn-exemplo: a raiz 47 é preta; os filhos do nó
+vermelho 22 são pretos, e os nós vermelhos 8, 29, 40, 58 e 90 só têm folhas NIL como
+filhas; e qualquer caminho da raiz até uma folha NIL passa por exatamente dois nós
+pretos internos (o 47 e um dos nós 15, 34 ou 71), mais a folha NIL. Repare que os
+caminhos não precisam ter o mesmo comprimento: o caminho 47, 22, 34, 29 tem quatro nós
+internos, e o caminho 47, 71, 58, só três.
 
 ## Altura da árvore rubro-negra
 
