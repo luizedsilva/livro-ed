@@ -1,362 +1,296 @@
 # Matrizes {#sec-matrizes}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Declarar e percorrer matrizes em Pascal e em C
+- Declarar, percorrer e passar matrizes como parâmetro em C
 - Entender como uma matriz é guardada na memória, na forma de um vetor
 - Deduzir as fórmulas de representação linear de matrizes
 - Representar matrizes especiais (diagonal, triangular, simétrica, tridiagonal e
-  esparsa) guardando apenas os elementos relevantes
+  esparsa) guardando apenas os elementos relevantes, como tipos abstratos de dados
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados I — matrizes.tex. -->
 
-O conceito de matriz é apresentado e usado na matemática, em que aprendemos a somar e
-multiplicar matrizes, calcular determinantes etc. A noção de tipo de dados matriz
-também está presente na maioria das linguagens de programação.
+Nos mapas rodoviários antigos, havia sempre uma tabela de distâncias: as cidades
+nas linhas e nas colunas, e, no cruzamento da linha de uma cidade com a coluna de
+outra, a distância entre as duas. Essa tabela é uma **matriz**. Na matemática,
+aprendemos a somar e multiplicar matrizes; aqui, a pergunta é outra: **como guardar**
+os valores de uma matriz na memória e **como recuperá-los** depois.
 
-Do ponto de vista das estruturas de dados, porém, o que nos interessa é outra coisa:
-**como guardar** um dado numa matriz e **como recuperá-lo** depois. Neste capítulo,
-veremos que toda matriz é, na memória do computador, um vetor, e usaremos essa ideia
-para representar de forma econômica matrizes em que boa parte dos elementos não
-precisa ser guardada.
+Neste capítulo, veremos que toda matriz é, na memória do computador, um vetor, e que
+a posição de cada elemento nesse vetor é dada por uma fórmula simples. Depois,
+usaremos essa ideia para guardar de forma econômica matrizes em que boa parte dos
+valores é previsível. A própria tabela de distâncias é um exemplo: a distância de
+Alfenas a Lavras é a mesma de Lavras a Alfenas, e não precisa ser guardada duas vezes.
 
-## Matrizes nas linguagens de programação
+## Matrizes em C
 
-Seja $M$ uma matriz que representa o sinal das coordenadas $x$ e $y$ dos pontos nos
-quatro quadrantes de um plano cartesiano [@tenenbaum1995], conforme a @tbl-sinais.
+A @tbl-distancias mostra as distâncias rodoviárias aproximadas, em quilômetros,
+entre cinco cidades do Sul de Minas.
 
-| Quadrante | X | Y |
-|:---------:|:-:|:-:|
-| 1         | + | + |
-| 2         | − | + |
-| 3         | − | − |
-| 4         | + | − |
+|                 | Alfenas | Varginha | Três Corações | Lavras | Poços de Caldas |
+|:----------------|--------:|---------:|--------------:|-------:|----------------:|
+| Alfenas         |       0 |       80 |           105 |    135 |             115 |
+| Varginha        |      80 |        0 |            30 |     90 |             190 |
+| Três Corações   |     105 |       30 |             0 |     75 |             210 |
+| Lavras          |     135 |       90 |            75 |      0 |             250 |
+| Poços de Caldas |     115 |      190 |           210 |    250 |               0 |
 
-: Sinais das coordenadas nos quatro quadrantes do plano cartesiano. {#tbl-sinais}
+: Distâncias rodoviárias aproximadas, em km, entre cinco cidades do Sul de Minas. {#tbl-distancias}
 
-Na linguagem Pascal, essa matriz pode ser representada por uma constante do tipo
-`array`, com 4 linhas e 2 colunas, como no programa a seguir, que também a mostra na
-tela:
-
-```text
-program matriz_sinal;
-const mat_sinal : array [1..4,1..2] of char =
-     (('+','+'),
-      ('-','+'),
-      ('-','-'),
-      ('+','-'));
-var i, j : integer;
-begin
-     writeln ('   X Y');
-     for i := 1 to 4 do
-     begin
-         write (i:2);
-         for j := 1 to 2 do
-            write (mat_sinal [i,j]:2);
-         writeln;
-     end;
-     readln;
-end.
-```
-
-Na linguagem C, a mesma estrutura fica assim:
+Em C, a tabela é uma matriz de inteiros com 5 linhas e 5 colunas, declarada com dois
+pares de colchetes. Os valores podem ser dados na própria declaração, linha por linha,
+e o elemento da linha $i$, coluna $j$, é `dist[i][j]`. Como nos vetores, os índices
+começam em 0. O programa a seguir guarda também os nomes das cidades, num vetor de
+cadeias, e mostra a tabela:
 
 ```{.c .executavel}
 #include <stdio.h>
 
-int main(void)
-{
-    char sinais[4][2] = {{'+', '+'}, {'-', '+'}, {'-', '-'}, {'+', '-'}};
+#define N 5
+
+int main(void) {
+    char *cidade[N] = {"Alfenas", "Varginha", "Tres Coracoes",
+                       "Lavras", "Pocos de Caldas"};
+    int dist[N][N] = {{  0,  80, 105, 135, 115},
+                      { 80,   0,  30,  90, 190},
+                      {105,  30,   0,  75, 210},
+                      {135,  90,  75,   0, 250},
+                      {115, 190, 210, 250,   0}};
     int i, j;
-    printf("             X Y\n");
-    for (i = 0; i < 4; i++) {
-        printf("Quadrante %d: ", i + 1);
-        for (j = 0; j < 2; j++)
-            printf("%c ", sinais[i][j]);
+
+    printf("%16s", "");
+    for (j = 0; j < N; j++)
+        printf("%5.4s", cidade[j]);    /* 4 primeiras letras */
+    printf("\n");
+    for (i = 0; i < N; i++) {
+        printf("%-16s", cidade[i]);
+        for (j = 0; j < N; j++)
+            printf("%5d", dist[i][j]);
         printf("\n");
     }
+    printf("De %s a %s: %d km\n", cidade[3], cidade[4], dist[3][4]);
     return 0;
 }
 ```
 
-A versão em Java dos programas deste capítulo está na @sec-java-matrizes.
+Uma matriz com dois índices é chamada **bidimensional**; o vetor, com um índice, é
+uma matriz **unidimensional**. Nada impede usar mais índices: uma estação
+meteorológica que registra a temperatura de hora em hora pode guardá-la numa matriz
+**tridimensional** `float temp[12][31][24]`, indexada pelo mês, pelo dia e pela hora.
+Se houver várias estações, uma quarta dimensão identifica a estação.
 
-O acesso aos valores da matriz de sinais é feito com o nome da estrutura (`sinais`) e
-dois índices (`i` e `j`), na expressão `sinais[i][j]`. Como são usados dois índices,
-essas estruturas são chamadas **matrizes bidimensionais**. Quando usamos apenas um
-índice para acessar as posições, temos uma **matriz unidimensional**, também chamada
-**vetor**.
-
-Há também matrizes com mais dimensões. Uma **matriz tridimensional** poderia, por
-exemplo, guardar no elemento $(i, j, k)$ o valor da cor de um ponto numa imagem
-tridimensional. Se esse modelo tridimensional variar no tempo, precisaremos de mais uma
-dimensão, $(i, j, k, t)$, e teremos uma **matriz quadridimensional**.
-
-Em algumas linguagens, os índices de uma matriz podem variar numa faixa qualquer de
-valores inteiros, positivos ou negativos. É o caso da linguagem Pascal, em que podemos
-ter, por exemplo, a seguinte declaração:
-
-```text
-var matriz : array [-10..10] of integer;
-```
-
-Em outras linguagens, como C, C++ e Java, declaramos apenas o **tamanho** da matriz ou
-do vetor, e todos os índices **começam em 0** (zero).
-
-As matrizes também podem ter elementos de tipos estruturados. A estrutura de dados que
-representa os sinais nos quadrantes do plano cartesiano pode, por exemplo, ser um
-vetor de registros, cada um com os campos `x` e `y`:
-
-```{.c .executavel}
-#include <stdio.h>
-
-int main(void)
-{
-    struct {
-        char x, y;
-    } sinais[4] = {{'+', '+'}, {'-', '+'}, {'-', '-'}, {'+', '-'}};
-    int i;
-    printf("             X Y\n");
-    for (i = 0; i < 4; i++) {
-        printf("Quadrante %d: ", i + 1);
-        printf("%c %c\n", sinais[i].x, sinais[i].y);
-    }
-    return 0;
-}
-```
-
-Agora o sinal de $y$ no terceiro quadrante é `sinais[2].y`, em vez de `sinais[2][1]`:
-o segundo índice foi substituído pelo nome de um campo.
+Algumas linguagens permitem escolher a faixa de valores de cada índice. Em Pascal,
+por exemplo, a declaração `array [1..12, 1..31] of real` cria uma matriz com os
+índices a partir de 1. Em C, C++ e Java, declaramos apenas o **tamanho** de cada
+dimensão, e os índices **sempre começam em 0**. As versões em Java dos programas
+deste capítulo estão na @sec-java-matrizes.
 
 ## Representação linear de matrizes {#sec-matrizes-linear}
 
-Uma matriz normalmente ocupa **posições contíguas** na memória do computador. Em outras
-palavras, toda matriz, independentemente do número de dimensões, é na verdade um
-**vetor** de elementos na memória. Os compiladores se encarregam de traduzir o
-endereçamento nas várias dimensões da matriz, usado na linguagem de programação, para
-o endereço unidimensional da linguagem de máquina.
+A memória do computador é uma longa sequência de bytes, com um único endereço para
+cada um. Uma matriz, com qualquer número de dimensões, precisa então ser guardada como
+um **vetor**: o compilador reserva posições consecutivas para todos os elementos e
+traduz cada acesso `m[i][j]`, com dois índices, num único deslocamento a partir do
+início da área.
 
-Vamos analisar como representar uma matriz bidimensional por meio de um vetor.
-Considere a seguinte matriz em Pascal, com $Y$ linhas e $X$ colunas:
-
-```text
-var M : array [1..Y,1..X] of integer;
-```
-
-Cada linha da matriz $M$ tem $X$ elementos. Um vetor $V$ que represente essa matriz
-bidimensional deve ter, no mínimo, o mesmo número de elementos, $X \cdot Y$:
-
-```text
-var V : array [1..X*Y] of integer;
-```
-
-Guardando as linhas da matriz uma depois da outra no vetor, a primeira linha ocupa as
-posições $1$ a $X$ de $V$, a segunda ocupa as posições $X+1$ a $2X$, e assim por diante.
-Antes da linha $i$ há, portanto, $i - 1$ linhas completas, com $(i-1) \cdot X$
-elementos, e o elemento da coluna $j$ é o $j$-ésimo depois delas. Daí a
-correspondência entre os elementos da matriz $M$ e os do vetor $V$:
+A forma usada por C, e pela maioria das linguagens, é guardar a matriz **por
+linhas**: primeiro todos os elementos da linha 0, depois os da linha 1, e assim por
+diante. Numa matriz com $C$ colunas, antes da linha $i$ há $i$ linhas completas, com
+$i \cdot C$ elementos, e o elemento da coluna $j$ é o $j$-ésimo depois delas
+(contando a partir de 0). A posição $k$ de `m[i][j]` no vetor é, portanto,
 
 $$
-M[i, j] = V[(i - 1) \cdot X + j].
+k = i \cdot C + j.
 $$
 
-Sejam $i$ e $j$ os índices da matriz bidimensional e $k$ o índice correspondente no
-vetor. A fórmula que associa os índices da matriz a um único índice da representação
-linear é, então:
-
-$$
-k = (i - 1) \cdot \text{número de colunas} + j.
-$$
-
-O programa Pascal a seguir ilustra essa correspondência. A palavra `absolute` faz o
-vetor `V` ocupar a mesma área de memória que a matriz `M`. O programa lê os 12
-elementos da matriz e depois os mostra, linha a linha, acessando-os pelo vetor:
-
-```text
-program matriz_linear;
-var M : array [1..3,1..4] of integer;
-    V : array [1..12] of integer absolute M;
-    i, j : integer;
-begin
-     for i := 1 to 3 do
-         for j := 1 to 4 do
-         begin
-              write ('M[',i,',',j,']? ');
-              readln (M[i,j]);
-         end;
-     for i := 1 to 3 do
-     begin
-         for j := 1 to 4 do
-             write (V[(i-1)*4 + j]:3);
-         writeln;
-     end;
-end.
-```
-
-Na linguagem C, a fórmula é um pouco diferente, porque os índices começam em 0:
-
-$$
-k = i \cdot \text{número de colunas} + j.
-$$
-
-No programa a seguir, o ponteiro `vetor` recebe o endereço do início da matriz, e os
-elementos são mostrados por meio dele, com a fórmula acima:
+Note que o número de **linhas** não aparece na fórmula: para localizar um elemento,
+basta saber quantas colunas a matriz tem. O programa a seguir confere a fórmula. O
+ponteiro `v` recebe o endereço do primeiro elemento, e a matriz passa a ser vista como
+um vetor de 12 posições; para cada elemento, o programa mostra a sua distância, em
+elementos, ao início da matriz, e o valor encontrado no vetor pela fórmula:
 
 ```{.c .executavel}
 #include <stdio.h>
 
-int main(void)
-{
-    int matriz[3][4] = {{12, 13, 14, 15}, {23, 24, 35, 54}, {45, 34, 78, 65}};
-    int *vetor;
+#define L 3
+#define C 4
+
+void mostra(int m[][C], int linhas) {
     int i, j;
-    vetor = (int *) matriz;
-    for (i = 0; i < 3; i++) {
-        for (j = 0; j < 4; j++)
-            printf("%d ", vetor[i * 4 + j]);
+    for (i = 0; i < linhas; i++) {
+        for (j = 0; j < C; j++)
+            printf("%4d", m[i][j]);
         printf("\n");
     }
+}
+
+int main(void) {
+    int m[L][C] = {{12, 13, 14, 15},
+                   {23, 24, 35, 54},
+                   {45, 34, 78, 65}};
+    int *v = &m[0][0];             /* a matriz vista como vetor */
+    int i, j;
+
+    mostra(m, L);
+    for (i = 0; i < L; i++)
+        for (j = 0; j < C; j++)
+            printf("m[%d][%d] = %2d: posicao %2d, v[%2d] = %2d\n",
+                   i, j, m[i][j], (int) (&m[i][j] - v),
+                   i * C + j, v[i * C + j]);
     return 0;
 }
 ```
 
 ::: {.simulador tipo="matriz" modo="linear" tamanho="3 4" valores="12 13 14 15 23 24 35 54 45 34 78 65"}
 **A matriz do programa e o vetor que a representa.** As linhas, com cores alternadas,
-ficam uma depois da outra no vetor; a cada passo, o elemento `matriz[i][j]` é ligado
-à posição `i*4 + j` do vetor.
+ficam uma depois da outra no vetor; a cada passo, o elemento `m[i][j]` é ligado à
+posição `i*4 + j` do vetor.
 :::
 
-O mesmo raciocínio vale para matrizes com mais dimensões. Numa matriz
-tridimensional com $L$ linhas, $C$ colunas e $P$ planos, indexada a partir de 0, por
-exemplo, cada valor de $i$ corresponde a $C \cdot P$ elementos, e
-$k = i \cdot C \cdot P + j \cdot P + l$.
+A fórmula explica uma regra de C que costuma intrigar quem começa: ao passar uma
+matriz para uma função, como `mostra`, o parâmetro pode omitir o número de linhas, mas
+**não o de colunas**, `int m[][C]`. A função precisa de $C$ para calcular onde está
+`m[i][j]`; o número de linhas só serve para saber onde parar, e é passado à parte.
+
+Se os índices começarem em valores $i_0$ e $j_0$, como na matriz Pascal declarada com
+`[1..L, 1..C]`, basta descontá-los antes de aplicar a fórmula:
+$k = (i - i_0) \cdot C + (j - j_0)$. Para mais dimensões, o raciocínio é o mesmo:
+numa matriz com $L$ linhas, $C$ colunas e $P$ planos, cada valor do primeiro índice
+corresponde a um bloco de $C \cdot P$ elementos, cada valor do segundo, a um bloco de
+$P$, e o elemento `m[i][j][l]` está na posição
+
+$$
+k = i \cdot C \cdot P + j \cdot P + l.
+$$
+
+Guardar por linhas é uma convenção, e não a única possível. Fortran, MATLAB e R
+guardam as matrizes **por colunas**, e, nelas, o elemento $(i, j)$ de uma matriz com
+$L$ linhas está na posição $k = j \cdot L + i$. A convenção importa para a
+eficiência: percorrer uma matriz na mesma ordem em que ela está na memória, em C linha
+a linha, aproveita melhor a memória cache do processador do que saltar de linha em
+linha a cada acesso.
 
 ## Matrizes especiais
 
-Como exercício de representação e abstração de dados, vamos analisar nesta seção alguns
-casos especiais de matrizes. Em algumas matrizes, boa parte dos elementos tem valores
-**dispensáveis** (o valor zero, por exemplo). Nesses casos, podemos usar
-representações especiais, que armazenam apenas os valores relevantes. Alguns casos
-especiais de matrizes são:
+A representação linear guarda todos os elementos. Em muitas matrizes, porém, boa parte
+dos elementos tem um valor **previsível**: é zero, ou é igual a outro elemento já
+guardado. Nesses casos, podemos guardar apenas os elementos **relevantes** num vetor e
+calcular os demais quando forem pedidos.
 
-1. matriz diagonal;
-2. matriz triangular;
-3. matriz simétrica e antissimétrica;
-4. matriz tridiagonal e matriz faixa;
-5. matriz esparsa.
+Para quem usa a matriz, a economia deve ser invisível. Cada representação será um
+**tipo abstrato de dados**, como os do @sec-tipos-dados, com duas operações:
 
-Em todos eles, a ideia é a mesma: guardar os elementos relevantes num vetor e escrever
-duas funções que escondem essa representação de quem usa a matriz, à maneira da
-abstração de dados do @sec-tipos-dados. A função `CONSUL(M, i, j)` corresponde à
-expressão `M[i][j]` na matriz completa, e o procedimento `ATRIB(M, i, j, v)`
-corresponde à atribuição `M[i][j] = v`.
+- `consulta(M, i, j)` devolve o elemento da linha $i$, coluna $j$, e corresponde à
+  expressão `M[i][j]` na matriz completa;
+- `atribui(M, i, j, v)` muda o elemento da linha $i$, coluna $j$, para $v$, e
+  corresponde à atribuição `M[i][j] = v`.
+
+O programa que usa a matriz só chama essas operações, e não sabe que boa parte dela
+não está na memória.
 
 ### Matriz diagonal
 
-Uma **matriz diagonal** é aquela em que somente os elementos da diagonal principal são
-diferentes de zero. Podemos representá-la por um vetor que guarda apenas os elementos
-da diagonal: o elemento $M[i][i]$ fica na posição $i$ do vetor. Uma matriz diagonal
-$N \times N$ ocupa, assim, $N$ posições, em vez de $N^2$.
+Uma **matriz diagonal** é aquela em que só os elementos da diagonal principal,
+$M[i][i]$, podem ser diferentes de zero. Basta guardar a diagonal num vetor $d$ de $N$
+posições, com $M[i][i]$ na posição $i$, em vez das $N^2$ posições da matriz completa.
+O tipo `matdiag` é um registro com esse vetor, e as operações recebem um ponteiro para
+o registro, para poder alterá-lo:
 
-<!-- Revisar: CONSUL não devolvia valor quando os índices eram inválidos; acrescentado `return 0`. -->
-
-```{.c .executavel entrada="5 7 9"}
+```{.c #mat-diagonal}
 #include <stdio.h>
-#include <stdlib.h>
 
 #define N 3
-typedef int matdiag[N];
 
-// funcao correspondente a expressao M[i][j], na matriz completa
-int CONSUL(matdiag M, int i, int j) {
-    if (i >= 0 && i < N && j >= 0 && j < N) {
-        if (i == j)
-            return M[i];
-        else
-            return 0;
-    }
-    puts("Indices Invalidos!");
-    return 0;
+typedef struct {
+    int d[N];                    /* so a diagonal principal */
+} matdiag;
+
+int valido(int i, int j) {
+    return i >= 0 && i < N && j >= 0 && j < N;
 }
 
-// funcao correspondente a atribuicao M[i][j] = v, na matriz completa
-void ATRIB(matdiag M, int i, int j, int v) {
-    if (i >= 0 && i < N && j >= 0 && j < N) {
-        if (i == j)
-            M[i] = v;
-        else if (v != 0)
-            puts("Valor invalido");
-    } else
-        puts("Indices Invalidos!");
+/* corresponde a expressao M[i][j] na matriz completa */
+int consulta(matdiag *M, int i, int j) {
+    if (!valido(i, j)) {
+        printf("Indices invalidos!\n");
+        return 0;
+    }
+    return i == j ? M->d[i] : 0;
 }
 
-int main(void) {
-    matdiag MD;
-    int i, j;
-    for (i = 0; i < N; i++) {
-        int x;
-        printf("M[%d,%d]? ", i, i);
-        scanf("%d", &x);
-        ATRIB(MD, i, i, x);
-    }
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < N; j++)
-            printf("%4d", CONSUL(MD, i, j));
-        printf("\n");
-    }
-    return EXIT_SUCCESS;
+/* corresponde a atribuicao M[i][j] = v na matriz completa */
+void atribui(matdiag *M, int i, int j, int v) {
+    if (!valido(i, j))
+        printf("Indices invalidos!\n");
+    else if (i == j)
+        M->d[i] = v;
+    else if (v != 0)
+        printf("Fora da diagonal, so o valor 0 e aceito!\n");
 }
 ```
 
-A função `CONSUL` devolve o elemento guardado no vetor quando $i = j$, e zero nas
-demais posições; o procedimento `ATRIB` só guarda valores na diagonal e recusa
-atribuições de valores diferentes de zero fora dela, que tornariam a matriz não
-diagonal. O programa principal lê apenas os elementos da diagonal, mas mostra a matriz
-completa, $N \times N$, como se ela estivesse inteira na memória.
+A função `consulta` devolve o elemento guardado quando $i = j$, e zero fora da
+diagonal, sem consultar o vetor. A função `atribui` só guarda valores na diagonal e
+recusa um valor diferente de zero fora dela, que deixaria de ser uma matriz diagonal.
+O programa principal lê os três elementos da diagonal, mas mostra a matriz completa,
+como se ela estivesse inteira na memória; a tentativa de pôr 4 na posição $[0][2]$ é
+recusada:
+
+```{.c .executavel inclui="mat-diagonal" entrada="5 7 9"}
+//... incluir aqui o tipo matdiag e as suas operacoes
+int main(void) {
+    matdiag M;
+    int i, j, x;
+
+    for (i = 0; i < N; i++) {
+        scanf("%d", &x);
+        atribui(&M, i, i, x);
+    }
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++)
+            printf("%4d", consulta(&M, i, j));
+        printf("\n");
+    }
+    atribui(&M, 0, 2, 4);
+    printf("%d bytes, em vez de %d\n", (int) sizeof(M),
+           (int) (N * N * sizeof(int)));
+    return 0;
+}
+```
 
 ::: {.simulador tipo="matriz" modo="diagonal" tamanho="3" valores="5 7 9"}
 **O programa principal mostrando a matriz diagonal com os valores 5, 7 e 9.** Os
-elementos guardados estão em azul; para os demais, em cinza, `CONSUL` devolve 0 sem
+elementos guardados estão em azul; para os demais, em cinza, `consulta` devolve 0 sem
 consultar o vetor.
 :::
 
 ### Matriz triangular
 
-Uma **matriz triangular** é aquela em que os elementos acima ou abaixo da diagonal
-principal são nulos. Uma matriz $M$ é **triangular inferior** se
+Uma matriz é **triangular inferior** quando todos os elementos acima da diagonal
+principal são nulos, e **triangular superior** quando todos os elementos abaixo dela
+são nulos:
 
 $$
-M[i, j] = \begin{cases}
-  0 & \text{se } i < j, \\
-  \neq 0 & \text{se } i \geq j,
-\end{cases}
+\text{inferior: } M[i][j] = 0 \text{ se } i < j, \qquad
+\text{superior: } M[i][j] = 0 \text{ se } i > j.
 $$
 
-e é **triangular superior** se
+Numa matriz triangular inferior $N \times N$, a linha 0 tem 1 elemento relevante, a
+linha 1 tem 2, e a linha $i$ tem $i + 1$. O total de elementos relevantes é
 
 $$
-M[i, j] = \begin{cases}
-  0 & \text{se } i > j, \\
-  \neq 0 & \text{se } i \leq j.
-\end{cases}
+1 + 2 + \cdots + N = \frac{N (N + 1)}{2},
 $$
 
-Seja $NE$ o número de elementos não nulos de uma matriz triangular inferior
-$N \times N$. A primeira linha tem 1 elemento não nulo, a segunda tem 2, e assim por
-diante, de modo que
+pouco mais da metade de $N^2$. Guardando esses elementos linha por linha num vetor
+$T$, antes da linha $i$ há $1 + 2 + \cdots + i = i(i+1)/2$ elementos, e o elemento
+da coluna $j$ é o $j$-ésimo depois deles. A correspondência é
 
 $$
-NE = 1 + 2 + \cdots + N = \frac{N (N + 1)}{2}.
+M[i][j] = T\left[ \frac{i (i + 1)}{2} + j \right], \quad i \geq j,
 $$
 
-Podemos representar essa matriz por um vetor $T$ com $N(N+1)/2$ elementos, que guarda
-apenas os elementos não nulos, linha por linha. Com índices a partir de 0, como em C,
-antes da linha $i$ há $1 + 2 + \cdots + i = i(i+1)/2$ elementos, e a correspondência
-entre a matriz completa $M$ e o vetor triangular $T$ é
-
-$$
-M[i, j] = T\left[ j + \frac{i (i + 1)}{2} \right], \quad i \geq j.
-$$
+e, para $i < j$, a consulta devolve 0 sem consultar o vetor.
 
 ::: {.simulador tipo="matriz" modo="triangular" tamanho="4"}
 **Uma matriz triangular inferior $4 \times 4$ guardada num vetor de 10 posições.**
@@ -365,93 +299,246 @@ Acompanhe a fórmula a cada elemento consultado.
 
 ### Matriz simétrica e antissimétrica
 
-Uma matriz $S$ é **simétrica** se e somente se $S[i, j] = S[j, i]$ para todos os $i$ e
-$j$. Uma matriz $A$ é **antissimétrica** se e somente se $A[i, j] = -A[j, i]$. Nos dois
-casos, os elementos acima da diagonal podem ser obtidos a partir dos que estão abaixo
-dela, e a matriz pode ser representada por um vetor que guarda apenas o triângulo
-inferior, como no caso anterior. Para consultar um elemento com $i < j$, basta
-consultar o elemento $[j, i]$ (trocando o sinal, no caso antissimétrico).
+Uma matriz é **simétrica** quando $M[i][j] = M[j][i]$ para todos os $i$ e $j$. A
+tabela de distâncias é simétrica, e o triângulo acima da diagonal repete o que está
+abaixo dela. Basta, então, guardar o triângulo inferior, com a diagonal, como numa
+matriz triangular; para consultar um elemento acima da diagonal, com $i < j$,
+consulta-se o seu simétrico, $M[j][i]$, que está no vetor. A função `posicao` faz
+essa troca e aplica a fórmula da matriz triangular:
 
-::: {.simulador tipo="matriz" modo="simetrica" tamanho="4"}
-**Uma matriz simétrica $4 \times 4$.** Para um elemento acima da diagonal (em azul
-claro), a consulta é desviada para o elemento simétrico, no triângulo inferior, que
-está no vetor.
+```{.c #mat-simetrica}
+#include <stdio.h>
+
+#define N 5
+
+typedef struct {
+    int t[N * (N + 1) / 2];      /* triangulo inferior, por linha */
+} matsim;
+
+/* posicao de M[i][j] no vetor t; pede 0 <= i, j < N */
+int posicao(int i, int j) {
+    int aux;
+    if (i < j) {                 /* acima da diagonal: usa M[j][i] */
+        aux = i;
+        i = j;
+        j = aux;
+    }
+    return i * (i + 1) / 2 + j;
+}
+
+int consulta(matsim *M, int i, int j) {
+    return M->t[posicao(i, j)];
+}
+
+void atribui(matsim *M, int i, int j, int v) {
+    M->t[posicao(i, j)] = v;     /* vale tambem para M[j][i] */
+}
+```
+
+Como as duas posições $[i][j]$ e $[j][i]$ correspondem à mesma posição do vetor, uma
+única atribuição muda as duas, e a matriz nunca deixa de ser simétrica. O programa a
+seguir monta a tabela de distâncias a partir de dez linhas, cada uma com duas cidades
+(pelo índice) e a distância entre elas, dadas em qualquer ordem; repare que a
+entrada `1 3 90`, acima da diagonal, vai parar na mesma posição que `3 1 90`. Os 25
+valores da tabela ocupam só 15 posições:
+
+```{.c .executavel inclui="mat-simetrica" entrada="1 0 80\n2 0 105\n3 0 135\n4 0 115\n2 1 30\n1 3 90\n1 4 190\n3 2 75\n2 4 210\n4 3 250"}
+//... incluir aqui o tipo matsim e as suas operacoes
+int main(void) {
+    matsim D;
+    int i, j, km;
+
+    for (i = 0; i < N; i++)
+        atribui(&D, i, i, 0);
+    while (scanf("%d %d %d", &i, &j, &km) == 3)
+        atribui(&D, i, j, km);
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++)
+            printf("%5d", consulta(&D, i, j));
+        printf("\n");
+    }
+    printf("vetor:");
+    for (i = 0; i < N * (N + 1) / 2; i++)
+        printf(" %d", D.t[i]);
+    printf("\n%d bytes, em vez de %d\n", (int) sizeof(D),
+           (int) (N * N * sizeof(int)));
+    return 0;
+}
+```
+
+::: {.simulador tipo="matriz" modo="simetrica" tamanho="5" valores="0 80 0 105 30 0 135 90 75 0 115 190 210 250 0"}
+**A tabela de distâncias guardada como matriz simétrica.** Para um elemento acima da
+diagonal (em azul claro), a consulta é desviada para o elemento simétrico, no
+triângulo inferior, que está no vetor.
 :::
 
-### Matriz tridiagonal
+Uma matriz é **antissimétrica** quando $M[i][j] = -M[j][i]$. Nesse caso, a diagonal
+é necessariamente nula (pois $M[i][i] = -M[i][i]$), e a representação é a mesma da
+matriz simétrica, com uma diferença: ao consultar um elemento acima da diagonal, o
+valor do simétrico é devolvido com o **sinal trocado**.
 
-Uma **matriz tridiagonal** é aquela em que apenas os elementos das três diagonais
-centrais (a principal, a imediatamente acima e a imediatamente abaixo dela) são
-relevantes, isto é, diferentes de zero; os demais são dispensáveis:
+### Matriz tridiagonal e matriz faixa
+
+Uma **matriz tridiagonal** é aquela em que só os elementos de três diagonais podem
+ser diferentes de zero: a principal, a imediatamente acima e a imediatamente abaixo
+dela. Em outras palavras, $M[i][j] = 0$ sempre que $|i - j| > 1$. Matrizes assim
+aparecem, por exemplo, na interpolação por *splines* e na simulação da propagação do
+calor numa barra, em que cada ponto só interage com os seus vizinhos.
+
+A linha 0 tem 2 elementos relevantes, $M[0][0]$ e $M[0][1]$; a última linha também tem
+2; e cada uma das outras tem 3, $M[i][i-1]$, $M[i][i]$ e $M[i][i+1]$. O total é
+$2 + 3(N - 2) + 2 = 3N - 2$. Guardando os elementos linha por linha num vetor $T$,
+antes da linha $i \geq 1$ há $2 + 3(i - 1) = 3i - 1$ elementos, e o primeiro elemento
+da linha $i$, $M[i][i-1]$, fica na posição $3i - 1$. O elemento $M[i][j]$, com
+$j = i - 1$, $i$ ou $i + 1$, fica $j - (i - 1)$ posições adiante:
 
 $$
-M[i, j] = \begin{cases}
-  \neq 0 & \text{se } i = j, \ i = j - 1 \text{ ou } i = j + 1, \\
-  0 & \text{caso contrário}.
-\end{cases}
+M[i][j] = T[3i - 1 + j - (i - 1)] = T[2i + j], \quad |i - j| \leq 1.
 $$
 
-Guardando os elementos relevantes linha por linha num vetor $T$, a primeira linha
-contribui com 2 elementos, a última também, e as demais com 3, num total de $3N - 2$
-elementos. Com índices a partir de 0, a correspondência entre a matriz completa $M$ e
-o vetor tridiagonal $T$ é
-
-$$
-M[i, j] = T[2i + j], \quad |i - j| \leq 1.
-$$
-
-Por exemplo, os elementos da linha 1 são $M[1,0]$, $M[1,1]$ e $M[1,2]$, que ficam nas
-posições 2, 3 e 4 de $T$, logo depois dos dois elementos da linha 0. Uma **matriz
-faixa** generaliza essa ideia, com um número maior de diagonais relevantes em torno da
-diagonal principal.
+A fórmula também vale para a linha 0, em que $M[0][0]$ e $M[0][1]$ ficam nas posições
+0 e 1. Por exemplo, os elementos da linha 2, $M[2][1]$, $M[2][2]$ e $M[2][3]$, ficam
+nas posições 5, 6 e 7, logo depois dos dois elementos da linha 0 e dos três da linha 1.
 
 ::: {.simulador tipo="matriz" modo="tridiagonal" tamanho="5"}
 **Uma matriz tridiagonal $5 \times 5$ guardada em $3 \cdot 5 - 2 = 13$ posições.**
 :::
 
+Uma **matriz faixa** generaliza essa ideia: os elementos relevantes estão em $2b + 1$
+diagonais em torno da principal, isto é, $M[i][j] = 0$ sempre que $|i - j| > b$. A
+matriz diagonal é a faixa com $b = 0$, e a tridiagonal, com $b = 1$.
+
 ### Matriz esparsa
 
-Uma **matriz esparsa** é aquela em que boa parte dos elementos tem valor dispensável,
-mas em que não se pode definir uma fórmula que resuma o seu armazenamento numa
-representação linear, como nos casos anteriores, porque os elementos relevantes não
-estão em posições previsíveis.
+Uma **matriz esparsa** é aquela em que a maior parte dos elementos é nula, mas os
+elementos relevantes **não estão em posições previsíveis**, e não há uma fórmula que
+os localize. Um serviço de filmes, por exemplo, pode guardar numa matriz a nota, de 1
+a 5, que cada usuário deu a cada filme: com milhões de usuários e milhares de filmes,
+cada usuário avaliou só alguns, e quase todos os elementos são 0 (não avaliado).
 
-Uma possível representação é guardar, para cada elemento relevante, uma **tupla** com a
-linha, a coluna e o valor do elemento. O programa a seguir, em Pascal, mostra essa
-representação, com um vetor de até 10 tuplas, lidas do teclado:
+Uma representação simples guarda, para cada elemento relevante, uma **tupla** com a
+linha, a coluna e o valor. A consulta procura a tupla com a linha e a coluna
+pedidas; se não a encontrar, o elemento é nulo. A atribuição tem três casos: se a
+tupla existe, o valor é trocado, ou, se o novo valor for zero, a tupla é removida
+(a última tupla do vetor ocupa o seu lugar); se não existe e o valor não é zero, uma
+tupla nova é acrescentada no fim:
 
-```text
-program matriz_esparsa;
-type tupla = record
-               i, j  : integer;
-               valor : real;
-             end;
+```{.c #mat-esparsa}
+#include <stdio.h>
 
-var Mesparsa : array [1..10] of tupla;
-    x, i, j, valor : integer;
-begin
-     for x := 1 to 10 do
-     begin
-          write ('i? '); readln (i);
-          write ('j? '); readln (j);
-          write ('valor? '); readln (valor);
-          Mesparsa[x].i := i;
-          Mesparsa[x].j := j;
-          Mesparsa[x].valor := valor;
-     end;
-end.
+#define LIN 6                    /* usuarios */
+#define COL 8                    /* filmes */
+#define MAX 20                   /* elementos nao nulos */
+
+typedef struct {
+    int i, j, v;
+} tupla;
+
+typedef struct {
+    int n;                       /* tuplas em uso */
+    tupla t[MAX];
+} matesp;
+
+void inicia(matesp *M) {
+    M->n = 0;
+}
+
+/* indice da tupla (i, j) em M->t, ou -1 se ela nao existe */
+int busca(matesp *M, int i, int j) {
+    int k;
+    for (k = 0; k < M->n; k++)
+        if (M->t[k].i == i && M->t[k].j == j)
+            return k;
+    return -1;
+}
+
+int consulta(matesp *M, int i, int j) {
+    int k = busca(M, i, j);
+    return k >= 0 ? M->t[k].v : 0;
+}
+
+void atribui(matesp *M, int i, int j, int v) {
+    int k = busca(M, i, j);
+    if (k >= 0) {
+        if (v != 0)
+            M->t[k].v = v;                /* muda o valor */
+        else
+            M->t[k] = M->t[--M->n];       /* remove a tupla */
+    } else if (v != 0) {
+        if (M->n == MAX)
+            printf("Matriz cheia!\n");
+        else {
+            M->t[M->n].i = i;             /* nova tupla */
+            M->t[M->n].j = j;
+            M->t[M->n].v = v;
+            M->n++;
+        }
+    }
+}
 ```
 
-Para consultar o elemento $[i, j]$ nessa representação, é preciso procurar no vetor a
-tupla com a linha $i$ e a coluna $j$; se ela não existir, o elemento é nulo. Com
-alocação dinâmica (@sec-listas), é possível desenvolver representações de matrizes
-esparsas que armazenam somente os valores relevantes, sem um limite fixo de elementos.
+O programa principal lê as notas, linha, coluna e valor, e mostra a matriz, com um
+ponto nos filmes não avaliados. A entrada dá ao usuário 2 a nota 2 para o filme 6 e,
+depois, a nota 0, que apaga a avaliação:
+
+```{.c .executavel inclui="mat-esparsa" entrada="0 1 5\n0 4 3\n1 1 4\n3 0 5\n3 4 4\n3 7 1\n5 2 3\n2 6 2\n2 6 0\n4 4 5"}
+//... incluir aqui o tipo matesp e as suas operacoes
+int main(void) {
+    matesp notas;
+    int i, j, v;
+
+    inicia(&notas);
+    while (scanf("%d %d %d", &i, &j, &v) == 3)
+        atribui(&notas, i, j, v);
+    printf("%10s", "");
+    for (j = 0; j < COL; j++)
+        printf(" F%d", j);
+    printf("\n");
+    for (i = 0; i < LIN; i++) {
+        printf("usuario %d:", i);
+        for (j = 0; j < COL; j++)
+            if (consulta(&notas, i, j))
+                printf("%3d", consulta(&notas, i, j));
+            else
+                printf("  .");
+        printf("\n");
+    }
+    printf("%d tuplas, %d bytes; a matriz completa ocuparia %d\n",
+           notas.n, (int) (notas.n * sizeof(tupla)),
+           (int) (LIN * COL * sizeof(int)));
+    return 0;
+}
+```
+
+Cada tupla ocupa três inteiros, e a representação só economiza espaço quando menos de
+um terço dos elementos é relevante. O preço é o tempo: a consulta examina as tuplas
+uma a uma, e, para descobrir que um elemento é nulo, precisa examinar **todas**. Com
+as estruturas dos próximos capítulos, como as listas encadeadas (@sec-listas), é
+possível organizar as tuplas por linha e por coluna, sem um limite fixo de elementos
+e com buscas mais curtas.
 
 ::: {.simulador tipo="matriz" modo="esparsa" tamanho="5" valores="2,0,5 0,1,3 4,2,7 1,3,8 3,3,1"}
 **Uma matriz esparsa $5 \times 5$ com 5 tuplas.** Cada consulta procura a tupla,
 uma a uma (as examinadas ficam em amarelo); um elemento nulo só é descoberto depois
 de examinar todas.
 :::
+
+### Resumo
+
+A @tbl-matrizes-especiais compara o espaço ocupado pelas representações deste
+capítulo, para uma matriz $N \times N$. Em todas, exceto a esparsa, a consulta leva
+um tempo constante, independente de $N$: é só uma conta e um acesso ao vetor.
+
+| Matriz             | Elementos guardados | Posição de $M[i][j]$ no vetor             |
+|:-------------------|:-------------------:|:------------------------------------------|
+| completa           | $N^2$               | $i N + j$                                 |
+| diagonal           | $N$                 | $i$, se $i = j$                           |
+| triangular inferior| $N(N+1)/2$          | $i(i+1)/2 + j$, se $i \geq j$             |
+| simétrica          | $N(N+1)/2$          | a da triangular, trocando $i$ e $j$ se $i < j$ |
+| tridiagonal        | $3N - 2$            | $2i + j$, se $\lvert i - j \rvert \leq 1$ |
+| esparsa            | 3 por elemento não nulo | procurada entre as tuplas             |
+
+: Representações de uma matriz $N \times N$. {#tbl-matrizes-especiais}
 
 ::: {.simulador tipo="matriz" modo="triangular" tamanho="5" controles="completo"}
 **Experimente.** Escolha o tipo de matriz e o tamanho e clique em Percorrer; ou
@@ -460,22 +547,31 @@ clique num elemento da matriz para ver onde ele está no vetor.
 
 ## Exercícios
 
-1. Implemente as funções `CONSUL` e `ATRIB` para as representações lineares das
-   matrizes especiais: triangular, simétrica, antissimétrica e tridiagonal.
-2. Codifique em linguagem C o programa de representação de matriz esparsa.
-3. Implemente as rotinas `CONSUL` e `ATRIB` para a representação da matriz esparsa,
-   usando a estrutura sugerida. O que `ATRIB` deve fazer quando o valor atribuído for
-   zero?
-4. Deduza a fórmula da representação linear de uma matriz Pascal declarada como
-   `array [a..b, c..d] of integer`, em que os índices não começam em 1.
-5. Deduza a fórmula que dá a posição de $M[i, j]$ no vetor $T$ para uma matriz
+1. Implemente as operações `consulta` e `atribui` para as matrizes triangular
+   inferior, antissimétrica e tridiagonal, no estilo das matrizes diagonal e
+   simétrica, e teste cada uma com um programa que leia os elementos relevantes e
+   mostre a matriz completa.
+2. Numa tabela de distâncias, a diagonal é sempre nula. Altere a representação da
+   matriz simétrica para guardar só os elementos **abaixo** da diagonal. Quantas
+   posições ela passa a ocupar? Qual é a nova fórmula?
+3. Deduza a fórmula que dá a posição de $M[i][j]$ no vetor $T$ para uma matriz
    **triangular superior** $N \times N$, guardada linha por linha, com índices a partir
    de 0.
-6. Quantas posições ocupa uma matriz tridiagonal $100 \times 100$ representada por um
-   vetor? Qual é a economia em relação à matriz completa?
-7. Escreva um programa em C que declare uma matriz `int m[2][3][4]` e mostre que o
+4. Deduza a fórmula da representação linear de uma matriz Pascal declarada como
+   `array [a..b, c..d] of integer`, guardada por linhas, e, depois, a de uma matriz
+   com os mesmos índices guardada por colunas.
+5. Quantas posições ocupa uma matriz tridiagonal $100 \times 100$ representada por um
+   vetor? E uma matriz faixa $100 \times 100$ com $b = 2$? Deduza a fórmula da posição
+   de $M[i][j]$ na matriz faixa.
+6. Escreva um programa em C que declare uma matriz `int m[2][3][4]` e mostre que o
    elemento `m[i][j][k]` ocupa a posição `i*12 + j*4 + k` do vetor que começa no
    endereço `&m[0][0][0]`.
+7. Escreva duas versões de uma função que some todos os elementos de uma matriz
+   `double m[2000][2000]`, uma percorrendo-a por linhas e a outra por colunas, e meça
+   o tempo de cada uma com a função `clock`, de `time.h`. Explique a diferença.
+8. Na matriz esparsa, mantenha as tuplas ordenadas por linha e, dentro da linha, por
+   coluna. O que muda nas operações `consulta` e `atribui`? Escreva uma função que
+   some duas matrizes esparsas percorrendo as duas sequências de tuplas uma única vez.
 
 ## Atividades
 

@@ -1,167 +1,293 @@
 ## Matrizes {#sec-java-matrizes}
 
 Versões em Java dos programas do @sec-matrizes. Cada programa é uma classe completa, que
-deve ficar num arquivo com o nome da classe (por exemplo, `Sinais.java`). Os dados ficam
-em campos privados do objeto e as operações são métodos de instância; o método `main` só
-cria o objeto e chama os seus métodos. As saídas são iguais às dos programas em C.
+deve ficar num arquivo com o nome da classe (por exemplo, `Distancias.java`). Os dados
+ficam em campos privados do objeto e as operações são métodos de instância; o método
+`main` só cria o objeto e chama os seus métodos. As saídas são iguais às dos programas em
+C.
 
-### Matrizes nas linguagens de programação
+### Matrizes em Java
 
-A matriz de sinais dos quadrantes, com 4 linhas e 2 colunas. Em Java, uma matriz
-bidimensional é um vetor de vetores, e os seus valores podem ser dados na declaração,
-como em C. A matriz é um campo do objeto, e o método `mostra` imprime a tabela:
+A tabela de distâncias. Em Java, uma matriz bidimensional é um **vetor de vetores**:
+`dist` é um vetor de 5 referências, cada uma para um vetor de 5 inteiros, a sua linha.
+As linhas não ficam necessariamente em posições consecutivas da memória, e nem precisam
+ter o mesmo tamanho. Cada vetor sabe o seu tamanho, e por isso os laços usam
+`dist.length`, o número de linhas, e `dist[i].length`, o número de colunas da linha
+`i`:
 
 ```java
-public class Sinais {
+public class Distancias {
 
-    private final char[][] sinais = {{'+', '+'}, {'-', '+'}, {'-', '-'}, {'+', '-'}};
+    private final String[] cidade = {"Alfenas", "Varginha",
+        "Tres Coracoes", "Lavras", "Pocos de Caldas"};
+    private final int[][] dist = {{  0,  80, 105, 135, 115},
+                                  { 80,   0,  30,  90, 190},
+                                  {105,  30,   0,  75, 210},
+                                  {135,  90,  75,   0, 250},
+                                  {115, 190, 210, 250,   0}};
 
     public void mostra() {
-        int i, j;
-        System.out.printf("             X Y\n");
-        for (i = 0; i < 4; i++) {
-            System.out.printf("Quadrante %d: ", i + 1);
-            for (j = 0; j < 2; j++)
-                System.out.printf("%c ", sinais[i][j]);
+        System.out.printf("%16s", "");
+        for (String c : cidade)
+            System.out.printf("%5.4s", c);
+        System.out.printf("\n");
+        for (int i = 0; i < dist.length; i++) {
+            System.out.printf("%-16s", cidade[i]);
+            for (int j = 0; j < dist[i].length; j++)
+                System.out.printf("%5d", dist[i][j]);
             System.out.printf("\n");
         }
+        System.out.printf("De %s a %s: %d km\n",
+                cidade[3], cidade[4], dist[3][4]);
     }
 
     public static void main(String[] args) {
-        Sinais s = new Sinais();
-        s.mostra();
+        new Distancias().mostra();
     }
 }
 ```
 
-O vetor de registros com os campos `x` e `y`. O registro é a classe `Sinal`, aninhada em
-`SinaisRegistro` (o `static` de `static class` só diz que um `Sinal` não depende de um
-objeto da classe externa), e cada elemento do vetor é um objeto dessa classe, criado com
-`new`. Os campos de `Sinal` são privados, mas a classe externa pode usá-los:
+### Representação linear
 
-```java
-public class SinaisRegistro {
-
-    private static class Sinal {
-        private final char x, y;
-
-        Sinal(char x, char y) {
-            this.x = x;
-            this.y = y;
-        }
-    }
-
-    private final Sinal[] sinais = {new Sinal('+', '+'), new Sinal('-', '+'),
-                                    new Sinal('-', '-'), new Sinal('+', '-')};
-
-    public void mostra() {
-        int i;
-        System.out.printf("             X Y\n");
-        for (i = 0; i < 4; i++) {
-            System.out.printf("Quadrante %d: ", i + 1);
-            System.out.printf("%c %c\n", sinais[i].x, sinais[i].y);
-        }
-    }
-
-    public static void main(String[] args) {
-        SinaisRegistro s = new SinaisRegistro();
-        s.mostra();
-    }
-}
-```
-
-### Representação linear de matrizes
-
-O programa que mostra a matriz por meio de um vetor, com a fórmula `i * 4 + j`. Java não
-tem ponteiros nem permite ver a área de memória de uma matriz como um vetor, como faz a
-conversão `(int *) matriz` do C; por isso, o método `lineariza` copia as linhas da
-matriz para o vetor, uma depois da outra (com `System.arraycopy`), que é a forma como o C
-as guarda na memória, e o método `mostra` percorre o vetor:
+Como uma matriz Java não é guardada como um único vetor, a representação linear do
+capítulo pode ser feita à mão: a classe `MatrizLinear` guarda os elementos num único
+vetor de `linhas * colunas` posições e usa a fórmula $k = i \cdot C + j$ nas operações
+`consulta` e `atribui`. É assim que muitas bibliotecas numéricas guardam matrizes
+grandes, para que os elementos fiquem de fato em posições consecutivas:
 
 ```java
 public class MatrizLinear {
 
-    private final int[][] matriz = {{12, 13, 14, 15}, {23, 24, 35, 54}, {45, 34, 78, 65}};
-    private final int[] vetor = new int[3 * 4];
+    private final int linhas, colunas;
+    private final int[] v;           /* a matriz, linha por linha */
 
-    public void lineariza() {
-        int i;
-        for (i = 0; i < 3; i++)  // linha i nas posicoes i*4 a i*4+3
-            System.arraycopy(matriz[i], 0, vetor, i * 4, 4);
+    public MatrizLinear(int linhas, int colunas) {
+        this.linhas = linhas;
+        this.colunas = colunas;
+        v = new int[linhas * colunas];
+    }
+
+    public int consulta(int i, int j) {
+        return v[i * colunas + j];
+    }
+
+    public void atribui(int i, int j, int x) {
+        v[i * colunas + j] = x;
     }
 
     public void mostra() {
-        int i, j;
-        for (i = 0; i < 3; i++) {
-            for (j = 0; j < 4; j++)
-                System.out.printf("%d ", vetor[i * 4 + j]);
+        for (int i = 0; i < linhas; i++) {
+            for (int j = 0; j < colunas; j++)
+                System.out.printf("%4d", consulta(i, j));
             System.out.printf("\n");
         }
     }
 
     public static void main(String[] args) {
-        MatrizLinear m = new MatrizLinear();
-        m.lineariza();
+        int[] valores = {12, 13, 14, 15, 23, 24, 35, 54,
+                         45, 34, 78, 65};
+        MatrizLinear m = new MatrizLinear(3, 4);
+        for (int k = 0; k < valores.length; k++)
+            m.atribui(k / 4, k % 4, valores[k]);
         m.mostra();
+        System.out.printf("m[2][1] = %d, posicao %d do vetor\n",
+                m.consulta(2, 1), 2 * 4 + 1);
     }
 }
 ```
 
 ### Matriz diagonal
 
-A matriz diagonal é a classe `MatrizDiagonal`: o tipo `matdiag` vira o campo privado `M`,
-um vetor de `N` inteiros (`int[]`), e as funções `CONSUL` e `ATRIB` viram métodos do
-objeto, que não recebem mais a matriz como parâmetro (a chamada `ATRIB(MD, i, i, x)` do C
-vira `MD.ATRIB(i, i, x)`). O programa principal cria a matriz `MD` com `new`, e a leitura
-do teclado é feita com um `Scanner`:
+O tipo `matdiag` vira a classe `MatrizDiagonal`, com o vetor `d` e o tamanho `n` em
+campos privados. Como os dados estão no objeto, as operações não recebem mais a matriz
+como parâmetro: a chamada `atribui(&M, i, i, x)` do C vira `M.atribui(i, i, x)`, e o
+tamanho da matriz é escolhido ao criar o objeto, em vez de ser uma constante:
 
 ```java
 import java.util.Scanner;
 
 public class MatrizDiagonal {
 
-    static final int N = 3;
+    private final int n;
+    private final int[] d;           /* so a diagonal principal */
 
-    private final int[] M = new int[N];  // so a diagonal
-
-    // metodo correspondente a expressao M[i][j], na matriz completa
-    public int CONSUL(int i, int j) {
-        if (i >= 0 && i < N && j >= 0 && j < N) {
-            if (i == j)
-                return M[i];
-            else
-                return 0;
-        }
-        System.out.println("Indices Invalidos!");
-        return 0;
+    public MatrizDiagonal(int n) {
+        this.n = n;
+        d = new int[n];
     }
 
-    // metodo correspondente a atribuicao M[i][j] = v, na matriz completa
-    public void ATRIB(int i, int j, int v) {
-        if (i >= 0 && i < N && j >= 0 && j < N) {
-            if (i == j)
-                M[i] = v;
-            else if (v != 0)
-                System.out.println("Valor invalido");
-        } else
-            System.out.println("Indices Invalidos!");
+    private boolean valido(int i, int j) {
+        return i >= 0 && i < n && j >= 0 && j < n;
+    }
+
+    public int consulta(int i, int j) {
+        if (!valido(i, j)) {
+            System.out.printf("Indices invalidos!\n");
+            return 0;
+        }
+        return i == j ? d[i] : 0;
+    }
+
+    public void atribui(int i, int j, int v) {
+        if (!valido(i, j))
+            System.out.printf("Indices invalidos!\n");
+        else if (i == j)
+            d[i] = v;
+        else if (v != 0)
+            System.out.printf(
+                "Fora da diagonal, so o valor 0 e aceito!\n");
     }
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        MatrizDiagonal MD = new MatrizDiagonal();
-        int i, j;
-        for (i = 0; i < N; i++) {
-            int x;
-            System.out.printf("M[%d,%d]? ", i, i);
-            x = sc.nextInt();
-            MD.ATRIB(i, i, x);
-        }
-        for (i = 0; i < N; i++) {
-            for (j = 0; j < N; j++)
-                System.out.printf("%4d", MD.CONSUL(i, j));
+        MatrizDiagonal M = new MatrizDiagonal(3);
+        for (int i = 0; i < 3; i++)
+            M.atribui(i, i, sc.nextInt());
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++)
+                System.out.printf("%4d", M.consulta(i, j));
             System.out.printf("\n");
         }
+        M.atribui(0, 2, 4);
+    }
+}
+```
+
+### Matriz simétrica
+
+A tabela de distâncias guardada como matriz simétrica. O método privado `posicao` aplica
+a fórmula da matriz triangular, trocando os papéis de `i` e `j` acima da diagonal. O
+programa lê as linhas da entrada enquanto houver inteiros, com `hasNextInt`:
+
+```java
+import java.util.Scanner;
+
+public class MatrizSimetrica {
+
+    private final int n;
+    private final int[] t;           /* triangulo inferior */
+
+    public MatrizSimetrica(int n) {
+        this.n = n;
+        t = new int[n * (n + 1) / 2];
+    }
+
+    private int posicao(int i, int j) {
+        if (i < j)                   /* acima da diagonal */
+            return j * (j + 1) / 2 + i;
+        return i * (i + 1) / 2 + j;
+    }
+
+    public int consulta(int i, int j) {
+        return t[posicao(i, j)];
+    }
+
+    public void atribui(int i, int j, int v) {
+        t[posicao(i, j)] = v;
+    }
+
+    public void mostra() {
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++)
+                System.out.printf("%5d", consulta(i, j));
+            System.out.printf("\n");
+        }
+        System.out.printf("%d posicoes, em vez de %d\n",
+                t.length, n * n);
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        MatrizSimetrica D = new MatrizSimetrica(5);
+        while (sc.hasNextInt())
+            D.atribui(sc.nextInt(), sc.nextInt(), sc.nextInt());
+        D.mostra();
+    }
+}
+```
+
+### Matriz esparsa
+
+A tupla é a classe `Tupla`, aninhada em `MatrizEsparsa` (o `static` de `static class`
+só diz que uma `Tupla` não depende de um objeto da classe externa). O vetor `t` guarda
+referências para tuplas: uma tupla nova é criada com `new` ao ser acrescentada, e a
+removida, que deixa de ser referenciada, é recolhida pelo coletor de lixo:
+
+```java
+import java.util.Scanner;
+
+public class MatrizEsparsa {
+
+    private static class Tupla {
+        final int i, j;
+        int v;
+
+        Tupla(int i, int j, int v) {
+            this.i = i;
+            this.j = j;
+            this.v = v;
+        }
+    }
+
+    private final int linhas, colunas;
+    private final Tupla[] t;
+    private int n;                   /* tuplas em uso */
+
+    public MatrizEsparsa(int linhas, int colunas, int max) {
+        this.linhas = linhas;
+        this.colunas = colunas;
+        t = new Tupla[max];
+    }
+
+    private int busca(int i, int j) {
+        for (int k = 0; k < n; k++)
+            if (t[k].i == i && t[k].j == j)
+                return k;
+        return -1;
+    }
+
+    public int consulta(int i, int j) {
+        int k = busca(i, j);
+        return k >= 0 ? t[k].v : 0;
+    }
+
+    public void atribui(int i, int j, int v) {
+        int k = busca(i, j);
+        if (k >= 0) {
+            if (v != 0)
+                t[k].v = v;
+            else
+                t[k] = t[--n];       /* remove a tupla */
+        } else if (v != 0) {
+            if (n == t.length)
+                System.out.printf("Matriz cheia!\n");
+            else
+                t[n++] = new Tupla(i, j, v);
+        }
+    }
+
+    public void mostra() {
+        System.out.printf("%10s", "");
+        for (int j = 0; j < colunas; j++)
+            System.out.printf(" F%d", j);
+        System.out.printf("\n");
+        for (int i = 0; i < linhas; i++) {
+            System.out.printf("usuario %d:", i);
+            for (int j = 0; j < colunas; j++) {
+                int v = consulta(i, j);
+                System.out.printf(v != 0 ? "%3d" : "  .", v);
+            }
+            System.out.printf("\n");
+        }
+        System.out.printf("%d tuplas\n", n);
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        MatrizEsparsa notas = new MatrizEsparsa(6, 8, 20);
+        while (sc.hasNextInt())
+            notas.atribui(sc.nextInt(), sc.nextInt(), sc.nextInt());
+        notas.mostra();
     }
 }
 ```

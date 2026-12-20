@@ -13,7 +13,7 @@
 //
 // Mostra a matriz completa e o vetor que a representa, ligando cada elemento
 // da matriz à sua posição no vetor, com a fórmula do livro. Nos modos das
-// matrizes especiais, percorre a matriz com CONSUL, como o programa principal
+// matrizes especiais, percorre a matriz com consulta, como o programa principal
 // da matriz diagonal.
 // =========================================================================
 (function () {
@@ -95,13 +95,13 @@
     if (!so) quadro(intro);
     const consulta = (i, j) => {
       const p = m.pos(i, j), v = m.valor(i, j);
-      const ref = m.tipo === "linear" ? `M[${ix(i)}][${ix(j)}]` : `CONSUL(M, ${i}, ${j})`;
+      const ref = m.tipo === "linear" ? `M[${ix(i)}][${ix(j)}]` : `consulta(M, ${i}, ${j})`;
       if (m.tipo === "esparsa") {
         const ate = p ? p.k : m.ne - 1;
         const comps = ate + 1;
         quadro(p ? `${ref}: a busca compara a linha e a coluna das tuplas, uma a uma, e encontra (${i}, ${j}) na posição ${p.k}, ` +
           `com ${comps} comparaç${comps > 1 ? "ões" : "ão"}: devolve ${v}.`
-          : `${ref}: a busca examina as ${m.ne} tuplas e não encontra (${i}, ${j}): o elemento é nulo, e CONSUL devolve 0.`,
+          : `${ref}: a busca examina as ${m.ne} tuplas e não encontra (${i}, ${j}): o elemento é nulo, e consulta devolve 0.`,
         { sel: [i, j], k: p ? p.k : null, busca: ate, formula: `comparações: <b>${comps}</b>` });
         return;
       }
