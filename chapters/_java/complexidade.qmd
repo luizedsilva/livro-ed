@@ -1,41 +1,189 @@
 ## Complexidade de algoritmos {#sec-java-complexidade}
 
-Versões em Java dos trechos de código do @sec-complexidade.
+Versões em Java dos programas do @sec-complexidade. As saídas são iguais às dos
+programas em C.
 
-O trecho que inverte uma sequência `S` de `n` elementos é o mesmo em Java, supondo
-`S` declarado como vetor de inteiros (`int[] S`) e `i`, `n` e `temp` como inteiros:
+### O problema dos repetidos
 
-```java
-for (i = 0; i < n / 2; i++) {
-    temp = S[i];
-    S[i] = S[n - i - 1];
-    S[n - i - 1] = temp;
-}
-```
-
-A função `MAX`, que encontra o maior elemento de um vetor de inteiros, vira um método de
-instância de uma classe, aqui chamada `Algoritmos`; o parâmetro `int *A` passa a ser uma
-referência a um vetor, `int[] A`:
+O contador de comparações é um campo do objeto, `comp`, em vez de uma variável global.
+Como em Java um vetor conhece o próprio tamanho, `v.length`, o tamanho `n` lido da
+entrada é usado só para criar o vetor do tamanho certo:
 
 ```java
-class Algoritmos {
+import java.util.Scanner;
 
-    public int MAX(int[] A, int n) {
-        int i, temp = A[0];
-        for (i = 1; i < n; i++)
-            if (temp < A[i])
-                temp = A[i];
-        return temp;
+public class Repetidos {
+
+    private int comp = 0;          /* comparacoes entre elementos */
+
+    public boolean repetido(int[] v, int n) {
+        for (int i = 0; i < n - 1; i++)
+            for (int j = i + 1; j < n; j++) {
+                comp++;
+                if (v[i] == v[j])
+                    return true;
+            }
+        return false;
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int n;
+        while (in.hasNextInt() && (n = in.nextInt()) > 0) {
+            int[] v = new int[n];
+            for (int i = 0; i < n; i++)
+                v[i] = in.nextInt();
+            Repetidos r = new Repetidos();
+            boolean tem = r.repetido(v, n);
+            System.out.printf("n = %d: %s, %d %s\n", n,
+                    tem ? "tem repetido" : "sem repetidos", r.comp,
+                    r.comp == 1 ? "comparacao" : "comparacoes");
+        }
     }
 }
 ```
 
-O método é chamado sobre um objeto da classe, criado com `new`:
+### Os três algoritmos
+
+A árvore de busca usa uma inserção iterativa, que desce guardando o nó atual `a` e,
+ao encontrar o filho vazio, pendura nele o nó novo; como Java não tem ponteiro para
+ponteiro, não há como guardar o endereço do campo a alterar, como faz a versão em C. O
+vetor de marcas é um `boolean[]`, que Java cria com todas as posições `false`.
+
+O gerador `sorteia` repete os cálculos do C com `int`, que em Java tem sempre 32 bits
+e, no estouro, perde os bits mais altos, como o `unsigned` do C. O deslocamento
+`>>>` preenche com zeros à esquerda, como o deslocamento de um `unsigned`, e por isso
+os sorteios e os embaralhamentos são os mesmos:
 
 ```java
-Algoritmos alg = new Algoritmos();
-int maior = alg.MAX(A, n);
+public class Compara {
+
+    private int comp;              /* comparacoes entre elementos */
+
+    public boolean pares(int[] v) {
+        int n = v.length;
+        for (int i = 0; i < n - 1; i++)
+            for (int j = i + 1; j < n; j++) {
+                comp++;
+                if (v[i] == v[j])
+                    return true;
+            }
+        return false;
+    }
+
+    private static class No {
+        int info;
+        No esq, dir;
+
+        No(int info) {
+            this.info = info;
+        }
+    }
+
+    public boolean arvore(int[] v) {
+        No raiz = null;
+        for (int x : v) {
+            if (raiz == null) {
+                raiz = new No(x);
+                continue;
+            }
+            No a = raiz;
+            while (true) {         /* desce ate achar x ou um lugar */
+                comp++;
+                if (x == a.info)
+                    return true;
+                if (x < a.info) {
+                    if (a.esq == null) {
+                        a.esq = new No(x);
+                        break;
+                    }
+                    a = a.esq;
+                } else {
+                    if (a.dir == null) {
+                        a.dir = new No(x);
+                        break;
+                    }
+                    a = a.dir;
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean marcas(int[] v, int m) {
+        boolean[] visto = new boolean[m];  /* todos false */
+        for (int x : v) {
+            comp++;
+            if (visto[x])
+                return true;
+            visto[x] = true;
+        }
+        return false;
+    }
+
+    private int semente = 2024;
+
+    /* um numero de 0 a k - 1, igual ao da versao em C */
+    private int sorteia(int k) {
+        semente = semente * 1103515245 + 12345;
+        return (semente >>> 16) % k;
+    }
+
+    public void executa() {
+        System.out.printf("%6s %12s %12s %12s\n", "n", "pares",
+                "arvore", "marcas");
+        for (int n = 1000; n <= 8000; n *= 2) {
+            int[] v = new int[n];
+            for (int i = 0; i < n; i++)
+                v[i] = i;
+            for (int i = n - 1; i > 0; i--) {
+                int j = sorteia(i + 1);
+                int t = v[i]; v[i] = v[j]; v[j] = t;
+            }
+            System.out.printf("%6d", n);
+            comp = 0;
+            pares(v);
+            System.out.printf(" %12d", comp);
+            comp = 0;
+            arvore(v);
+            System.out.printf(" %12d", comp);
+            comp = 0;
+            marcas(v, n);
+            System.out.printf(" %12d\n", comp);
+        }
+    }
+
+    public static void main(String[] args) {
+        new Compara().executa();
+    }
+}
 ```
 
-Em Java, o tamanho do vetor também poderia ser obtido de `A.length`; o parâmetro `n`
-foi mantido para que o método fique igual à função em C.
+### Os trechos do capítulo
+
+O trecho que inverte uma sequência e a função `maximo` viram métodos de uma classe,
+aqui chamada `Algoritmos`. O parâmetro `int v[]` passa a ser uma referência a um vetor,
+`int[] v`, e o método é chamado sobre um objeto da classe:
+`new Algoritmos().maximo(v, n)`.
+
+```java
+class Algoritmos {
+
+    public void inverte(int[] S, int n) {
+        int i, temp;
+        for (i = 0; i < n / 2; i++) {
+            temp = S[i];
+            S[i] = S[n - i - 1];
+            S[n - i - 1] = temp;
+        }
+    }
+
+    public int maximo(int[] v, int n) {
+        int i, maior = v[0];
+        for (i = 1; i < n; i++)
+            if (v[i] > maior)
+                maior = v[i];
+        return maior;
+    }
+}
+```

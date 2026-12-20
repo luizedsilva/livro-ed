@@ -1,48 +1,106 @@
 # Complexidade de algoritmos {#sec-complexidade}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Entender por que medimos o custo de um algoritmo pela sua função de complexidade
+- Medir o custo de um algoritmo pela sua função de complexidade
 - Distinguir melhor caso, pior caso e caso médio
 - Definir e usar as notações $O$, $\Omega$ e $\Theta$
-- Reconhecer as ordens de complexidade mais comuns
+- Reconhecer as ordens de complexidade mais comuns e o seu efeito na prática
 - Entender o que é um limite inferior e um algoritmo ótimo
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — complexidade.tex. -->
 
-Para a maioria dos problemas, não basta encontrar um algoritmo que os resolva. Duas
-características importantes de um algoritmo devem ser observadas: o **tempo** necessário
-para a sua execução e o **espaço** de memória que ele ocupa enquanto executa. Os
-capítulos seguintes deste livro apresentam vários algoritmos para um mesmo problema
-(ordenar um vetor, pesquisar uma chave numa árvore), e só podemos escolher entre eles
-se soubermos comparar os seus custos.
+Uma comissão organiza um concurso com milhares de inscritos, e cada inscrito recebe um
+número. Antes de imprimir as listas de chamada, a comissão quer saber se algum número
+foi atribuído a duas pessoas por engano. O problema é simples: **há valores repetidos
+num vetor?** Há várias formas de resolvê-lo, e todas dão a resposta certa. Mas, com
+dez mil inscritos, uma delas faz cerca de 50 milhões de comparações, e outra, dez mil.
 
-O tempo de execução pode ser medido por métodos **empíricos** ou **analíticos**. O
-método empírico considera o tempo de execução propriamente dito: o programa é executado
-e cronometrado. Por isso, o resultado depende do computador usado, do compilador e até
-da carga do sistema no momento da medição. O método analítico tenta determinar uma
-expressão matemática que represente o tempo de execução do algoritmo; assim, ele é
-independente do computador e da linguagem usada na implementação.
+Para a maioria dos problemas, portanto, não basta encontrar um algoritmo que os
+resolva. Duas características do algoritmo precisam ser observadas: o **tempo** que
+ele leva para executar e o **espaço** de memória que ocupa. Os capítulos seguintes
+apresentam vários algoritmos para o mesmo problema, como ordenar um vetor ou pesquisar
+uma chave numa árvore, e só é possível escolher entre eles sabendo comparar os seus
+custos. Este capítulo apresenta as ferramentas para essa comparação.
 
-Normalmente, determinar a expressão matemática pelo método analítico não é uma tarefa
-simples. Por isso, adotamos duas simplificações no modelo:
+## Medindo o custo de um algoritmo
 
-- supomos que a quantidade de dados manipulados pelo algoritmo seja suficientemente
-  grande;
-- desconsideramos as constantes aditivas e multiplicativas da expressão matemática.
+O tempo de execução pode ser medido de duas formas. O método **empírico** executa o
+programa e mede o tempo com um cronômetro; o resultado, porém, depende do computador,
+do compilador e até dos outros programas em execução no momento da medida. O método
+**analítico** procura uma expressão matemática para o custo do algoritmo, que não
+depende do computador nem da linguagem de programação.
 
-Para medir o custo de execução de um algoritmo pelo método analítico, é comum definir
-uma **função de custo**, ou **função de complexidade**, $f$, em que $f(n)$ é a medida
-do custo necessário para resolver um problema de tamanho $n$ [@ziviani1999]. Se $f(n)$ é a quantidade
-de tempo necessária para resolver o problema de tamanho $n$, $f$ é a função de
-**complexidade de tempo**; se $f(n)$ é a quantidade de memória necessária, $f$ é a
-função de **complexidade de espaço**.
+Para isso, define-se uma **função de complexidade** $f$, em que $f(n)$ é o custo do
+algoritmo para resolver um problema de **tamanho** $n$ [@ziviani1999]. O tamanho é a
+quantidade de dados de entrada: no problema dos repetidos, o número de elementos do
+vetor. Se $f(n)$ mede o tempo, $f$ é a função de **complexidade de tempo**; se mede a
+memória, é a função de **complexidade de espaço**. Em vez de medir o tempo em
+segundos, conta-se quantas vezes o algoritmo executa a sua operação mais importante,
+como uma comparação ou uma atribuição.
 
-Para entender por que as constantes e os termos de menor ordem podem ser desprezados
-quando $n$ é grande, suponha que, ao analisar um algoritmo de busca de pares
-repetidos numa lista, concluímos que ele executa $2n^2 + 100n + 1000$ operações para
-uma lista de $n$ elementos: $2n^2$ comparações entre os pares, $100n$ operações de
-leitura e preparação de cada elemento e $1000$ operações fixas de inicialização. A
+A forma mais direta de procurar repetidos é comparar cada elemento com todos os que
+vêm depois dele. O programa a seguir faz isso e conta, na variável global `comp`, as
+comparações entre elementos. Ele lê vários vetores, cada um precedido do seu tamanho,
+até ler um tamanho zero:
+
+```{.c .executavel entrada="8\n15 8 23 4 42 16 9 31\n8\n8 8 23 4 42 16 9 31\n8\n15 8 23 4 42 16 31 31\n0"}
+#include <stdio.h>
+
+#define MAX 100
+
+int comp = 0;                      /* comparacoes entre elementos */
+
+/* compara cada elemento com todos os que vem depois dele */
+int repetido(int v[], int n) {
+    int i, j;
+    for (i = 0; i < n - 1; i++)
+        for (j = i + 1; j < n; j++) {
+            comp++;
+            if (v[i] == v[j])
+                return 1;
+        }
+    return 0;
+}
+
+int main(void) {
+    int v[MAX], n, i, r;
+    while (scanf("%d", &n) == 1 && n > 0 && n <= MAX) {
+        for (i = 0; i < n; i++)
+            scanf("%d", &v[i]);
+        comp = 0;
+        r = repetido(v, n);        /* antes de mostrar comp */
+        printf("n = %d: %s, %d %s\n", n,
+               r ? "tem repetido" : "sem repetidos", comp,
+               comp == 1 ? "comparacao" : "comparacoes");
+    }
+    return 0;
+}
+```
+
+O primeiro vetor não tem repetidos, e o programa faz 28 comparações. Para contá-las
+sem executar o programa, observe que o elemento da posição $i$ é comparado com os
+$n - 1 - i$ elementos seguintes. Sem repetidos, o total é
+
+$$
+f(n) = (n - 1) + (n - 2) + \cdots + 1 + 0 = \frac{n(n-1)}{2},
+$$
+
+e, com $n = 8$, $f(8) = 8 \cdot 7 / 2 = 28$. Com dez mil elementos, seriam
+$10\,000 \cdot 9\,999 / 2$, quase 50 milhões de comparações.
+
+### Só o termo dominante importa
+
+Determinar a função exata de um algoritmo nem sempre é simples, e quase nunca é
+necessário. A análise adota duas simplificações:
+
+- supõe que a quantidade de dados seja grande;
+- desconsidera as constantes que somam ou multiplicam os termos da função.
+
+Para ver por que, suponha que a análise de um programa completo para o problema dos
+repetidos, que além de comparar os pares também lê e prepara os dados, conclua que ele
+executa $f(n) = 2n^2 + 100n + 1000$ operações: $2n^2$ nas comparações, $100n$ na
+leitura e preparação de cada elemento e $1000$ numa inicialização fixa. A
 @tbl-complexidade-parcelas mostra quanto do total se deve ao termo quadrático.
 
 | $n$ | $2n^2$ | $100n + 1000$ | $f(n)$ | parte de $2n^2$ em $f(n)$ |
@@ -58,54 +116,61 @@ leitura e preparação de cada elemento e $1000$ operações fixas de inicializa
 
 : Contribuição de cada parte da função $f(n) = 2n^2 + 100n + 1000$. {#tbl-complexidade-parcelas}
 
-Para listas pequenas, o termo quadrático é quase irrelevante: com $n = 10$, a leitura
-e a inicialização respondem por mais de 90% das operações. A partir de $n = 100$, a
-situação se inverte, e com $n = 10.000$ o termo $2n^2$ já responde por mais de 99% do
-total. Para $n$ grande, portanto, o custo do algoritmo é praticamente proporcional a
-$n^2$, e as demais parcelas, e mesmo a constante 2, pouco informam sobre como ele se
-comporta quando a lista dobra de tamanho: o custo fica cerca de quatro vezes maior.
-Para valores pequenos de $n$, entretanto, o comportamento pode ser consideravelmente
-diferente.
+Para vetores pequenos, o termo quadrático é quase irrelevante: com $n = 10$, a
+leitura e a inicialização respondem por mais de 90% das operações. A partir de
+$n = 100$, a situação se inverte, e com $n = 10\,000$ o termo $2n^2$ responde por mais
+de 99% do total. Para $n$ grande, o custo é praticamente proporcional a $n^2$, e as
+outras parcelas, e mesmo a constante 2, pouco informam. O que importa é **como o
+custo cresce**: quando o vetor dobra de tamanho, o custo fica cerca de quatro vezes
+maior, seja qual for a constante.
 
 ## Melhor caso, pior caso e caso médio
 
-Precisamos também definir a variável usada na expressão do tempo de execução. Uma ideia
-natural é exprimir o tempo em função da quantidade de dados de entrada. Para alguns
-algoritmos, porém, o custo depende também da entrada particular: um algoritmo de
-ordenação, por exemplo, pode precisar de menos tempo se os dados de entrada já
-estiverem quase ordenados. Temos, então, de considerar três situações:
+Os três vetores do programa anterior têm o mesmo tamanho, e o número de comparações
+foi diferente: 28, 1 e 28. O custo de muitos algoritmos depende não só do tamanho,
+mas também da entrada em particular. Por isso, consideram-se três situações, sempre
+entre todas as entradas de tamanho $n$:
 
-- **Melhor caso**: corresponde ao menor tempo de execução, entre todas as entradas de
-  tamanho $n$.
-- **Pior caso**: corresponde ao maior tempo de execução, entre todas as entradas de
-  tamanho $n$.
-- **Caso médio**: corresponde à média dos tempos de execução de todas as entradas de
-  tamanho $n$.
+- **melhor caso**: o menor custo possível;
+- **pior caso**: o maior custo possível;
+- **caso médio**: a média dos custos, supondo uma distribuição de probabilidade das
+  entradas.
 
-Por exemplo, na **busca sequencial** de uma chave num arquivo de $n$ registros,
-contando o número de registros consultados, temos:
+No problema dos repetidos, o melhor caso ocorre quando os dois primeiros elementos
+são iguais: $f(n) = 1$. O pior caso ocorre quando não há repetidos, ou quando o único
+par repetido é o dos dois últimos elementos, como no terceiro vetor do exemplo:
+$f(n) = n(n-1)/2$. O pior caso é o mais usado, porque é uma **garantia**: nenhuma
+entrada custa mais que ele. No problema do concurso, o caso esperado é justamente o
+pior, porque, se tudo estiver certo, não há números repetidos.
 
-- melhor caso: $f(n) = 1$ (a chave está no primeiro registro);
-- pior caso: $f(n) = n$ (a chave está no último registro, ou não está no arquivo);
-- caso médio: $f(n) = \frac{n+1}{2}$ (supondo que a chave esteja no arquivo e que todas
-  as posições sejam igualmente prováveis).
+Na **busca sequencial** de uma chave num vetor de $n$ elementos, que consulta os
+elementos a partir do primeiro, até achar a chave ou chegar ao fim, o custo, contado
+em elementos consultados, é:
+
+- no melhor caso, $f(n) = 1$, quando a chave está na primeira posição;
+- no pior caso, $f(n) = n$, quando a chave está na última posição ou não está no
+  vetor;
+- no caso médio, $f(n) = \frac{n+1}{2}$, supondo que a chave esteja no vetor e que
+  todas as posições tenham a mesma probabilidade. A chave na posição $i$, contada a
+  partir de 1, custa $i$ consultas, e a média é
+  $\frac{1}{n}(1 + 2 + \cdots + n) = \frac{n+1}{2}$.
 
 ::: {.simulador tipo="complexidade" modo="busca" valores="15 8 23 4 42 16 9 31" roteiro="15; 16; 50" controles="completo"}
-**A busca sequencial num arquivo de 8 registros.** A chave 15 está no primeiro
-registro (melhor caso), a 16 no meio, e a 50 não está no arquivo (pior caso). Digite
+**A busca sequencial num vetor de 8 elementos.** A chave 15 está na primeira
+posição (melhor caso), a 16, no meio, e a 50 não está no vetor (pior caso). Digite
 outro vetor ou outra chave e clique em Buscar.
 :::
 
 ## Passos e operação dominante
 
-Para determinar a função de custo de um algoritmo, primeiro o dividimos em unidades
-básicas de execução, denominadas **passos**. Cada passo representa um conjunto de
-operações básicas com tempo de execução constante. A operação básica de maior
-frequência é chamada de **operação dominante**. Assim, o tempo de execução do algoritmo
-pode ser interpretado como o número de execuções da operação dominante, que pode ser
-uma atribuição ou uma comparação, por exemplo.
+Para obter a função de complexidade, o algoritmo é dividido em **passos**, conjuntos
+de operações que executam em tempo constante. A operação executada com mais
+frequência é a **operação dominante**, e o custo do algoritmo é o número de vezes que
+ela é executada. No problema dos repetidos, a operação dominante é a comparação
+`v[i] == v[j]`: o laço externo e as outras operações são executados, no máximo, tantas
+vezes quanto ela.
 
-Considere o seguinte trecho, que inverte uma sequência $S$ de $n$ elementos:
+Considere o trecho a seguir, que inverte a ordem dos $n$ elementos de um vetor $S$:
 
 ```c
 for (i = 0; i < n / 2; i++) {
@@ -115,49 +180,45 @@ for (i = 0; i < n / 2; i++) {
 }
 ```
 
-Cada passo corresponde à troca de posição de dois elementos da sequência, isto é, a
-três atribuições. O número de passos é, portanto, igual ao número de execuções do
-bloco do `for`, que é $\lfloor n/2 \rfloor$, para $n > 1$, em que $\lfloor x \rfloor$
-representa o valor de $x$ arredondado para baixo.
+Cada passo troca dois elementos de posição, com três atribuições. O número de passos
+é o número de execuções do bloco do `for`, $\lfloor n/2 \rfloor$, em que
+$\lfloor x \rfloor$ é o valor de $x$ arredondado para baixo. Com um número ímpar de
+elementos, o do meio fica no lugar.
 
 ::: {.simulador tipo="complexidade" modo="inverte" valores="10 20 30 40 50 60 70" controles="completo"}
-**O trecho invertendo uma sequência de 7 elementos, em $\lfloor 7/2 \rfloor = 3$
+**O trecho invertendo um vetor de 7 elementos, em $\lfloor 7/2 \rfloor = 3$
 passos.** Experimente com um número par de elementos.
 :::
 
 ## Notações O, Ômega e Theta
 
-Ao ver uma expressão como $n + 10$ ou $n^2 + 1$, a maioria das pessoas pensa
-automaticamente em valores pequenos de $n$, próximos de 0. A análise de algoritmos faz
-exatamente o contrário: ignora os valores pequenos e se concentra nos valores enormes de
-$n$. Para valores enormes de $n$, as funções $n^2$, $\frac{3}{2}n^2$, $9999n^2$,
-$\frac{n^2}{1000}$, $n^2 + 100n$ etc. crescem todas com a mesma velocidade e, portanto,
-são todas "equivalentes". Esse tipo de matemática, interessado somente em valores
-enormes de $n$, é chamado de **assintótico**. Nele, as funções são classificadas em
-**ordens**, e todas as funções de uma mesma ordem são "equivalentes". As cinco funções
-acima, por exemplo, pertencem à mesma ordem.
+Como só interessa o modo como o custo cresce para $n$ grande, as funções de
+complexidade são agrupadas em **ordens**. As funções $n^2$, $\frac{3}{2}n^2$,
+$9999n^2$, $\frac{n^2}{1000}$ e $n^2 + 100n$ são muito diferentes para $n$ pequeno,
+mas todas quadruplicam, aproximadamente, quando $n$ dobra, e a razão entre duas
+quaisquer delas se aproxima de uma constante quando $n$ cresce. Por isso, são todas
+da mesma ordem. Essa forma de comparar funções, que só considera os valores grandes
+de $n$, é chamada de **análise assintótica**. As três notações a seguir comparam a
+ordem de duas funções. Todas as funções consideradas aqui são **assintoticamente não
+negativas**: $f(n) \geq 0$ para todo $n$ maior que algum $n_0$, o que vale para
+qualquer função que conta operações.
 
 ### Ordem O
 
-Antes de definir o conceito de ordem, convém restringir a atenção às funções
-**assintoticamente não negativas**, ou seja, às funções $f$ tais que $f(n) \geq 0$
-para todo $n$ suficientemente grande. Mais explicitamente: $f$ é assintoticamente não
-negativa se existe $n_0$ tal que $f(n) \geq 0$ para todo $n$ maior que $n_0$. Agora
-podemos definir a ordem $O$.
+A notação $O$ diz que uma função não cresce mais depressa que outra: é um **limite
+superior**.
 
 ::: {#def-ordem-o}
 ## Ordem O
 Dadas as funções assintoticamente não negativas $f$ e $g$, dizemos que $f$ está na
-ordem $O$ de $g$, e escrevemos $f = O(g)$, se $0 \leq f(n) \leq c \cdot g(n)$ para
-algum $c$ positivo e para todo $n$ suficientemente grande. Em outras palavras, existem
-um número positivo $c$ e um número $n_0$ tais que $f(n) \leq c \cdot g(n)$ para todo
-$n$ maior que $n_0$.
+ordem $O$ de $g$, e escrevemos $f = O(g)$, se existem uma constante positiva $c$ e um
+número $n_0$ tais que $0 \leq f(n) \leq c \cdot g(n)$ para todo $n > n_0$.
 :::
 
-Por exemplo, suponha que $f(n) = 2n^2 + 6n + 4$ e que $g(n) = n^2$. A
-@tbl-complexidade-fg sugere que $f(n) \leq 3g(n)$ para $n \geq 7$ e, portanto, que
-$f(n) = O(g(n))$, com $c = 3$ e $n_0 = 6$. Para $n$ pequeno, as parcelas $6n$ e $4$
-pesam mais que a diferença entre $3n^2$ e $2n^2$, e a desigualdade não vale.
+Por exemplo, sejam $f(n) = 2n^2 + 6n + 4$ e $g(n) = n^2$. A @tbl-complexidade-fg
+mostra que $f(n) \leq 3g(n)$ a partir de $n = 7$: $f = O(g)$, com $c = 3$ e
+$n_0 = 6$. Para $n$ pequeno, as parcelas $6n$ e $4$ pesam mais que a diferença entre
+$3n^2$ e $2n^2$, e a desigualdade não vale; a definição permite ignorar esses valores.
 
 | $n$ | $f(n)$ | $g(n)$ | $3g(n)$ |
 |:---:|:---:|:---:|:---:|
@@ -174,10 +235,12 @@ pesam mais que a diferença entre $3n^2$ e $2n^2$, e a desigualdade não vale.
 
 : Valores de $f(n) = 2n^2 + 6n + 4$ e de $g(n) = n^2$. {#tbl-complexidade-fg}
 
-É fácil confirmar que $f(n) = O(g(n))$ com um cálculo mais grosseiro: como $n \leq n^2$
-e $1 \leq n^2$ para $n \geq 1$, temos $f(n) \leq 2n^2 + 6n^2 + 4n^2 = 12n^2 = 12g(n)$
-para todo $n \geq 1$. Não importa que a constante $c = 12$ seja maior que a necessária:
-a definição exige apenas que alguma constante exista.
+Não é preciso encontrar a menor constante: basta que alguma exista. Um cálculo mais
+grosseiro também prova que $f = O(n^2)$: como $n \leq n^2$ e $1 \leq n^2$ para
+$n \geq 1$, temos $f(n) \leq 2n^2 + 6n^2 + 4n^2 = 12n^2$ para todo $n \geq 1$. Da mesma
+forma, a função $n(n-1)/2$ do problema dos repetidos é $O(n^2)$, com $c = 1/2$, e a
+função $n - 1$ é $O(n)$, mas também é $O(n^2)$: um limite superior não precisa ser
+justo.
 
 ::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="O" k="3" controles="completo"}
 **A @tbl-complexidade-fg, linha a linha.** Os pontos de $f(n)$ e de $3g(n)$ são
@@ -186,20 +249,42 @@ destacado. Mude a constante $c$, ou a relação (O, Ômega ou Theta), e clique e
 Verificar; há também o exemplo $2n^2 + 100n + 1000$ do início do capítulo.
 :::
 
-A @tbl-complexidade-ordens resume as ordens de complexidade mais comuns, da menor para
-a maior.
+### As ordens mais comuns
+
+A @tbl-complexidade-ordens resume as ordens que aparecem com mais frequência, da menor
+para a maior.
 
 | Função | Descrição |
-|:---|:---|
-| $f(n) = O(1)$ | *Complexidade constante*: o tempo do algoritmo independe de $n$. |
-| $f(n) = O(\log n)$ | *Complexidade logarítmica*: ocorre tipicamente em algoritmos que resolvem um problema transformando-o em problemas menores, como a busca binária. |
-| $f(n) = O(n)$ | *Complexidade linear*: um pequeno trabalho é realizado sobre cada elemento da entrada. |
-| $f(n) = O(n \log n)$ | Ocorre tipicamente em algoritmos que quebram um problema em problemas menores, resolvem cada um deles independentemente e depois juntam as soluções. |
-| $f(n) = O(n^2)$ | *Complexidade quadrática*: ocorre quando os itens de dados são processados aos pares, muitas vezes numa repetição dentro de outra. |
-| $f(n) = O(n^3)$ | *Complexidade cúbica*: algoritmos desse tipo só são úteis para resolver problemas pequenos. |
-| $f(n) = O(2^n)$ | *Complexidade exponencial*: ocorre na solução de problemas quando se usa força bruta. |
+|:-----|:-----------------------------|
+| $O(1)$ | *Constante*: o custo não depende de $n$, como o acesso a um elemento de um vetor. |
+| $O(\log n)$ | *Logarítmica*: cada passo reduz o problema a uma fração do tamanho, como na busca binária (@sec-recursao) e na busca numa árvore balanceada (@sec-avl). |
+| $O(n)$ | *Linear*: um trabalho constante sobre cada elemento da entrada, como na busca sequencial. |
+| $O(n \log n)$ | Típica dos algoritmos que dividem o problema em partes, resolvem cada uma e juntam as soluções, como os bons algoritmos de ordenação (@sec-ordenacao). |
+| $O(n^2)$ | *Quadrática*: os elementos são processados aos pares, em geral com uma repetição dentro de outra, como no problema dos repetidos. |
+| $O(n^3)$ | *Cúbica*: três repetições encaixadas, como na multiplicação de matrizes; só é útil para problemas pequenos. |
+| $O(2^n)$ | *Exponencial*: típica da força bruta, que examina todas as combinações possíveis; o cálculo recursivo dos números de Fibonacci (@sec-recursao) também é exponencial. |
 
 : Ordens de complexidade mais comuns. {#tbl-complexidade-ordens}
+
+A diferença entre as ordens é enorme na prática. A @tbl-complexidade-tempos mostra o
+tempo que um computador que executa um bilhão de operações por segundo levaria para
+fazer $f(n)$ operações.
+
+| $f(n)$ | $n = 20$ | $n = 1\,000$ | $n = 1\,000\,000$ |
+|:---|---:|---:|---:|
+| $\log_2 n$ | 4 ns | 10 ns | 20 ns |
+| $n$ | 20 ns | 1 µs | 1 ms |
+| $n \log_2 n$ | 86 ns | 10 µs | 20 ms |
+| $n^2$ | 400 ns | 1 ms | 17 minutos |
+| $n^3$ | 8 µs | 1 s | 32 anos |
+| $2^n$ | 1 ms | $10^{284}$ anos | — |
+
+: Tempo para executar $f(n)$ operações, a um bilhão de operações por segundo (valores aproximados). {#tbl-complexidade-tempos}
+
+Um computador mil vezes mais rápido divide todos esses tempos por mil, mas não muda
+a conclusão: com um milhão de elementos, o algoritmo quadrático levaria um segundo,
+enquanto o de ordem $n \log n$ continuaria levando microssegundos. Escolher um
+algoritmo de ordem menor costuma valer mais que comprar um computador mais rápido.
 
 ::: {.simulador tipo="complexidade" modo="crescimento" tamanho="20" controles="completo"}
 **As ordens da @tbl-complexidade-ordens, para $n$ de 1 a 20.** Com o eixo vertical em
@@ -207,9 +292,9 @@ escala logarítmica, todas cabem no gráfico; troque para a escala linear e veja
 ordens menores "sumirem" perto do eixo horizontal.
 :::
 
-#### Operações com a notação O
+### Operações com a notação O
 
-As seguintes propriedades facilitam o cálculo com a notação $O$:
+As propriedades a seguir simplificam o cálculo com a notação $O$:
 
 $$
 \begin{aligned}
@@ -223,49 +308,48 @@ f(n) \cdot O(g(n)) &= O(f(n) \cdot g(n))
 \end{aligned}
 $$
 
-A regra da soma é usada para trechos executados em sequência. Suponha três trechos de
-um algoritmo, cujos tempos de execução são $O(n)$, $O(n^2)$ e $O(n \log n)$. O tempo de
-execução dos dois primeiros trechos é $O(\max(n, n^2))$, que é $O(n^2)$. O tempo de
-execução dos três trechos é $O(\max(n^2, n \log n))$, que também é $O(n^2)$. Já a regra
-do produto é usada para repetições: um trecho de custo $O(n)$ executado dentro de uma
-repetição de $n$ iterações custa $O(n) \cdot O(n) = O(n^2)$.
+A **regra da soma** se aplica a trechos executados em sequência: um algoritmo com três
+trechos de custos $O(n)$, $O(n^2)$ e $O(n \log n)$ custa
+$O(\max(n, n^2, n \log n)) = O(n^2)$. O trecho mais caro determina a ordem do todo. A
+**regra do produto** se aplica a repetições: um trecho de custo $O(n)$ executado
+dentro de uma repetição de $n$ iterações custa $O(n) \cdot O(n) = O(n^2)$. É o que
+acontece no problema dos repetidos, com um laço dentro de outro.
 
 ### Ordem Ômega
 
-A expressão "$f = O(g)$" tem o mesmo sabor de "$f \leq g$". Agora precisamos de um
-conceito com o sabor de "$f \geq g$".
+A notação $\Omega$ é a contrapartida de $O$: diz que uma função cresce **pelo menos**
+tão depressa quanto outra. É um **limite inferior**.
 
 ::: {#def-ordem-omega}
 ## Ordem Ômega
 Dadas as funções assintoticamente não negativas $f$ e $g$, dizemos que $f$ está na
-ordem $\Omega$ de $g$, e escrevemos $f = \Omega(g)$, se $f(n) \geq c \cdot g(n) \geq 0$
-para algum $c$ positivo e para todo $n$ suficientemente grande. Em outras palavras,
-existem um número positivo $c$ e um número $n_0$ tais que $f(n) \geq c \cdot g(n)$
-para todo $n$ maior que $n_0$.
+ordem $\Omega$ de $g$, e escrevemos $f = \Omega(g)$, se existem uma constante positiva
+$c$ e um número $n_0$ tais que $f(n) \geq c \cdot g(n) \geq 0$ para todo $n > n_0$.
 :::
 
-Por exemplo, se $f(n) \geq \frac{g(n)}{100000}$ para todo $n \geq 888$, então
-$f = \Omega(g)$, com $c = \frac{1}{100000}$ e $n_0 = 888$. Qual é a relação entre $O$ e
-$\Omega$? Não é difícil verificar que $f = O(g)$ se, e somente se, $g = \Omega(f)$:
-basta dividir a desigualdade $f(n) \leq c \cdot g(n)$ por $c$.
+Por exemplo, $n(n-1)/2 = \Omega(n^2)$: para $n \geq 2$, temos $n - 1 \geq n/2$ e,
+portanto, $n(n-1)/2 \geq n^2/4$, com $c = 1/4$. As duas notações estão ligadas: $f =
+O(g)$ se, e somente se, $g = \Omega(f)$, o que se verifica dividindo a desigualdade
+$f(n) \leq c \cdot g(n)$ por $c$.
 
 ### Ordem Theta
 
-Além dos conceitos com o sabor de "$f \leq g$" e de "$f \geq g$", precisamos de um com
-o sabor de "$f = g$".
+Quando uma função é, ao mesmo tempo, limite superior e inferior de outra, as duas
+crescem do mesmo modo.
 
 ::: {#def-ordem-theta}
 ## Ordem Theta
 Dizemos que $f$ e $g$ estão na mesma ordem $\Theta$, e escrevemos $f = \Theta(g)$, se
-$f = O(g)$ e $f = \Omega(g)$. Trocando em miúdos, $f = \Theta(g)$ significa que
-$c_1 \cdot g(n) \leq f(n) \leq c_2 \cdot g(n)$ para algum $c_1$ positivo, algum $c_2$
-positivo e para todo $n$ suficientemente grande.
+$f = O(g)$ e $f = \Omega(g)$, isto é, se existem constantes positivas $c_1$ e $c_2$ e
+um número $n_0$ tais que $c_1 \cdot g(n) \leq f(n) \leq c_2 \cdot g(n)$ para todo
+$n > n_0$.
 :::
 
-Por exemplo, as funções $n^2$, $\frac{3}{2}n^2$, $9999n^2$, $\frac{n^2}{1000}$ e
-$n^2 + 100n$ pertencem todas à ordem $\Theta(n^2)$. A função
-$f(n) = 2n^2 + 6n + 4$ da @tbl-complexidade-fg também está em $\Theta(n^2)$, pois
-$2n^2 \leq f(n) \leq 12n^2$ para todo $n \geq 1$.
+As cinco funções do início da seção são todas $\Theta(n^2)$. A função
+$f(n) = 2n^2 + 6n + 4$ da @tbl-complexidade-fg também, pois
+$2n^2 \leq f(n) \leq 12n^2$ para todo $n \geq 1$; e o pior caso do problema dos
+repetidos, $n(n-1)/2$, está entre $n^2/4$ e $n^2/2$ para $n \geq 2$. Por isso se diz
+que comparar todos os pares é um algoritmo **quadrático**.
 
 ::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="theta" k="2 12"}
 **As duas desigualdades de $\Theta$, $2n^2 \leq f(n) \leq 12n^2$, verificadas $n$ a
@@ -274,63 +358,190 @@ $n$.**
 
 ## Algoritmos ótimos
 
-A noção de complexidade está relacionada a um algoritmo específico. Uma questão mais
-abrangente é determinar o algoritmo que melhor resolve um determinado problema.
+A complexidade é uma propriedade de um algoritmo. Uma pergunta mais ambiciosa é qual
+é o menor custo possível para um **problema**, qualquer que seja o algoritmo.
 
 ::: {#def-algoritmo-otimo}
 ## Limite inferior e algoritmo ótimo
 Seja $P$ um problema. Um **limite inferior** para $P$ é uma função $i$ tal que a
-complexidade de pior caso de qualquer algoritmo que resolva $P$ é $\Omega(i)$, isto é,
-todo algoritmo que resolve $P$ executa pelo menos $\Omega(i)$ passos. Se existir um
-algoritmo $A$ cuja complexidade de pior caso seja $O(i)$, então $A$ é denominado
+complexidade de pior caso de qualquer algoritmo que resolva $P$ é $\Omega(i)$. Se
+existir um algoritmo $A$ cuja complexidade de pior caso seja $O(i)$, então $A$ é um
 **algoritmo ótimo** para $P$.
 :::
 
-Intuitivamente, um algoritmo ótimo é aquele que apresenta a menor complexidade entre
-todos os algoritmos possíveis para resolver o mesmo problema. Assim como a notação $O$
-é usada para exprimir complexidades de algoritmos, a notação $\Omega$ é usada para
-exprimir limites inferiores de problemas. Infelizmente, o cálculo de limites
-inferiores, de modo geral, não é uma tarefa simples; por isso, determinar se um
-algoritmo é ótimo também não é um problema simples.
+Um algoritmo ótimo tem, portanto, a menor ordem de complexidade possível para o
+problema. A notação $O$ exprime o custo de algoritmos, e a notação $\Omega$, os
+limites inferiores de problemas. Encontrar um limite inferior é, em geral, difícil,
+porque é preciso raciocinar sobre **todos** os algoritmos possíveis, inclusive os que
+ninguém inventou ainda.
 
-Considere a seguinte função em C, que encontra o maior elemento de um vetor de inteiros:
+Um caso em que isso é possível é o de encontrar o maior elemento de um vetor. A função
+a seguir percorre o vetor guardando o maior valor visto até o momento:
 
 ```c
-int MAX(int *A, int n) {
-    int i, temp = A[0];
+int maximo(int v[], int n) {
+    int i, maior = v[0];
     for (i = 1; i < n; i++)
-        if (temp < A[i])
-            temp = A[i];
-    return temp;
+        if (v[i] > maior)
+            maior = v[i];
+    return maior;
 }
 ```
 
-Seja $f$ a função de complexidade tal que $f(n)$ é o número de comparações entre os
-elementos de $A$, quando $A$ contém $n$ elementos. Cada iteração do `for` faz uma
-comparação, logo $f(n) = n - 1$, para $n > 0$. A versão em Java deste trecho e do
-anterior está na @sec-java-complexidade.
-
-Podemos provar que esse algoritmo é ótimo. Para ter certeza de que um elemento é o
-maior, é preciso mostrar, por meio de comparações, que cada um dos outros $n - 1$
-elementos é menor do que algum outro elemento. Cada comparação pode "eliminar" no
-máximo um candidato a maior; logo, $n - 1$ comparações são necessárias, e o limite
-inferior do problema é $n - 1$, exatamente o custo da função `MAX`.
+Contando as comparações entre elementos, cada iteração do `for` faz uma, e
+$f(n) = n - 1$, em qualquer caso. Esse algoritmo é ótimo. Para ter certeza de que um
+elemento é o maior, todos os outros $n - 1$ precisam ter "perdido" alguma comparação,
+porque um elemento que nunca perdeu poderia ser o maior. Como cada comparação tem um
+só perdedor, são necessárias pelo menos $n - 1$ comparações, exatamente o custo de
+`maximo`.
 
 ::: {.simulador tipo="complexidade" modo="max" valores="12 35 7 48 23 51 16" controles="completo"}
-**A função `MAX` num vetor de 7 elementos: $7 - 1 = 6$ comparações**, qualquer que
-seja a ordem dos valores. Experimente com um vetor em ordem crescente e com um em
+**A função `maximo` num vetor de 7 elementos: $7 - 1 = 6$ comparações**, qualquer
+que seja a ordem dos valores. Experimente com um vetor em ordem crescente e com um em
 ordem decrescente.
 :::
+
+## De volta aos repetidos
+
+Com essas ferramentas, podemos comparar três algoritmos para o problema dos repetidos.
+
+1. **Todos os pares.** É o algoritmo da primeira seção: $\Theta(n^2)$ comparações no
+   pior caso, e nenhuma memória além do vetor.
+2. **Árvore binária de busca.** Os elementos são inseridos, um a um, numa árvore de
+   busca (@sec-arvore-busca); se um valor já está na árvore, a inserção o encontra
+   no caminho. Cada inserção custa, no máximo, a altura da árvore mais 1. Quando os
+   valores chegam em ordem aleatória, a altura é proporcional a $\log n$, e o total é
+   $O(n \log n)$; mas, se chegarem em ordem crescente, a árvore degenera, e o custo
+   volta a ser $\Theta(n^2)$. A árvore ocupa um nó por elemento: espaço $\Theta(n)$.
+3. **Vetor de marcas.** Se os valores são inteiros entre 0 e $m - 1$, usa-se um vetor
+   `visto` de $m$ posições, todas zeradas no início. Para cada elemento `x`, se
+   `visto[x]` já vale 1, `x` é repetido; senão, `visto[x]` recebe 1. São $n$ testes,
+   $\Theta(n)$, mas o vetor ocupa espaço $\Theta(m)$, que pode ser muito maior que $n$:
+   com números de inscrição de 9 dígitos, seriam um bilhão de posições.
+
+O terceiro algoritmo é o mais rápido, mas paga com espaço, e só se aplica quando os
+valores são inteiros num intervalo conhecido; é uma troca comum entre complexidade de
+tempo e de espaço. O programa a seguir conta as comparações dos três algoritmos em
+vetores sem repetidos, embaralhados, de 1000, 2000, 4000 e 8000 elementos. Para que o
+resultado seja o mesmo em qualquer computador, o embaralhamento usa um gerador de
+números pseudoaleatórios próprio, a função `sorteia`, em vez da função `rand`:
+
+```{.c .executavel}
+#include <stdio.h>
+#include <stdlib.h>
+
+int comp;                          /* comparacoes entre elementos */
+
+/* 1. todos os pares: O(n^2) */
+int pares(int v[], int n) {
+    int i, j;
+    for (i = 0; i < n - 1; i++)
+        for (j = i + 1; j < n; j++) {
+            comp++;
+            if (v[i] == v[j])
+                return 1;
+        }
+    return 0;
+}
+
+/* 2. arvore binaria de busca: O(n log n) em media */
+typedef struct no *ptno;
+struct no {
+    int info;
+    ptno esq, dir;
+};
+
+/* insere x; devolve 1 se x ja estava na arvore */
+int insere(ptno *a, int x) {
+    while (*a != NULL) {
+        comp++;
+        if (x == (*a)->info)
+            return 1;
+        a = x < (*a)->info ? &(*a)->esq : &(*a)->dir;
+    }
+    *a = malloc(sizeof(struct no));
+    (*a)->info = x;
+    (*a)->esq = (*a)->dir = NULL;
+    return 0;
+}
+
+void destroi(ptno a) {
+    if (a != NULL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
+}
+
+int arvore(int v[], int n) {
+    ptno T = NULL;
+    int i, achou = 0;
+    for (i = 0; i < n && !achou; i++)
+        achou = insere(&T, v[i]);
+    destroi(T);
+    return achou;
+}
+
+/* 3. vetor de marcas, para valores entre 0 e m - 1: O(n) */
+int marcas(int v[], int n, int m) {
+    char *visto = calloc(m, 1);    /* m bytes, todos zero */
+    int i, achou = 0;
+    for (i = 0; i < n && !achou; i++) {
+        comp++;
+        if (visto[v[i]])
+            achou = 1;
+        visto[v[i]] = 1;
+    }
+    free(visto);
+    return achou;
+}
+
+/* sorteio com resultado igual em qualquer computador */
+unsigned semente = 2024;
+int sorteia(int k) {               /* um numero de 0 a k - 1 */
+    semente = semente * 1103515245u + 12345u;
+    return (semente >> 16) % k;
+}
+
+int main(void) {
+    int n, i, j, t, *v;
+    printf("%6s %12s %12s %12s\n", "n", "pares", "arvore",
+           "marcas");
+    for (n = 1000; n <= 8000; n *= 2) {
+        v = malloc(n * sizeof(int));
+        for (i = 0; i < n; i++)    /* 0 a n - 1, sem repeticao */
+            v[i] = i;
+        for (i = n - 1; i > 0; i--) {  /* embaralha */
+            j = sorteia(i + 1);
+            t = v[i]; v[i] = v[j]; v[j] = t;
+        }
+        printf("%6d", n);
+        comp = 0; pares(v, n);     printf(" %12d", comp);
+        comp = 0; arvore(v, n);    printf(" %12d", comp);
+        comp = 0; marcas(v, n, n); printf(" %12d\n", comp);
+        free(v);
+    }
+    return 0;
+}
+```
+
+Os números confirmam a análise. Cada vez que $n$ dobra, as comparações de `pares`
+quadruplicam, exatamente $n(n-1)/2$; as de `arvore` crescem pouco mais que o dobro,
+como esperado de $n \log n$; e as de `marcas` dobram. Com 8000 elementos, a árvore faz
+cerca de 260 vezes menos comparações que os pares, e as marcas, 4000 vezes menos.
+Experimente trocar o embaralhamento por um vetor em ordem crescente, removendo o laço
+que chama `sorteia`, e observe a árvore degenerar.
+
+As versões em Java dos programas deste capítulo estão na @sec-java-complexidade.
 
 ## Exercícios
 
 1. Explique a diferença entre os métodos empírico e analítico para medir o tempo de
    execução de um algoritmo. Por que o método analítico é independente do computador?
-2. Na busca sequencial, mostre como se chega ao custo do caso médio
-   $f(n) = \frac{n+1}{2}$, supondo que a chave procurada esteja no arquivo e que todas
-   as posições sejam igualmente prováveis.
+2. No programa dos pares, escreva um vetor de 8 elementos que faça exatamente 10
+   comparações. Em que posições pode estar o par repetido?
 3. Usando a @def-ordem-o, mostre que $3n^2 + 10n + 5 = O(n^2)$, indicando valores para
-   $c$ e $n_0$. Mostre também que $3n^2 + 10n + 5 \neq O(n)$.
+   $c$ e $n_0$. Mostre também que $3n^2 + 10n + 5$ não é $O(n)$.
 4. Mostre que $f = O(g)$ se, e somente se, $g = \Omega(f)$.
 5. Mostre que $\frac{n^2}{1000} = \Theta(n^2)$ e que $n^2 + 100n = \Theta(n^2)$.
 6. Determine o número de comparações entre elementos feitas pelo trecho abaixo, em
@@ -346,9 +557,14 @@ ordem decrescente.
 7. Um algoritmo tem três trechos executados em sequência, com custos $O(n \log n)$,
    $O(n)$ e $O(\log n)$. Qual é a complexidade do algoritmo? E se o segundo trecho
    estivesse dentro de uma repetição de $n$ iterações?
-8. Escreva uma função que encontre o menor e o maior elemento de um vetor. Quantas
+8. Usando a @tbl-complexidade-tempos, estime o maior $n$ que cada ordem consegue
+   processar em um segundo.
+9. Escreva uma função que encontre o menor e o maior elemento de um vetor. Quantas
    comparações ela faz? Tente fazer uma versão que use menos que $2(n - 1)$
    comparações, comparando os elementos aos pares.
+10. Um quarto algoritmo para os repetidos ordena o vetor e depois compara cada
+    elemento com o seguinte. Se a ordenação custa $O(n \log n)$, qual é o custo
+    total? Que vantagem ele tem sobre o vetor de marcas?
 
 ## Atividades
 

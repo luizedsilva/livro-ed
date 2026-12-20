@@ -12,7 +12,7 @@
 //      data-controles="roteiro|completo">
 //
 // busca, max, inverte: executam passo a passo a busca sequencial, a função
-//   MAX e o trecho que inverte a sequência, contando as operações.
+//   maximo e o trecho que inverte a sequência, contando as operações.
 // ordem: monta, n a n, a tabela de f(n) e c·g(n) da definição de O (ou de
 //   Ômega e Theta) e a desenha num gráfico, marcando a partir de onde vale.
 // crescimento: desenha as ordens de complexidade mais comuns, n a n.
@@ -35,29 +35,29 @@
     }
     busca(chave) {
       const n = this.v.length;
-      this.extra = () => `registros consultados: <b>${this.cont}</b>`;
+      this.extra = () => `elementos consultados: <b>${this.cont}</b>`;
       this.cont = 0;
-      this.quadro(`Busca sequencial da chave ${chave}: consulta os registros, a partir do primeiro, até achá-la ou chegar ao fim.`, { chave });
+      this.quadro(`Busca sequencial da chave ${chave}: consulta os elementos, a partir do primeiro, até achá-la ou chegar ao fim.`, { chave });
       for (let i = 0; i < n; i++) {
         this.cont++;
         const ach = this.v[i] === chave;
         const m = {}; for (let k = 0; k < i; k++) m[k] = "visto"; m[i] = ach ? "achado" : "atual";
         if (ach) {
-          const caso = i === 0 ? " É o melhor caso: f(n) = 1." : i === n - 1 ? ` A chave estava no último registro: pior caso, f(n) = n = ${n}.` : "";
-          this.quadro(`A[${i}] = ${this.v[i]} é a chave: encontrada com ${this.cont} ${this.cont === 1 ? "registro consultado" : "registros consultados"}.${caso}`, { chave, marcas: m, ptr: { [i]: "i" } });
+          const caso = i === 0 ? " É o melhor caso: f(n) = 1." : i === n - 1 ? ` A chave estava no último elemento: pior caso, f(n) = n = ${n}.` : "";
+          this.quadro(`v[${i}] = ${this.v[i]} é a chave: encontrada com ${this.cont} ${this.cont === 1 ? "elemento consultado" : "elementos consultados"}.${caso}`, { chave, marcas: m, ptr: { [i]: "i" } });
           return this.cont;
         }
-        this.quadro(`A[${i}] = ${this.v[i]} ≠ ${chave}: passa para o próximo registro.`, { chave, marcas: m, ptr: { [i]: "i" } });
+        this.quadro(`v[${i}] = ${this.v[i]} ≠ ${chave}: passa para o próximo elemento.`, { chave, marcas: m, ptr: { [i]: "i" } });
       }
       const m = {}; for (let k = 0; k < n; k++) m[k] = "visto";
-      this.quadro(`A chave ${chave} não está no arquivo: foram consultados todos os ${n} registros. É o pior caso: f(n) = n = ${n}.`, { chave, marcas: m });
+      this.quadro(`A chave ${chave} não está no vetor: foram consultados todos os ${n} elementos. É o pior caso: f(n) = n = ${n}.`, { chave, marcas: m });
       return this.cont;
     }
     max() {
       const A = this.v, n = A.length;
       let temp = A[0];
       this.extra = () => `comparações entre elementos: <b>${this.cont}</b>`;
-      this.quadro(`MAX(A, ${n}): temp = A[0] = ${temp}.`, { temp, marcas: { 0: "achado" } });
+      this.quadro(`maximo(v, ${n}): maior = v[0] = ${temp}.`, { temp, marcas: { 0: "achado" } });
       let im = 0;
       for (let i = 1; i < n; i++) {
         this.cont++;
@@ -65,13 +65,13 @@
         if (temp < A[i]) {
           const ant = temp;
           temp = A[i]; im = i;
-          this.quadro(`i = ${i}: temp < A[${i}] (${ant} < ${A[i]}): temp = A[${i}] = ${temp}.`,
+          this.quadro(`i = ${i}: v[${i}] > maior (${A[i]} > ${ant}): maior = v[${i}] = ${temp}.`,
             { temp, marcas: { [i]: "achado" }, ptr: { [i]: "i" } });
         } else {
-          this.quadro(`i = ${i}: temp < A[${i}] é falso (${temp} ≥ ${A[i]}): temp continua ${temp}.`, { temp, marcas: m, ptr: { [i]: "i" } });
+          this.quadro(`i = ${i}: v[${i}] > maior é falso (${A[i]} ≤ ${temp}): maior continua ${temp}.`, { temp, marcas: m, ptr: { [i]: "i" } });
         }
       }
-      this.quadro(`MAX devolve ${temp}. Uma comparação por iteração do for: f(n) = n − 1 = ${n - 1} comparações.`, { temp, marcas: { [im]: "achado" } });
+      this.quadro(`maximo devolve ${temp}. Uma comparação por iteração do for: f(n) = n − 1 = ${n - 1} comparações.`, { temp, marcas: { [im]: "achado" } });
     }
     inverte() {
       const S = this.v, ids = this.ids, n = S.length;
@@ -168,7 +168,7 @@
       Object.entries(q.ptr).forEach(([k, t]) => o.push(`<text class="cpx-ptr" x="${xi(Number(k)) + CW / 2 - 2}" y="98">↑ ${t}</text>`));
       const xv = 20 + q.v.length * CW + 18;
       if (q.chave != null) o.push(`<text class="cpx-var" x="${xv}" y="28">chave</text><g class="cpx-cel destaque"><rect x="${xv}" y="38" width="44" height="32" rx="4"/><text x="${xv + 22}" y="54">${q.chave}</text></g>`);
-      if (q.temp != null) o.push(`<text class="cpx-var" x="${xv}" y="28">temp</text><g class="cpx-cel destaque"><rect x="${xv}" y="38" width="44" height="32" rx="4"/><text x="${xv + 22}" y="54">${q.temp}</text></g>`);
+      if (q.temp != null) o.push(`<text class="cpx-var" x="${xv}" y="28">maior</text><g class="cpx-cel destaque"><rect x="${xv}" y="38" width="44" height="32" rx="4"/><text x="${xv + 22}" y="54">${q.temp}</text></g>`);
       return o.join("");
     }
 
