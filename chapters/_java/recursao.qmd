@@ -2,16 +2,20 @@
 
 Versões em Java dos programas do @sec-recursao. As funções recursivas viram métodos de
 instância: o método `main` cria um objeto da classe e chama o método sobre ele, e cada
-chamada recursiva é feita sobre o mesmo objeto (`this`).
+chamada recursiva é feita sobre o mesmo objeto (`this`). As saídas são iguais às dos
+programas em C.
 
-### Cálculo do fatorial
+Se a recursão for profunda demais, como em `fat(-1)`, que nunca chega ao caso base, o
+programa em Java é interrompido com o erro `StackOverflowError`, o estouro de pilha.
+Como em C, o `int` de Java tem 32 bits, e `fat` só está certo até `fat(12)`; mas, em
+Java, o resultado de um estouro é bem definido (os bits que não cabem são
+descartados), enquanto em C o comportamento é indefinido.
 
-A função recursiva `fat` (classe `Fatorial`, arquivo `Fatorial.java`). Como em C, o tipo
-`int` de Java tem 32 bits, e o resultado só é correto até `fat(12)`; a partir de
-`fat(13)`, a multiplicação estoura. Em Java, o resultado de um estouro é bem definido (os
-bits que não cabem são descartados), enquanto em C o seu comportamento é indefinido:
+### Fatorial
 
 ```java
+import java.util.Scanner;
+
 public class Fatorial {
 
     public int fat(int n) {
@@ -22,39 +26,207 @@ public class Fatorial {
     }
 
     public static void main(String[] args) {
+        int n = new Scanner(System.in).nextInt();
         Fatorial f = new Fatorial();
-        System.out.printf("O fatorial de %d eh %d\n", 5, f.fat(5));
+        System.out.printf("O fatorial de %d eh %d\n", n, f.fat(n));
     }
 }
 ```
 
-Se a recursão for profunda demais (por exemplo, `fat(-1)`, que nunca chega à condição de
-parada), o programa em Java é interrompido com a exceção `StackOverflowError`, o
-estouro de pilha.
+### A pilha de execução
+
+O recuo é uma cadeia formada pela repetição de `"|   "`, com o método `repeat` das
+cadeias:
+
+```java
+import java.util.Scanner;
+
+public class Rastro {
+
+    private String recuo(int nivel) {
+        return "|   ".repeat(nivel);
+    }
+
+    public int fat(int n, int nivel) {
+        System.out.printf("%sfat(%d) comeca\n", recuo(nivel), n);
+        int r = n == 0 ? 1 : n * fat(n - 1, nivel + 1);
+        System.out.printf("%sfat(%d) devolve %d\n",
+                recuo(nivel), n, r);
+        return r;
+    }
+
+    public static void main(String[] args) {
+        int n = new Scanner(System.in).nextInt();
+        new Rastro().fat(n, 0);
+    }
+}
+```
+
+### Pensar recursivamente
+
+Em Java, `palindromo` recebe uma `String`, e `s.charAt(i)` faz o papel de `s[i]`. A
+pesquisa usa `v.length`, o tamanho do vetor:
+
+```java
+import java.util.Scanner;
+
+public class Exemplos {
+
+    public void binario(int n) {
+        if (n >= 2)
+            binario(n / 2);
+        System.out.print(n % 2);
+    }
+
+    public boolean palindromo(String s, int i, int j) {
+        if (i >= j)
+            return true;
+        if (s.charAt(i) != s.charAt(j))
+            return false;
+        return palindromo(s, i + 1, j - 1);
+    }
+
+    public int pesquisa(int[] v, int ini, int fim, int x) {
+        if (ini > fim)
+            return -1;
+        int meio = (ini + fim) / 2;
+        if (v[meio] == x)
+            return meio;
+        if (x < v[meio])
+            return pesquisa(v, ini, meio - 1, x);
+        return pesquisa(v, meio + 1, fim, x);
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        Exemplos e = new Exemplos();
+        int[] v = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29};
+        int n = sc.nextInt();
+        System.out.printf("%d em binario: ", n);
+        e.binario(n);
+        System.out.println();
+        while (sc.hasNext()) {
+            String s = sc.next();
+            boolean p = e.palindromo(s, 0, s.length() - 1);
+            System.out.printf("%s: %s\n", s,
+                    p ? "palindromo" : "nao e palindromo");
+        }
+        System.out.printf("23 esta na posicao %d\n",
+                e.pesquisa(v, 0, v.length - 1, 23));
+        System.out.printf("4 esta na posicao %d\n",
+                e.pesquisa(v, 0, v.length - 1, 4));
+    }
+}
+```
+
+### O custo da recursão
+
+O contador de chamadas, que em C era uma variável global, é um campo do objeto:
+
+```java
+public class Fibonacci {
+
+    private long chamadas = 0;
+
+    public int fibr(int n) {
+        chamadas++;
+        if (n < 2)
+            return n;
+        return fibr(n - 1) + fibr(n - 2);
+    }
+
+    public int fibi(int n) {
+        int a = 0, b = 1;
+        for (int i = 0; i < n; i++) {
+            int t = a + b;
+            a = b;
+            b = t;
+        }
+        return a;
+    }
+
+    public void tabela() {
+        System.out.printf(" n   fib(n)   chamadas\n");
+        for (int n = 5; n <= 30; n += 5) {
+            chamadas = 0;
+            int f = fibr(n);
+            System.out.printf("%2d %8d %10d", n, f, chamadas);
+            System.out.printf("%s\n", f == fibi(n) ? "" : "  ERRO");
+        }
+    }
+
+    public static void main(String[] args) {
+        new Fibonacci().tabela();
+    }
+}
+```
 
 ### Torres de Hanói
 
-O procedimento recursivo `hanoi` (classe `Hanoi`, arquivo `Hanoi.java`). Os nomes das
-torres são do tipo `char`, como no C; a saída é igual à do programa em C, e a chamada
-`hanoi(3, 'A', 'B', 'C')` mostra os mesmos sete movimentos do capítulo.
-
 ```java
+import java.util.Scanner;
+
 public class Hanoi {
 
     public void hanoi(int n, char a, char b, char c) {
         if (n == 1)
-            System.out.printf("\n mover 1 de %c para %c", a, c);
+            System.out.printf("mover 1 de %c para %c\n", a, c);
         else {
             hanoi(n - 1, a, c, b);
-            System.out.printf("\n mover %d de %c para %c", n, a, c);
+            System.out.printf("mover %d de %c para %c\n", n, a, c);
             hanoi(n - 1, b, a, c);
         }
     }
 
     public static void main(String[] args) {
-        Hanoi h = new Hanoi();
-        h.hanoi(4, 'A', 'B', 'C');
-        System.out.printf("\n");
+        int n = new Scanner(System.in).nextInt();
+        new Hanoi().hanoi(n, 'A', 'B', 'C');
+    }
+}
+```
+
+### Permutações
+
+As cadeias de Java não podem ser alteradas, e por isso a palavra é convertida num
+vetor de caracteres, `char[]`, com `toCharArray`; o vetor e o contador são campos do
+objeto:
+
+```java
+import java.util.Scanner;
+
+public class Permutacoes {
+
+    private final char[] s;
+    private int total = 0;
+
+    public Permutacoes(String palavra) {
+        s = palavra.toCharArray();
+    }
+
+    private void troca(int i, int j) {
+        char t = s[i];
+        s[i] = s[j];
+        s[j] = t;
+    }
+
+    public void permuta(int k) {
+        if (k == s.length) {
+            System.out.print(new String(s) + " ");
+            total++;
+            return;
+        }
+        for (int i = k; i < s.length; i++) {
+            troca(k, i);
+            permuta(k + 1);
+            troca(k, i);
+        }
+    }
+
+    public static void main(String[] args) {
+        String palavra = new Scanner(System.in).next();
+        Permutacoes p = new Permutacoes(palavra);
+        p.permuta(0);
+        System.out.printf("\n%d permutacoes\n", p.total);
     }
 }
 ```

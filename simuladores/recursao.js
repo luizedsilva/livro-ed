@@ -30,10 +30,10 @@
     hanoi: [
       "void hanoi(int n, char a, char b, char c) {",
       "    if (n == 1)",
-      '        printf("\\n mover 1 de %c para %c", a, c);',
+      '        printf("mover 1 de %c para %c\\n", a, c);',
       "    else {",
       "        hanoi(n - 1, a, c, b);",
-      '        printf("\\n mover %d de %c para %c", n, a, c);',
+      '        printf("mover %d de %c para %c\\n", n, a, c);',
       "        hanoi(n - 1, b, a, c);",
       "    }",
       "}",
@@ -92,7 +92,7 @@
       const ia = "ABC".indexOf(a), ic = "ABC".indexOf(c);
       this.torres[ia].pop();
       this.torres[ic].push(d);
-      this.out.push(` mover ${d} de ${a} para ${c}`);
+      this.out.push(`mover ${d} de ${a} para ${c}`);
     }
     hanoi(n, a, b, c) {
       const r = this.empilha(`hanoi  n=${n} a=${a} b=${b} c=${c}`);

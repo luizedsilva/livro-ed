@@ -1,64 +1,57 @@
 # Recursão {#sec-recursao}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Entender o que é uma rotina recursiva e quais são as suas partes
-- Escrever funções recursivas simples, como a do fatorial
-- Relacionar a execução de chamadas recursivas com a pilha
-- Resolver o problema das Torres de Hanói com recursão
+- Entender o que é uma função recursiva e quais são as suas partes
+- Acompanhar a execução das chamadas recursivas na pilha de execução
+- Aprender a pensar recursivamente, resolvendo um problema a partir de versões
+  menores dele mesmo
+- Avaliar o custo da recursão e compará-la com a repetição
+- Resolver com recursão as Torres de Hanói e a geração de permutações
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados I — recursao.tex. -->
 
-Muitos problemas podem ser resolvidos reduzindo-os a uma versão menor do mesmo
-problema. Para saber quantas pessoas há numa fila, por exemplo, você poderia perguntar
-à pessoa da frente quantas pessoas há à frente dela e somar 1 à resposta; ela faria o
-mesmo com a pessoa da frente, e assim por diante, até a primeira pessoa da fila, que
-responde 0 sem precisar perguntar a ninguém. Essa forma de pensar, em que a solução de
-um problema usa a solução do mesmo problema numa instância menor, é a **recursão**.
+Quantos arquivos há numa pasta do seu computador? É preciso contar os arquivos que
+estão diretamente nela e somar os arquivos de cada uma das suas subpastas. E como se
+contam os arquivos de uma subpasta? Do mesmo jeito: os arquivos dela, mais os das
+subpastas dela. A contagem termina nas pastas que não têm subpastas, em que basta
+contar os arquivos. A pergunta sobre a pasta foi respondida com a mesma pergunta,
+feita sobre pastas menores. Essa forma de resolver um problema, usando a solução do
+mesmo problema numa instância menor, é a **recursão**.
 
-## Rotinas recursivas
+## O que é recursão
 
-Uma rotina é chamada **recursiva** quando, na sua implementação, há uma chamada da
-própria rotina [@tenenbaum1995]. Essa chamada recebe o nome de **chamada recursiva**. A recursividade é
-usada para simplificar a lógica de programação. Ela quase sempre substitui uma
-repetição e, como tal, deve ter uma condição que determine a interrupção da repetição,
-isto é, da recursão. Por outro lado, a solução recursiva de um problema é quase sempre
-menos eficiente, em tempo de computação, do que a versão iterativa correspondente,
-por causa do custo de cada chamada de rotina.
+::: {#def-recursiva}
+## Função recursiva
+Uma função é **recursiva** quando, na sua implementação, há uma chamada à própria
+função, chamada **chamada recursiva** [@tenenbaum1995].
+:::
 
-Podemos dividir uma rotina recursiva em duas partes básicas:
+Uma função recursiva tem duas partes:
 
-- a **condição de parada** da recursividade, também chamada **caso base**, em que a
-  rotina resolve o problema diretamente, sem chamar a si mesma;
-- a(s) **chamada(s) recursiva(s)**, em que a rotina resolve o problema usando a
-  solução de um problema menor, obtida chamando a si mesma.
+- o **caso base**, ou **condição de parada**, em que a função resolve o problema
+  diretamente, sem chamar a si mesma;
+- o **passo recursivo**, em que a função resolve o problema usando a solução de um
+  problema **menor**, obtida chamando a si mesma.
 
-Sem a condição de parada, ou se as chamadas recursivas não se aproximarem dela, a
-rotina chamaria a si mesma indefinidamente.
+Cada chamada recursiva deve aproximar o problema do caso base. Sem o caso base, ou
+se as chamadas não se aproximarem dele, a função chamaria a si mesma indefinidamente.
 
-### Exemplo: cálculo do fatorial
-
-O fatorial de um número natural é uma operação matemática definida de forma
-recursiva:
+O exemplo clássico é o fatorial de um número natural, que a própria matemática
+define de forma recursiva:
 
 $$
 n! = \begin{cases}
   1 & \text{se } n = 0, \\
-  (n - 1)! \cdot n & \text{se } n > 0.
+  n \cdot (n - 1)! & \text{se } n > 0.
 \end{cases}
 $$
 
-Então:
+Assim, $4! = 4 \cdot 3!$, $3! = 3 \cdot 2!$, e assim por diante, até $0! = 1$, o caso
+base; então $4! = 4 \cdot 3 \cdot 2 \cdot 1 \cdot 1 = 24$. A função em C segue
+diretamente a definição:
 
-$$
-4! = 3! \cdot 4 = 2! \cdot 3 \cdot 4 = 1! \cdot 2 \cdot 3 \cdot 4
-   = 0! \cdot 1 \cdot 2 \cdot 3 \cdot 4 = 1 \cdot 1 \cdot 2 \cdot 3 \cdot 4 = 24.
-$$
-
-A função em C segue diretamente a definição: a condição de parada é $n = 0$, e a
-chamada recursiva calcula o fatorial de $n - 1$.
-
-```{.c .executavel}
+```{.c .executavel entrada="5"}
 #include <stdio.h>
 
 int fat(int n) {
@@ -69,27 +62,32 @@ int fat(int n) {
 }
 
 int main(void) {
-    printf("O fatorial de %d eh %d\n", 5, fat(5));
+    int n;
+    scanf("%d", &n);
+    printf("O fatorial de %d eh %d\n", n, fat(n));
     return 0;
 }
 ```
 
-A versão em Java dos programas deste capítulo está na @sec-java-recursao.
+Experimente outros valores de `n`. A partir de 13, o resultado não cabe num `int` e
+sai errado, como vimos no @sec-tipos-dados. E com um valor negativo, como $-1$, as
+chamadas nunca chegam ao caso base; veremos a seguir o que acontece.
+
+As versões em Java dos programas deste capítulo estão na @sec-java-recursao.
 
 ## Recursão e a pilha de execução
 
 Como o computador executa uma função que chama a si mesma? Cada chamada de função tem
 as suas próprias variáveis locais e parâmetros, e precisa lembrar o ponto do programa
 para onde deve voltar quando terminar. Essas informações formam um **registro de
-ativação**, que é guardado numa **pilha de execução** mantida pelo programa: a cada
-chamada, um novo registro de ativação é **empilhado**; quando a função termina, o seu
-registro é **desempilhado**, e a execução continua na função que a chamou, cujo
-registro voltou a ser o topo da pilha. É a política *LIFO* da pilha do @sec-pilhas: a
-última função chamada é a primeira a terminar.
+ativação**, guardado numa **pilha de execução**: a cada chamada, um novo registro é
+**empilhado**; quando a função termina, o seu registro é **desempilhado**, e a
+execução continua na função que a chamou, cujo registro voltou a ser o topo. É a
+pilha do @sec-pilhas: a última função chamada é a primeira a terminar.
 
-Com a recursão, a mesma função pode ter vários registros de ativação na pilha ao mesmo
-tempo, cada um com o seu próprio valor de `n`. A @tbl-pilha-fat mostra a pilha de
-execução durante o cálculo de `fat(4)`, com o topo à direita.
+Com a recursão, a mesma função tem vários registros na pilha ao mesmo tempo, cada um
+com o seu próprio `n`. A @tbl-pilha-fat mostra a pilha de execução durante o cálculo
+de `fat(4)`, com o topo à direita.
 
 | Passo | Evento                       | Pilha de execução (valores de `n`) |
 |:-----:|------------------------------|------------------------------------|
@@ -107,9 +105,44 @@ execução durante o cálculo de `fat(4)`, com o topo à direita.
 : Pilha de execução durante o cálculo de `fat(4)`. {#tbl-pilha-fat}
 
 Nos passos 1 a 5, as chamadas vão sendo empilhadas, e nenhuma multiplicação é feita:
-cada chamada fica esperando o resultado da seguinte. Ao atingir a condição de parada,
-no passo 5, as chamadas começam a terminar, na ordem inversa, e cada uma completa a sua
-multiplicação com o resultado devolvido pela chamada que ela fez.
+cada chamada espera o resultado da seguinte. No passo 5, `fat(0)` chega ao caso base,
+e as chamadas começam a terminar, na ordem inversa; cada uma completa a sua
+multiplicação com o resultado da chamada que ela fez.
+
+Para ver essa ordem, a versão a seguir de `fat` escreve uma linha quando começa e
+outra quando termina, deslocadas para a direita conforme a **profundidade** da
+chamada, passada no parâmetro `nivel`. Cada barra vertical é um registro de ativação
+que ainda está na pilha, esperando:
+
+```{.c .executavel entrada="4"}
+#include <stdio.h>
+
+void recuo(int nivel) {
+    int i;
+    for (i = 0; i < nivel; i++)
+        printf("|   ");
+}
+
+int fat(int n, int nivel) {
+    int r;
+    recuo(nivel);
+    printf("fat(%d) comeca\n", n);
+    if (n == 0)
+        r = 1;
+    else
+        r = n * fat(n - 1, nivel + 1);
+    recuo(nivel);
+    printf("fat(%d) devolve %d\n", n, r);
+    return r;
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    fat(n, 0);
+    return 0;
+}
+```
 
 ::: {.simulador tipo="recursao" modo="fatorial" valores="4" controles="completo"}
 **O cálculo de `fat(4)`, passo a passo.** À esquerda, o código, com a linha em
@@ -118,105 +151,326 @@ chamada (o topo fica em cima). Compare com a @tbl-pilha-fat. Mude o valor de `n`
 0 a 12) e clique em Calcular.
 :::
 
-Essa relação também explica por que a recursão costuma ser menos eficiente que a
-repetição: cada chamada gasta tempo para empilhar e desempilhar o seu registro de
-ativação e ocupa memória na pilha enquanto não termina. Se a recursão for muito
-profunda (ou não tiver condição de parada), a pilha de execução se esgota, e o
-programa é interrompido por **estouro de pilha** (em inglês, *stack overflow*).
-Inversamente, toda rotina recursiva pode ser transformada numa versão iterativa que
-usa uma pilha explícita, como as do @sec-pilhas, para guardar o que a recursão
-guardaria nos registros de ativação.
+A pilha de execução tem um tamanho limitado. Se a recursão for profunda demais, ou se
+nunca chegar ao caso base, como em `fat(-1)`, a pilha se esgota, e o programa é
+interrompido por **estouro de pilha** (em inglês, *stack overflow*).
 
-## Torres de Hanói
+## Pensar recursivamente
 
-Conta uma lenda que, há muito tempo, no alto das montanhas de Hanói, havia um mosteiro
-habitado por sacerdotes brâmanes, entre os quais se praticava um ritual para predizer o
-fim do mundo. No mosteiro havia três torres, e, na primeira delas, estavam empilhados
-64 discos de ouro, de tamanhos decrescentes. Os sacerdotes acreditavam que, no dia em
-que terminassem de transferir todos os discos da primeira torre para a terceira
-(usando a segunda), sem nunca colocar um disco maior sobre um menor e movendo um disco
-de cada vez, o mundo acabaria.
+Escrever uma função recursiva exige uma forma de pensar diferente da usada nas
+repetições. Em vez de acompanhar todas as chamadas, como fizemos com o fatorial,
+basta responder a três perguntas:
 
-A @fig-hanoi ilustra o problema das Torres de Hanói com apenas três discos: eles
-devem ser transferidos da torre A para a torre C, usando a torre B como auxiliar.
+1. Qual é a versão do problema tão pequena que a resposta é imediata? É o caso base.
+2. Como reduzir o problema a uma versão menor do mesmo problema?
+3. **Supondo que a chamada recursiva resolve a versão menor**, como obter a resposta
+   do problema todo?
 
-![As Torres de Hanói com três discos na torre A.](images/hanoi.png){#fig-hanoi width=70%}
+A terceira pergunta é a mais importante. Para escrever `fat(n)`, não é preciso pensar
+em como `fat(n - 1)` é calculado; basta confiar que a chamada devolve
+$(n - 1)!$ e multiplicar o resultado por $n$. Se o caso base estiver certo e cada
+chamada se aproximar dele, essa confiança é justificada, pelo mesmo raciocínio da
+indução matemática. Vejamos três exemplos.
 
-Para resolver o problema com recursão, considere o caso geral, em que $n$ discos
-devem ser transferidos. Podemos dividir o problema de mover $n$ discos em casos mais
-simples: um com solução trivial, a transferência de um único disco, e outros com
-solução recursiva, a transferência de $n - 1$ discos.
+**Escrever um número em binário.** O último dígito de $n$ em binário é o resto da
+divisão de $n$ por 2, e os anteriores são os dígitos de $n / 2$ (a divisão inteira).
+Para escrever $n$, então, escrevemos primeiro $n / 2$ em binário, com uma chamada
+recursiva, e depois o último dígito. O caso base são os números de um só dígito, 0
+e 1. Os dígitos são **calculados** do último para o primeiro, mas a escrita do último
+espera, na pilha de execução, que os anteriores sejam escritos: a recursão inverte a
+ordem, como a pilha do @sec-pilhas.
 
-Assim, para mover $n$ discos da torre A para a torre C, usando a torre B como
-auxiliar, fazemos:
+**Palíndromos.** Uma palavra é um **palíndromo** se ela pode ser lida da mesma forma
+da esquerda para a direita e da direita para a esquerda, como *radar*. Uma palavra é
+um palíndromo se a primeira letra é igual à última e o que fica entre elas também é um
+palíndromo. Os casos base são as palavras com uma ou nenhuma letra, que são sempre
+palíndromos. A função recebe os índices `i` e `j` do primeiro e do último caractere
+do trecho examinado, que se aproximam a cada chamada.
 
-- se $n = 1$, transfira o disco da torre A para a torre C, e pare;
-- caso contrário:
-  1. transfira $n - 1$ discos da torre A para a torre B, usando C como auxiliar;
-  2. transfira o último disco (o maior) da torre A para a torre C;
-  3. transfira $n - 1$ discos da torre B para a torre C, usando A como auxiliar.
+**Pesquisa binária.** Para procurar um valor `x` num vetor **em ordem crescente**,
+compara-se `x` com o elemento do meio do trecho `v[ini..fim]`. Se forem iguais, a
+pesquisa acabou; se `x` for menor, ele só pode estar na metade da esquerda, e se for
+maior, na da direita, e a mesma pesquisa é feita nessa metade. O caso base é o trecho
+vazio, em que `ini > fim`, e o valor não está no vetor. Como cada chamada descarta
+metade do trecho, num vetor de 1000 elementos bastam 10 chamadas para chegar a um
+trecho de um elemento.
 
-O passo 1 deixa o maior disco sozinho na torre A e a torre C livre para recebê-lo. No
-passo 3, os $n - 1$ discos menores são colocados sobre o maior, que nunca mais é
-movido, de modo que a regra de não colocar um disco maior sobre um menor é respeitada.
-Os passos 1 e 3 são o mesmo problema, com um disco a menos e com os papéis das torres
-trocados: é aí que entra a recursão.
+```{.c .executavel entrada="13\nradar\nonibus\nreviver"}
+#include <stdio.h>
+#include <string.h>
 
-O procedimento `hanoi` a seguir recebe o número de discos e os nomes das torres de
-origem (`a`), auxiliar (`b`) e destino (`c`), e mostra os movimentos necessários. Cada
-disco é identificado pelo seu tamanho, de 1 (o menor) a $n$ (o maior).
+/* escreve n em binario */
+void binario(int n) {
+    if (n >= 2)
+        binario(n / 2);            /* primeiro, os outros digitos */
+    printf("%d", n % 2);           /* depois, o ultimo */
+}
+
+/* s[i..j] e um palindromo? */
+int palindromo(char *s, int i, int j) {
+    if (i >= j)
+        return 1;                  /* vazia ou com uma letra */
+    if (s[i] != s[j])
+        return 0;
+    return palindromo(s, i + 1, j - 1);
+}
+
+/* procura x em v[ini..fim], em ordem crescente; -1: nao esta */
+int pesquisa(int *v, int ini, int fim, int x) {
+    int meio;
+    if (ini > fim)
+        return -1;                 /* trecho vazio */
+    meio = (ini + fim) / 2;
+    if (v[meio] == x)
+        return meio;
+    if (x < v[meio])
+        return pesquisa(v, ini, meio - 1, x);
+    return pesquisa(v, meio + 1, fim, x);
+}
+
+int main(void) {
+    int v[] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29};
+    char s[40];
+    int n;
+
+    scanf("%d", &n);
+    printf("%d em binario: ", n);
+    binario(n);
+    printf("\n");
+    while (scanf("%39s", s) == 1)
+        printf("%s: %s\n", s, palindromo(s, 0, strlen(s) - 1)
+               ? "palindromo" : "nao e palindromo");
+    printf("23 esta na posicao %d\n", pesquisa(v, 0, 9, 23));
+    printf("4 esta na posicao %d\n", pesquisa(v, 0, 9, 4));
+    return 0;
+}
+```
+
+Nas funções `palindromo` e `pesquisa`, a chamada recursiva é a **última** coisa que a
+função faz: o resultado dela é devolvido diretamente, sem mais contas. Essa forma se
+chama **recursão de cauda**, e pode ser trocada facilmente por uma repetição, porque
+nada precisa ficar esperando na pilha. Muitos compiladores fazem essa troca sozinhos.
+Em `fat` e em `binario`, ao contrário, ainda há trabalho depois da chamada, e cada
+registro precisa ficar na pilha até a chamada seguinte terminar.
+
+## O custo da recursão
+
+Toda chamada de função gasta tempo para empilhar e desempilhar o seu registro de
+ativação, e memória para guardá-lo. Por isso, uma função recursiva costuma ser um
+pouco mais lenta que a repetição equivalente. Às vezes, porém, ela é **muito** mais
+lenta. A sequência de Fibonacci, $0, 1, 1, 2, 3, 5, 8, 13, \ldots$, em que cada
+termo é a soma dos dois anteriores, é definida recursivamente:
+
+$$
+\mathrm{fib}(n) = \begin{cases}
+  n & \text{se } n < 2, \\
+  \mathrm{fib}(n - 1) + \mathrm{fib}(n - 2) & \text{se } n \geq 2.
+\end{cases}
+$$
+
+A função recursiva que segue essa definição faz **duas** chamadas recursivas. A
+@fig-fib-arvore mostra as chamadas feitas para calcular $\mathrm{fib}(5)$: cada
+chamada tem, abaixo dela, as chamadas que ela fez. Essa figura é chamada de **árvore
+de recursão**.
+
+![A árvore de recursão de $\mathrm{fib}(5)$: 15 chamadas. A chamada $\mathrm{fib}(3)$, em amarelo, é feita duas vezes, e cada uma refaz todo o cálculo abaixo dela.](images/fib-arvore.png){#fig-fib-arvore width=80% fig-alt="Uma árvore de caixas: fib(5) no topo, com os filhos fib(4) e fib(3); fib(4) tem os filhos fib(3) e fib(2); cada fib(n) com n maior ou igual a 2 tem os filhos fib(n-1) e fib(n-2), até as folhas fib(1) e fib(0). As duas caixas fib(3) estão destacadas em amarelo. Há 15 caixas no total."}
+
+A função não lembra dos resultados que já calculou, e o mesmo valor é calculado
+muitas vezes: $\mathrm{fib}(3)$ duas vezes, $\mathrm{fib}(2)$ três vezes. O programa a
+seguir conta as chamadas da versão recursiva e confere o resultado com uma versão
+iterativa, que calcula cada termo uma única vez, a partir dos dois anteriores:
 
 ```{.c .executavel}
 #include <stdio.h>
 
+long chamadas = 0;
+
+int fibr(int n) {                  /* recursiva */
+    chamadas++;
+    if (n < 2)
+        return n;
+    return fibr(n - 1) + fibr(n - 2);
+}
+
+int fibi(int n) {                  /* iterativa */
+    int a = 0, b = 1, t, i;
+    for (i = 0; i < n; i++) {
+        t = a + b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+
+int main(void) {
+    int n, f;
+    printf(" n   fib(n)   chamadas\n");
+    for (n = 5; n <= 30; n += 5) {
+        chamadas = 0;
+        f = fibr(n);
+        printf("%2d %8d %10ld", n, f, chamadas);
+        printf("%s\n", f == fibi(n) ? "" : "  ERRO");
+    }
+    return 0;
+}
+```
+
+O número de chamadas cresce tão depressa quanto a própria sequência: para calcular
+$\mathrm{fib}(n)$, são feitas $2\,\mathrm{fib}(n + 1) - 1$ chamadas, quase 2,7 milhões
+para $n = 30$, enquanto a versão iterativa repete o laço só 30 vezes. A recursão não
+é a culpada: a versão recursiva é lenta porque refaz cálculos. Um dos exercícios pede
+para guardar os resultados já calculados num vetor e mostra que, assim, a recursão
+volta a ser rápida. O @sec-complexidade ensina a medir o custo de algoritmos como
+esses.
+
+Quando usar a recursão, então? Quando ela torna a solução mais simples, como nos
+problemas definidos de forma recursiva e nas estruturas recursivas, como as listas
+generalizadas (@sec-listas) e as árvores (@sec-arvores). Toda função recursiva pode
+ser reescrita sem recursão, com uma pilha explícita, como as do @sec-pilhas, que
+guarda o que a recursão guardaria nos registros de ativação; mas o resultado, muitas
+vezes, é bem mais difícil de entender. As Torres de Hanói são um bom exemplo.
+
+## Torres de Hanói
+
+Conta uma lenda que, num mosteiro no alto das montanhas de Hanói, havia três torres,
+e, na primeira delas, estavam empilhados 64 discos de ouro, de tamanhos decrescentes.
+Os sacerdotes deviam transferir todos os discos para a terceira torre, usando a
+segunda, movendo um disco de cada vez e sem nunca colocar um disco maior sobre um
+menor. No dia em que terminassem, o mundo acabaria. A lenda foi inventada pelo
+matemático francês Édouard Lucas, que criou o quebra-cabeça em 1883.
+
+Como mover $n$ discos da torre A para a torre C? Pensando recursivamente, basta saber
+mover $n - 1$ discos, como mostra a @fig-hanoi para três discos:
+
+1. mova os $n - 1$ discos de cima da torre A para a torre B, usando C como auxiliar;
+2. mova o maior disco, o único que ficou em A, para a torre C;
+3. mova os $n - 1$ discos da torre B para a torre C, usando A como auxiliar.
+
+O caso base é um único disco, que é movido diretamente.
+
+![As Torres de Hanói com três discos, resolvidas em três passos. Os passos (1) e (3) são o mesmo problema, com dois discos e os papéis das torres trocados.](images/hanoi.png){#fig-hanoi width=80% fig-alt="Quatro quadros, cada um com as torres A, B e C. No início, os discos 3, 2 e 1, do maior para o menor, estão na torre A. Depois do passo 1, dois discos de A para B, o disco 3 está em A, e os discos 2 e 1 em B. Depois do passo 2, o disco 3 está em C. Depois do passo 3, dois discos de B para C, os três discos estão na torre C."}
+
+O passo 1 deixa o maior disco sozinho na torre A e a torre C livre para recebê-lo. No
+passo 3, os discos menores são colocados sobre o maior, que nunca mais é movido, e
+por isso a regra de não pôr um disco maior sobre um menor é respeitada. Os passos 1 e
+3 são o mesmo problema, com um disco a menos e com os papéis das torres trocados: é
+aí que entra a recursão.
+
+O procedimento `hanoi` recebe o número de discos e os nomes das torres de origem
+(`a`), auxiliar (`b`) e destino (`c`), e escreve os movimentos. Cada disco é
+identificado pelo seu tamanho, de 1 (o menor) a $n$ (o maior):
+
+```{.c .executavel entrada="3"}
+#include <stdio.h>
+
 void hanoi(int n, char a, char b, char c) {
     if (n == 1)
-        printf("\n mover 1 de %c para %c", a, c);
+        printf("mover 1 de %c para %c\n", a, c);
     else {
         hanoi(n - 1, a, c, b);
-        printf("\n mover %d de %c para %c", n, a, c);
+        printf("mover %d de %c para %c\n", n, a, c);
         hanoi(n - 1, b, a, c);
     }
 }
 
 int main(void) {
-    hanoi(4, 'A', 'B', 'C');
-    printf("\n");
+    int n;
+    scanf("%d", &n);
+    hanoi(n, 'A', 'B', 'C');
     return 0;
 }
 ```
 
-Para três discos, por exemplo, a chamada `hanoi(3, 'A', 'B', 'C')` mostra os sete
-movimentos a seguir. Os três primeiros levam os dois discos menores para B, o quarto
-leva o disco 3 para C, e os três últimos levam os discos menores de B para C:
-
-```text
- mover 1 de A para C
- mover 2 de A para B
- mover 1 de C para B
- mover 3 de A para C
- mover 1 de B para A
- mover 2 de B para C
- mover 1 de A para C
-```
+Com três discos, os três primeiros movimentos levam os discos 1 e 2 para B, o quarto
+leva o disco 3 para C, e os três últimos levam os discos 1 e 2 de B para C. Com 4
+discos, são 15 movimentos; com 5, 31: cada disco a mais dobra o número de movimentos,
+e mais um. A versão iterativa desse procedimento existe, mas está longe de ser tão
+clara.
 
 ::: {.simulador tipo="recursao" modo="hanoi" valores="4" controles="completo"}
-**As Torres de Hanói com quatro discos, como no programa.** Acompanhe ao mesmo tempo
-as torres, a saída do programa, o código e a pilha de execução: cada registro de
-`hanoi` mostra os seus parâmetros e o passo (1, 2 ou 3) em que está. Mude o número
-de discos (de 1 a 6) e clique em Resolver; use o simulador para conferir os
-exercícios 9 e 10.
+**As Torres de Hanói com quatro discos.** Acompanhe ao mesmo tempo as torres, a saída
+do programa, o código e a pilha de execução: cada registro de `hanoi` mostra os seus
+parâmetros e o passo (1, 2 ou 3) em que está. Mude o número de discos (de 1 a 6) e
+clique em Resolver; use o simulador para conferir os exercícios sobre as Torres de
+Hanói.
 :::
+
+## Aplicação: todas as permutações
+
+Quantas palavras podem ser formadas com as letras de *ROMA*, usando cada letra uma
+vez? Para escrever todas elas, as **permutações** das letras, pensamos
+recursivamente: escolhemos a primeira letra de todas as formas possíveis e, para
+cada escolha, escrevemos as permutações das letras que sobraram, com uma chamada
+recursiva.
+
+A função `permuta` recebe a palavra e o número `k` de letras já escolhidas, que
+ocupam as posições de 0 a `k - 1`. Para escolher a letra da posição `k`, ela troca
+`s[k]` com cada uma das letras seguintes, `s[i]`, chama a si mesma com `k + 1` e
+**desfaz a troca**, para que a próxima escolha parta da mesma palavra. Quando
+`k` chega ao tamanho da palavra, todas as letras foram escolhidas, e a palavra é
+escrita:
+
+```{.c .executavel entrada="ROMA"}
+#include <stdio.h>
+#include <string.h>
+
+int total = 0;
+
+void troca(char *s, int i, int j) {
+    char t = s[i];
+    s[i] = s[j];
+    s[j] = t;
+}
+
+/* escreve as permutacoes de s que mantem s[0..k-1] */
+void permuta(char *s, int k) {
+    int i, n = strlen(s);
+    if (k == n) {                  /* todas as letras escolhidas */
+        printf("%s ", s);
+        total++;
+        return;
+    }
+    for (i = k; i < n; i++) {
+        troca(s, k, i);            /* s[i] vai para a posicao k */
+        permuta(s, k + 1);
+        troca(s, k, i);            /* desfaz a troca */
+    }
+}
+
+int main(void) {
+    char s[12];
+    scanf("%11s", s);
+    permuta(s, 0);
+    printf("\n%d permutacoes\n", total);
+    return 0;
+}
+```
+
+Entre as 24 permutações de *ROMA* estão *AMOR*, *MORA*, *OMAR* e *RAMO*. Com $n$ letras
+diferentes, há $n$ escolhas para a primeira letra, $n - 1$ para a segunda, e assim por
+diante: são $n!$ permutações, o fatorial do começo do capítulo. Com 10 letras, já
+são 3.628.800.
+
+Essa forma de resolver um problema, experimentando cada escolha, explorando o que
+vem depois dela e **desfazendo-a** antes de tentar a próxima, se chama
+**retrocesso** (em inglês, *backtracking*). Ela serve para quebra-cabeças, jogos e
+labirintos, como na atividade deste capítulo. A pilha de execução guarda,
+automaticamente, as escolhas feitas até o momento.
 
 ## Exercícios
 
-1. Faça uma função recursiva `SOMA` que devolva o total da soma de todos os números de
-   uma lista encadeada por alocação dinâmica (@sec-listas).
-2. Escreva um procedimento recursivo `DISPLAY` que mostre todos os elementos de uma
-   lista encadeada por alocação dinâmica.
-3. Escreva uma função recursiva para determinar o MDC (máximo divisor comum) de dois
-   números naturais $x$ e $y$, baseando-se nas regras abaixo. Em seguida, apresente uma
-   versão iterativa do algoritmo, capaz de realizar a mesma tarefa.
+1. Monte, como na @tbl-pilha-fat, a pilha de execução durante a chamada
+   `binario(13)`, mostrando o momento em que cada dígito é escrito.
+2. Escreva uma função recursiva que calcule $x^n$, para $n \geq 0$ inteiro, usando
+   $x^n = (x^{n/2})^2$ se $n$ é par e $x^n = x \cdot x^{n-1}$ se $n$ é ímpar. Quantas
+   multiplicações ela faz para $n = 1000$, comparada com a repetição que multiplica
+   $x$ por si mesmo $n$ vezes?
+3. Escreva uma função recursiva que devolva a soma `v[ini] + ... + v[fim-1]`. Faz
+   sentido quando `ini == fim`? Quanto deve valer a soma nesse caso?
+4. Escreva uma função recursiva para o máximo divisor comum de dois naturais $x$ e
+   $y$, baseando-se nas regras abaixo. Depois, escreva uma versão iterativa e uma
+   versão recursiva com o algoritmo de Euclides: $\mathrm{mdc}(x, 0) = x$ e
+   $\mathrm{mdc}(x, y) = \mathrm{mdc}(y, x \bmod y)$.
    $$
    \mathrm{mdc}(x, y) = \begin{cases}
      x & \text{se } x = y, \\
@@ -224,10 +478,9 @@ exercícios 9 e 10.
      \mathrm{mdc}(x, y - x) & \text{se } x < y.
    \end{cases}
    $$
-4. Escreva uma versão iterativa (não recursiva) da função que calcula o fatorial.
-5. Escreva uma função recursiva para resolver o seguinte problema: dados os índices
-   `ini` e `fim`, calcular a soma `v[ini] + ... + v[fim-1]`. Faz sentido quando
-   `ini == fim`? Quanto deve valer a soma nesse caso?
+5. Escreva versões iterativas das funções `fat`, `binario`, `palindromo` e
+   `pesquisa`. Em qual delas foi preciso guardar valores para usá-los na ordem
+   inversa?
 6. Qual é o valor de `f(1, 10)`? Como se poderia calcular `f(a, b)` de maneira mais
    simples?
 
@@ -238,7 +491,7 @@ exercícios 9 e 10.
    }
    ```
 
-7. Simule a execução do programa abaixo:
+7. Simule a execução do programa abaixo, desenhando a árvore de recursão de `ff(7)`:
 
    ```c
    int ff(int n) {
@@ -253,16 +506,27 @@ exercícios 9 e 10.
    }
    ```
 
-8. A função de Fibonacci é definida assim: $f(0) = 0$, $f(1) = 1$ e
-   $f(n) = f(n - 1) + f(n - 2)$ para $n > 1$. Escreva a função $f$ em C, numa versão
-   iterativa e numa recursiva. Por que a versão recursiva é tão mais lenta para valores
-   como $n = 40$?
-9. Quantos movimentos são necessários para resolver o problema das Torres de Hanói com
-   $n$ discos? Considerando que um monge é capaz de mover um disco em 5 segundos,
-   quanto tempo será necessário para resolver o problema com 64 discos?
+8. Altere a função recursiva de Fibonacci para guardar, num vetor global `memo`, cada
+   valor já calculado, e consultar o vetor antes de fazer as chamadas recursivas.
+   Quantas chamadas são feitas para $n = 30$? Essa técnica se chama **memoização**.
+9. Quantos movimentos são necessários para resolver as Torres de Hanói com $n$
+   discos? Escreva a relação entre o número de movimentos com $n$ e com $n - 1$
+   discos e resolva-a. Se um monge move um disco em 5 segundos, quanto tempo levará
+   para mover os 64 discos?
 10. Monte, como na @tbl-pilha-fat, a pilha de execução durante a chamada
     `hanoi(3, 'A', 'B', 'C')`, mostrando os valores de `n`, `a`, `b` e `c` de cada
     registro de ativação.
+11. Na pesquisa binária, quantas chamadas são feitas, no pior caso, num vetor de
+    $n$ elementos? Altere o programa para contá-las e confira para $n = 1000$.
+12. Com a palavra *OVO*, a função `permuta` escreve permutações repetidas. Altere-a
+    para que cada palavra seja escrita uma única vez: na posição `k`, não escolha uma
+    letra que já foi escolhida antes nessa mesma posição.
+13. Reescreva a função `colorir` do @sec-filas de forma recursiva: pinte o ponto e
+    chame a função para cada vizinho de cor $c_0$. Em que ordem os pontos são
+    pintados? Por que a versão recursiva pode estourar a pilha numa imagem grande?
+14. Depois de estudar as listas encadeadas (@sec-listas), escreva funções recursivas
+    que somem os valores de uma lista encadeada e que a escrevam de trás para a
+    frente.
 
 ## Atividades
 
