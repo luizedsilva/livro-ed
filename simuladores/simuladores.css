@@ -173,6 +173,7 @@
 .sim-seta.dispo path { fill: #8a94a3; } .sim-svg .sim-seta.dispo text { fill: #57606a; }
 .sim-seta.ant path { fill: #6a4c93; } .sim-svg .sim-seta.ant text { fill: #6a4c93; }
 .sim-seta.aux path { fill: #c98a1a; } .sim-svg .sim-seta.aux text { fill: #a8650a; }
+.sim-seta.p path { fill: #2e7d3a; }   .sim-svg .sim-seta.p text { fill: #2e7d3a; }
 .sim-seta.mudou text { text-decoration: underline; }
 
 /* ---------- árvore SBB (sbb.js) ---------- */

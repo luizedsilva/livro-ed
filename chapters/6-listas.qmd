@@ -1,31 +1,33 @@
 # Listas {#sec-listas}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Definir a lista linear e suas operações primitivas
-- Implementar listas em vetor, por contiguidade e por encadeamento
-- Usar alocação dinâmica de memória, estruturas e ponteiros da linguagem C para
-  construir listas encadeadas sem limite fixo de tamanho
-- Conhecer as variações da lista encadeada: circular, duplamente encadeada e
-  generalizada
+- Definir a lista linear e as suas operações como um tipo abstrato de dados
+- Implementar a mesma lista de quatro formas, em vetor e por encadeamento, e
+  comparar o custo das operações em cada uma
+- Usar ponteiros e alocação dinâmica de memória para construir listas que crescem
+  enquanto houver memória
+- Guardar pilhas e filas em listas encadeadas, e conhecer as listas circulares,
+  duplamente encadeadas e generalizadas
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados I — lista.tex. -->
 
-Nos capítulos anteriores, estudamos duas estruturas em que as inserções e as
-remoções acontecem em lugares fixos: na pilha (@sec-pilhas), tudo acontece no topo;
-na fila (@sec-filas), insere-se no fim e retira-se do começo. Muitos problemas,
-porém, exigem mais liberdade. Uma lista de nomes em ordem alfabética, por exemplo,
-recebe cada novo nome na posição que lhe cabe, que pode ser o começo, o meio ou o
-fim, e um nome pode ser retirado de qualquer posição.
+Pense na lista de chamada de uma turma. Os nomes estão em ordem alfabética e, durante
+o semestre, a lista muda: um aluno que se matricula atrasado entra na posição que lhe
+cabe, que pode ser o começo, o meio ou o fim; um aluno que tranca a matrícula sai de
+onde estiver. Nas estruturas dos capítulos anteriores, isso não é possível: na pilha
+(@sec-pilhas), tudo acontece no topo, e na fila (@sec-filas), os elementos entram por
+uma ponta e saem pela outra. A **lista** é a estrutura que dá essa liberdade.
 
-A **lista** é a estrutura que permite representar um conjunto de dados preservando
-a **relação de ordem linear** que existe entre eles. Uma lista linear é composta de
-**nós**, e cada nó pode conter um dado primitivo (um número, um caractere) ou um dado
-composto (um registro com vários campos). A @fig-lista1 ilustra a ideia: os
-elementos formam uma sequência, e é possível inserir ou retirar um elemento em
-qualquer ponto dela.
+## O que é uma lista
 
-![Ilustração de uma lista: os elementos formam uma sequência, e a inserção e a remoção podem acontecer em qualquer posição.](images/lista1.png){#fig-lista1 width=40% fig-alt="Uma sequência de círculos numerados 1, 2, 4 e 6; uma seta mostra o círculo 3 entrando entre o 2 e o 4, e outra mostra o círculo 5 saindo de entre o 4 e o 6."}
+Uma lista guarda uma sequência de elementos, chamados **nós**, preservando a
+**ordem** entre eles: há um primeiro, um segundo, e assim por diante, até o último.
+Cada nó pode conter um valor simples, como um número, ou um registro com vários
+campos. A @fig-lista1 ilustra a ideia: um elemento pode entrar ou sair em qualquer
+ponto da sequência.
+
+![Uma lista: os elementos formam uma sequência, e a inserção e a remoção podem acontecer em qualquer posição.](images/lista1.png){#fig-lista1 width=40% fig-alt="Uma sequência de círculos numerados 1, 2, 4 e 6; uma seta mostra o círculo 3 entrando entre o 2 e o 4, e outra mostra o círculo 5 saindo de entre o 4 e o 6."}
 
 ::: {#def-lista-linear}
 ## Lista linear
@@ -36,428 +38,308 @@ nó $x_{k-1}$ e seguido pelo nó $x_{k+1}$; e $x_n$ é o último nó. Quando $n 
 dizemos que a lista é **vazia** [@szwarcfiter1994].
 :::
 
-### Operações primitivas
+A pilha e a fila são listas em que as inserções e as remoções só acontecem nas
+pontas. Numa lista qualquer, as operações precisam dizer **onde** agir. Neste
+capítulo, a lista é mantida em **ordem alfabética**, como a lista de chamada, e é o
+próprio valor que decide o seu lugar. Como tipo abstrato de dados, ela tem as
+operações:
 
-As operações primitivas de uma lista são:
+1. `inicialista(L)`: deixa a lista `L` vazia;
+2. `inserelista(L, v)`: insere o nome `v` no seu lugar, na ordem alfabética, e
+   devolve 1; devolve 0 se não houver espaço;
+3. `retiralista(L, v)`: retira o nome `v` e devolve 1; devolve 0 se ele não estiver
+   na lista;
+4. `mostralista(L)`: escreve os nomes da lista, em ordem, entre colchetes.
 
-1. inicializar a lista;
-2. inserir um nó na lista;
-3. remover um nó da lista;
-4. consultar um nó da lista.
+Ao contrário das funções da pilha e da fila, que escreviam as mensagens de erro,
+`inserelista` e `retiralista` devolvem um código, e quem as chama decide o que fazer.
+Esse é o costume das funções da biblioteca de C, como `scanf`, que devolve o número
+de valores lidos.
 
-Ao contrário da pilha e da fila, a inserção, a remoção e a consulta precisam dizer
-**onde** agir: numa certa posição, ou no lugar de um certo valor.
+Vamos implementar essas quatro operações de quatro formas diferentes. Em todas elas,
+o programa que usa a lista é o mesmo, porque ele só conhece as operações, e não a
+forma como a lista é guardada. É a mesma ideia do tipo `cor` do @sec-tipos-dados,
+com duas representações e um único programa.
 
-## Lista usando vetor {#sec-listas-vetor}
+## Lista em vetor {#sec-listas-vetor}
 
-A forma mais direta de implementar uma lista é guardá-la num vetor, aproveitando a
-**contiguidade** que existe entre os elementos do vetor na memória: o primeiro valor
-da lista ocupa a primeira posição do vetor, o segundo valor ocupa a segunda posição,
-e assim por diante. Além do vetor, basta guardar o índice do último elemento
-ocupado, como na pilha em vetor do @sec-pilhas. A @fig-listavetor mostra essa
-estrutura: um registro com o campo `fim` e o vetor `itens`, de índices 0 a
-`MAX-1`.
+A forma mais direta de guardar uma lista é num vetor, aproveitando a
+**contiguidade** das suas posições: o primeiro nome da lista ocupa a posição 0, o
+segundo, a posição 1, e assim por diante. Além do vetor, basta guardar quantos
+nomes há, no campo `n`. Os nomes ocupam as posições de 0 a `n - 1`, e as demais
+estão livres.
 
-![Uma representação de lista num vetor: o campo `fim` indica a posição do último elemento ocupado do vetor `itens`.](images/listavetor.png){#fig-listavetor width=50% fig-alt="Um retângulo chamado lista contém uma caixa chamada fim e um vetor chamado itens, com posições numeradas 0, 1, 2, 3, reticências e MAX-1."}
+A ordem alfabética tem um preço. Para inserir `Bia` na lista
+`[Ana, Bruno, Carlos, Dirceu]`, é preciso abrir espaço na posição 1, deslocando
+uma posição para a direita cada nome a partir dela, começando pelo último, como
+mostra a @fig-listavetor. Para retirar um nome, os seguintes são deslocados para a
+esquerda, fechando o espaço.
 
-O programa a seguir implementa essa estrutura e a operação
-`insere(lista, valor, posição)`, que insere um valor na lista na posição indicada
-na chamada da rotina.
+![Inserção de `Bia` numa lista em vetor: `Dirceu`, `Carlos` e `Bruno` são deslocados, nessa ordem, uma posição para a direita (1 a 3), e `Bia` ocupa a posição 1 (4).](images/listavetor.png){#fig-listavetor width=75% fig-alt="Dois vetores de 8 posições, antes e depois. Antes, com n = 4, as posições 0 a 3 têm Ana, Bruno, Carlos e Dirceu; setas vermelhas numeradas 1, 2 e 3 levam Dirceu para a posição 4, Carlos para a 3 e Bruno para a 2, e uma seta azul numerada 4 leva Bia para a posição 1. Depois, com n = 5, o vetor tem Ana, Bia, Bruno, Carlos e Dirceu."}
 
-<!-- Revisar: a função mostra original acessava itens[fim] mesmo com a lista vazia
-(fim = -1); foi reescrita para tratar a lista vazia e mudar de linha no fim. -->
-
-```{.c .executavel}
+```{.c #lista-contigua}
 #include <stdio.h>
-#include <stdlib.h>
+#include <string.h>
 
 #define MAX 8
+#define TAMNOME 20
 
 typedef struct {
-    int fim;
-    char itens[MAX];
+    int n;                         /* quantos nomes ha */
+    char nome[MAX][TAMNOME];       /* nome[0..n-1], em ordem */
 } lista;
 
-void inicia(lista *L) {
-    L->fim = -1;
+void inicialista(lista *L) {
+    L->n = 0;
 }
 
-void insere(lista *L, char valor, int pos) {
-    int i;
-    if (L->fim == MAX - 1) {
-        puts("Lista cheia!");
-        return;
-    }
-    if (pos < 0 || pos > L->fim + 1) {
-        puts("Posicao invalida");
-        return;
-    }
-    for (i = L->fim; i >= pos; i--)
-        L->itens[i + 1] = L->itens[i];
-    L->itens[pos] = valor;
-    L->fim++;
+/* posicao do primeiro nome que nao vem antes de v */
+int posicao(lista *L, char *v) {
+    int i = 0;
+    while (i < L->n && strcmp(L->nome[i], v) < 0)
+        i++;
+    return i;
 }
 
-void mostra(lista *L) {
+int inserelista(lista *L, char *v) {
+    int i, k;
+    if (L->n == MAX)
+        return 0;                  /* lista cheia */
+    k = posicao(L, v);
+    for (i = L->n; i > k; i--)     /* abre espaco em k */
+        strcpy(L->nome[i], L->nome[i - 1]);
+    strcpy(L->nome[k], v);
+    L->n++;
+    return 1;
+}
+
+int retiralista(lista *L, char *v) {
+    int i, k = posicao(L, v);
+    if (k == L->n || strcmp(L->nome[k], v) != 0)
+        return 0;                  /* nao encontrado */
+    for (i = k; i < L->n - 1; i++) /* fecha o espaco */
+        strcpy(L->nome[i], L->nome[i + 1]);
+    L->n--;
+    return 1;
+}
+
+void mostralista(lista *L) {
     int i;
     printf("[");
-    for (i = 0; i <= L->fim; i++) {
-        printf("%c", L->itens[i]);
-        if (i < L->fim)
-            printf(",");
-    }
+    for (i = 0; i < L->n; i++)
+        printf(i ? ", %s" : "%s", L->nome[i]);
     printf("]\n");
-}
-
-int main(void) {
-    lista X;
-    inicia(&X);
-    insere(&X, 'A', 0);
-    insere(&X, 'B', 1);
-    insere(&X, 'C', 0);
-    insere(&X, 'D', 3);
-    insere(&X, 'E', 1);
-    mostra(&X);
-    return EXIT_SUCCESS;
 }
 ```
 
-A função `inicia` marca a lista como vazia com `fim = -1`. A função `insere` faz
-duas verificações: se o vetor está cheio, e se a posição pedida é válida (pode ser
-qualquer posição ocupada, ou a primeira posição livre, `fim + 1`, que insere no
-fim). Em seguida, ela **desloca** uma posição para a direita todos os elementos a
-partir de `pos`, começando pelo último, para abrir espaço, e só então coloca o novo
-valor em `itens[pos]`.
+A função auxiliar `posicao` percorre a lista até o primeiro nome que não vem antes
+de `v` na ordem alfabética, comparando-os com `strcmp`: é ali que `v` deve entrar, ou
+que ele deve estar, se estiver na lista. A função `inserelista` verifica se há
+espaço, desloca para a direita os nomes das posições de `k` em diante e copia `v`
+para a posição `k`. A função `retiralista` verifica se o nome da posição `k` é mesmo
+`v`; se for, desloca para a esquerda os nomes seguintes. Em `mostralista`, o formato
+do `printf` escolhido põe uma vírgula antes de todos os nomes, menos do primeiro.
 
-Acompanhe as chamadas do programa principal: depois de inserir `'A'` na posição 0 e
-`'B'` na posição 1, a lista é `[A,B]`; a inserção de `'C'` na posição 0 desloca os
-dois e dá `[C,A,B]`; `'D'` na posição 3 vai para o fim, `[C,A,B,D]`; e `'E'` na
-posição 1 desloca `A`, `B` e `D`, resultando em `[C,E,A,B,D]`, que é o que o
-programa mostra.
+O programa a seguir usa a lista. Ele lê operações, uma por linha: `+` e um nome
+insere o nome, e `-` e um nome o retira. Depois de cada operação, ele mostra a
+lista:
 
-As versões em Java desta lista e das demais listas do capítulo estão na
-@sec-java-listas.
+```{.c .executavel #lista-uso inclui="lista-contigua" entrada="+ Carlos\n+ Ana\n+ Dirceu\n+ Bruno\n- Ana\n- Eva\n+ Bia\n- Dirceu"}
+//... incluir aqui as declaracoes e funcoes da lista
 
-## Listas lineares por encadeamento
+int main(void) {
+    char op[4], nome[TAMNOME];
+    int ok;
+    lista L;
 
-Na representação de listas lineares por contiguidade dos nós, dois problemas são
-observados:
+    inicialista(&L);
+    while (scanf("%3s %19s", op, nome) == 2) {
+        if (op[0] == '+')
+            ok = inserelista(&L, nome);
+        else
+            ok = retiralista(&L, nome);
+        printf("%c %-8s ", op[0], nome);
+        if (ok)
+            mostralista(&L);
+        else if (op[0] == '+')
+            printf("lista cheia\n");
+        else
+            printf("nao esta na lista\n");
+    }
+    return 0;
+}
+```
 
-1. O número máximo de elementos fica limitado ao tamanho do vetor.
-2. Algumas operações primitivas comprometem o desempenho da lista, pois exigem um
-   grande esforço computacional. Por exemplo, para inserir um elemento na primeira
-   posição de uma lista com 2.000 elementos, é preciso deslocar todos eles: são
-   necessárias 2.000 atribuições só para abrir espaço para o novo primeiro
-   elemento. Se a movimentação de dados na estrutura for cara (registros grandes,
-   por exemplo), o custo é ainda maior.
+A saída mostra a lista sempre em ordem alfabética, qualquer que seja a ordem das
+operações: `Ana`, inserida depois de `Carlos`, vai para o começo; `Bruno` entra entre
+`Ana` e `Carlos`; a tentativa de retirar `Eva`, que não está na lista, devolve 0, e o
+programa avisa. Experimente inserir mais de 8 nomes, o tamanho do vetor.
 
-Para resolver o segundo problema, o da complexidade das operações de inserção e de
-remoção, podemos usar a técnica de **encadeamento**: cada nó guarda, além da
-informação, a indicação de qual nó vem em seguida. Assim, a ordem da lista deixa de
-depender da posição física dos nós, e inserir ou remover passa a ser apenas uma
-questão de acertar ligações.
+A lista em vetor tem duas qualidades. O nome da posição $k$ está em `nome[k]`, sem
+que seja preciso percorrer a lista, e, como os nomes estão em ordem, um nome pode ser
+procurado com a **pesquisa binária**: compara-se o nome procurado com o do meio da
+lista, e, conforme ele venha antes ou depois, descarta-se uma das metades. Numa lista
+de 2000 nomes, bastam 11 comparações, contra até 2000 da busca sequencial
+(@sec-complexidade). Mas ela também tem dois problemas:
 
-O encadeamento pode ser implementado num vetor, mas nesse caso o primeiro problema
-continua: a lista fica limitada ao número máximo de elementos do vetor usado na sua
-declaração. Por isso, apresentamos duas implementações da lista linear encadeada:
+1. o número de nomes fica limitado ao tamanho do vetor, que é decidido quando o
+   programa é escrito;
+2. a inserção e a remoção deslocam nomes: inserir no começo de uma lista de 2000
+   nomes exige 2000 cópias só para abrir espaço, e cada cópia, aqui, move uma cadeia
+   inteira. Em média, metade da lista é deslocada a cada operação.
 
-1. lista linear encadeada usando vetor;
-2. lista linear encadeada usando alocação dinâmica de memória.
+## Listas encadeadas
 
-### Lista ordenada encadeada usando vetor {#sec-listas-encadeada-vetor}
+Para não deslocar os nós, a ordem da lista pode ser guardada de outra forma: cada nó
+guarda, além da informação, a indicação de **qual nó vem em seguida**. Os nós
+podem, então, ficar em qualquer lugar da memória, e a ordem da lista é dada pelas
+ligações, e não pela posição dos nós. Uma lista assim se chama **lista encadeada**.
+Basta saber onde está o primeiro nó e seguir as ligações, até um nó que indique que
+não há próximo.
 
-A @fig-listaencadeada apresenta uma representação da lista encadeada num vetor.
+Numa lista encadeada, inserir e retirar nós é uma questão de acertar ligações. A
+@fig-inserelista mostra a inserção de `Bruno` entre `Ana` e `Carlos`. Uma busca,
+como a da lista em vetor, para com `aux` no primeiro nó que não vem antes de
+`Bruno`, e com `ant` no nó anterior a ele. O novo nó, `p`, deve entrar entre `ant` e
+`aux`: primeiro ele passa a apontar para `aux` (1), e depois `ant` passa a apontar
+para ele (2). Nenhum outro nó é tocado, qualquer que seja o tamanho da lista.
 
-![Uma representação de lista encadeada num vetor. A variável `com` indica o começo da lista, e a variável `dispo`, o começo da lista de posições disponíveis.](images/listaencadeada.png){#fig-listaencadeada width=45% fig-alt="Vetor de 8 posições com os campos info e prox. A variável com vale 1 e aponta para a posição 1, Alberto, cujo prox é 3. A posição 3, Bruno, aponta para 2; a posição 2, Carlos, aponta para 0; a posição 0, Dirceu, tem prox -1. A variável dispo vale 5; a posição 5 aponta para 4, a 4 para 6, a 6 para 7 e a 7 tem prox -1."}
+![Inserção de `Bruno` numa lista encadeada, entre os nós `ant` e `aux`. A ligação tracejada, de `Ana` para `Carlos`, é substituída pelas ligações (1) e (2).](images/inserelista.png){#fig-inserelista width=80% fig-alt="Três nós ligados, Ana, Carlos e Dirceu, com os rótulos ant sobre Ana e aux sobre Carlos; a ligação do último nó, Dirceu, é nula. Embaixo, o novo nó Bruno, rotulado p. A ligação de Ana para Carlos está tracejada. Uma seta azul, numerada 1, vai de Bruno para Carlos, e uma seta vermelha, numerada 2, vai de Ana para Bruno."}
 
-Cada elemento do vetor é um registro com dois campos: `info` (informação), que
-armazena os valores da lista, e `prox` (próximo), que provê o encadeamento. Cada
-elemento indica, pelo valor do campo `prox`, qual é o elemento que vem em seguida, e
-o valor $-1$ marca o fim da lista. O começo da lista propriamente dita é indicado
-pela variável `com`, e o começo da **lista de posições disponíveis**, isto é, das
-posições livres do vetor, pela variável `dispo`.
+A remoção, na @fig-removelista, é ainda mais simples: o nó anterior, `ant`, passa a
+apontar diretamente para o sucessor do nó retirado (1), que fica fora do
+encadeamento e pode ser liberado (2).
 
-Na @fig-listaencadeada, a lista começa na posição 1 (`com = 1`), que contém
-`'Alberto'`; dali segue-se para a posição 3, `'Bruno'`; depois para a 2,
-`'Carlos'`; e por fim para a 0, `'Dirceu'`, cujo `prox` vale $-1$. A lista, em
-ordem, é Alberto, Bruno, Carlos, Dirceu, embora os nomes estejam espalhados pelo
-vetor. As posições livres também formam uma lista encadeada, que começa em
-`dispo = 5` e segue por 4, 6 e 7.
+![Remoção de `Bruno` de uma lista encadeada: `ant` passa a apontar para o sucessor de `aux` (1), e o nó de `aux` é liberado (2).](images/removelista.png){#fig-removelista width=70% fig-alt="Três nós, Ana, Bruno e Carlos, com os rótulos ant sob Ana e aux sob Bruno. O nó Bruno e as ligações que chegam a ele e saem dele estão tracejados, em cinza. Uma seta vermelha, numerada 1, sai de Ana, passa por cima de Bruno e chega a Carlos. Embaixo, a indicação 2, free(aux)."}
 
-Nessa representação, a inserção e a remoção de nós se resumem ao acerto de
-ligações: nenhum elemento precisa ser deslocado.
+A ordem dos passos da inserção importa. Se `ant` passasse a apontar para o novo nó
+antes de o novo nó apontar para `aux`, o endereço de `aux`, e de todo o resto da
+lista, estaria perdido, a não ser que tivesse sido guardado em outra variável.
 
-#### Operações primitivas
+Há duas formas de obter os nós: tirá-los de um vetor, controlando nós mesmos quais
+posições estão livres, ou pedi-los ao sistema com `malloc`. Vejamos as duas.
 
-As operações de inserção e de remoção na lista encadeada estão representadas na
-@fig-inserelista e na @fig-removelista, respectivamente.
+### Lista encadeada num vetor {#sec-listas-encadeada-vetor}
 
-::: {#fig-inserelista layout-ncol=1}
-![Antes da inserção.](images/inserelista1.png){#fig-inserelista1 width=40%}
+Na @fig-listaencadeada, os nós são as posições de um vetor. Cada posição é um
+registro com dois campos: `info`, que guarda o nome, e `prox`, que guarda o **índice**
+da posição do próximo nome; o valor $-1$ marca o fim da lista. A variável `com`
+indica a posição do primeiro nome.
 
-![Depois da inserção.](images/inserelista2.png){#fig-inserelista2 width=45%}
+![Uma lista encadeada num vetor. A variável `com` indica o começo da lista, e a variável `dispo`, o começo da lista de posições disponíveis.](images/listaencadeada.png){#fig-listaencadeada width=45% fig-alt="Vetor de 8 posições com os campos info e prox. A variável com vale 1 e aponta para a posição 1, Alberto, cujo prox é 3. A posição 3, Bruno, aponta para 2; a posição 2, Carlos, aponta para 0; a posição 0, Dirceu, tem prox -1. A variável dispo vale 5; a posição 5 aponta para 4, a 4 para 6, a 6 para 7 e a 7 tem prox -1."}
 
-Inserção do valor `'BB'` na lista encadeada.
-:::
+A lista começa na posição 1 (`com = 1`), que contém `Alberto`; dali segue para a
+posição 3, `Bruno`; depois para a 2, `Carlos`; e por fim para a 0, `Dirceu`, cujo
+`prox` vale $-1$. A lista, em ordem, é Alberto, Bruno, Carlos, Dirceu, embora os
+nomes estejam espalhados pelo vetor.
 
-Na inserção (@fig-inserelista), o novo nó `'BB'` deve ficar entre `'AA'` e `'CC'`.
-Basta fazer o novo nó apontar para `'CC'`, que era o sucessor de `'AA'`, e depois
-fazer `'AA'` apontar para o novo nó. A ordem desses dois passos importa: se
-mudássemos primeiro a ligação de `'AA'`, perderíamos o endereço de `'CC'`.
+Falta saber quais posições estão livres. Elas também formam uma lista encadeada, a
+**lista de disponíveis**, que começa na posição indicada por `dispo` e, na figura,
+segue por 5, 4, 6 e 7. Para inserir um nome, tiramos a primeira posição dessa lista;
+ao retirar um nome, devolvemos a sua posição a ela. As duas operações ficam nas
+funções `aloca` e `desaloca`, que fazem, para o vetor, o que `malloc` e `free` farão,
+mais adiante, para a memória do computador:
 
-::: {#fig-removelista layout-ncol=1}
-![Antes da remoção.](images/removelista1.png){#fig-removelista1 width=50%}
-
-![Depois da remoção.](images/removelista2.png){#fig-removelista2 width=50%}
-
-Remoção do valor `'BB'` da lista encadeada.
-:::
-
-Na remoção (@fig-removelista), o nó `'AA'`, antecessor de `'BB'`, passa a apontar
-diretamente para `'CC'`, o sucessor de `'BB'`. O nó removido fica fora do
-encadeamento e pode ser devolvido à lista de posições disponíveis.
-
-#### Implementação em um vetor
-
-O programa a seguir mantém uma lista de nomes em **ordem alfabética** encadeada num
-vetor de `MAX` posições. Os comentários antes das funções `inserelista` e
-`retiralista` desenham, passo a passo, os casos de inserção e de remoção.
-
-<!-- Revisar: main sem tipo de retorno passou a "int main(void)"; gets (removida do
-C11) foi trocada pela função leLinha, que usa fgets; a operação passou a aceitar
-I/R maiúsculas ou minúsculas (o original testava só minúsculas, embora pedisse
-maiúsculas); o getchar() final, que apenas segurava a janela, foi removido. -->
-
-```{.c .executavel entrada="I\nCarlos\nI\nAna\nI\nBruno\nR\nAna\n."}
-/*+---------------------------------------------------+
-  | Implementacao de lista encadeada num vetor.       |
-  | Baseado nos livros de Ziviani,                    |
-  | Szwarcfiter e Veloso                              |
-  +---------------------------------------------------+*/
+```{.c .executavel inclui="lista-uso" entrada="+ Carlos\n+ Ana\n+ Dirceu\n+ Bruno\n- Ana\n- Eva\n+ Bia\n- Dirceu"}
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>
 
 #define MAX 8
+#define TAMNOME 20
 
 typedef struct {
-    int com, dispo;
+    int com;                       /* comeco da lista; -1: vazia */
+    int dispo;                     /* comeco dos disponiveis */
     struct {
-        char info[10];
-        int prox;
+        char info[TAMNOME];
+        int prox;                  /* indice do proximo; -1: fim */
     } itens[MAX];
-} lista; /*--- Estrutura lista encadeada num vetor ---*/
+} lista;
 
-int ALOCA(lista *L) {
+/* tira uma posicao da lista de disponiveis */
+int aloca(lista *L) {
     int d = L->dispo;
-    L->dispo = L->itens[L->dispo].prox;
+    L->dispo = L->itens[d].prox;
     return d;
 }
 
-void DESALOCA(lista *L, int aux) {
-    L->itens[aux].prox = L->dispo;
-    L->itens[aux].info[0] = '\0';
-    L->dispo = aux;
+/* devolve a posicao k a lista de disponiveis */
+void desaloca(lista *L, int k) {
+    L->itens[k].prox = L->dispo;
+    L->dispo = k;
 }
 
 void inicialista(lista *L) {
     int i;
-    for (i = 0; i < MAX; i++) {
-        L->itens[i].info[0] = '\0';
+    for (i = 0; i < MAX - 1; i++)
         L->itens[i].prox = i + 1;
-    }
     L->itens[MAX - 1].prox = -1;
     L->com = -1;
     L->dispo = 0;
 }
 
-void mostralista(lista L) {
-    int com = L.com;
-    while (com != -1) {
-        printf("%s ", L.itens[com].info);
-        com = L.itens[com].prox;
-    }
-    printf("\n");
-}
-
-void mostraVetor(lista L) {
-    int i;
-    printf("\nESTRUTURA DA LISTA");
-    printf("\n------------------");
-    printf("\ncom = %d, dispo = %d\n", L.com, L.dispo);
-    for (i = 0; i < MAX; i++)
-        printf("%d:[%-9s|%d]\n", i, L.itens[i].info, L.itens[i].prox);
-}
-
-/*
- * INSERCAO
- * --------
- * Caso 1 - Lista cheia
- * Caso 2 - Insercao no INICIO
- *   Exemplo: insercao de 'A' na lista
- *     COM   info prox
- *     +--+  +---+--+       +--+    +---+--+
- *     | -+->|'B'| -+->...  | -+-+  |'B'| -+->...
- *     +--+  +---+--+       +--+ |  +---+--+
- *                               V    ^
- *                              +---+-|+
- *                         aux->|'A'| ||
- *                              +---+--+
- *                 (1) L->itens[aux].prox = L->com
- *                 (2) L->com = aux
- *
- * Caso 3 - Insercao no MEIO ou FIM
- *   Exemplo: insercao de 'B' na lista
- *    info prox  info prox
- *  +---+--+  +---+--+    +---+--+    +---+--+
- *..|'A'| -+->|'C'| -+->  |'A'| -+-+  |'C'| -+->...
- *  +---+--+  +---+--+    +---+--+ |  +---+--+
- *      ^                          V    ^
- *      |                         +---+-|+
- *     ant                  aux-> |'B'| ||
- *                                +---+--+
- *                 (1) L->itens[aux].prox = L->itens[ant].prox
- *                 (2) L->itens[ant].prox = aux
- */
-
-void inserelista(lista *L, char *v) {
+int inserelista(lista *L, char *v) {
+    int ant = -1, aux = L->com, p;
     if (L->dispo == -1)
-        printf("\nLISTA CHEIA\n\n");
-    else {
-        int aux, ant;
-        ant = -1;
-        aux = L->com;
-        while (aux != -1 && strcmp(L->itens[aux].info, v) < 0) {
-            ant = aux;
-            aux = L->itens[aux].prox;
-        }
-        aux = ALOCA(L);
-        strcpy(L->itens[aux].info, v);
-        if (ant == -1) { /* caso 2 - insercao no comeco */
-            L->itens[aux].prox = L->com;
-            L->com = aux;
-        } else {         /* caso 3 - insercao no meio ou fim */
-            L->itens[aux].prox = L->itens[ant].prox;
-            L->itens[ant].prox = aux;
-        }
+        return 0;                  /* lista cheia */
+    while (aux != -1 && strcmp(L->itens[aux].info, v) < 0) {
+        ant = aux;
+        aux = L->itens[aux].prox;
     }
+    p = aloca(L);                  /* p entra entre ant e aux */
+    strcpy(L->itens[p].info, v);
+    L->itens[p].prox = aux;
+    if (ant == -1)
+        L->com = p;
+    else
+        L->itens[ant].prox = p;
+    return 1;
 }
 
-/*
- * REMOCAO
- * -------
- * Caso 1 - Lista vazia
- * Caso 2 - Valor nao encontrado
- * Caso 3 - Retirar do comeco
- *   Exemplo: remocao de 'A' na lista
- *     COM   info prox
- *     +--+   +---+--+       +--+   +---+--+
- *     | -+-+ |'B'| -+->...  | -+-->|'B'| -+->...
- *     +--+ | +---+--+       +--+   +---+--+
- *          V   ^
- *        +---+-|+              +---+--+
- *   aux->|'A'| ||         aux->|'A'|  |
- *        +---+--+              +---+--+
- *               (1) L->com = L->itens[aux].prox
- *               (2) DESALOCA (aux)
- *
- * Caso 4 - Retirar do meio ou fim
- *   Exemplo: remocao de 'B' na lista
- *    info prox  info prox
- *    +---+--+   +---+--+      +---+--+   +---+--+
- * ...|'A'| -+-+ |'C'| -+->... |'A'| -+-->|'C'| -+->...
- *    +---+--+ | +---+--+      +---+--+   +---+--+
- *      ^      V    ^
- *      |     +---+-|+                 +---+--+
- *     ant    |'B'| ||<-aux      aux-> |'B'|  |
- *            +---+--+                 +---+--+
- *              (1) L->itens[ant].prox = L->itens[aux].prox
- *              (2) DESALOCA (aux)
- */
-
-void retiralista(lista *L, char *v) {
-    int ant, aux;
-    if (L->com == -1)
-        printf("\nLISTA VAZIA\n\n");
-    else {
-        ant = -1;
-        aux = L->com;
-        while (aux != -1 && strcmp(L->itens[aux].info, v) < 0) {
-            ant = aux;
-            aux = L->itens[aux].prox;
-        }
-        if (aux == -1 || strcmp(L->itens[aux].info, v) != 0)
-            printf("\nValor [%s] nao encontrado\n\n", v);
-        else {
-            if (aux == L->com) /* remocao do comeco */
-                L->com = L->itens[aux].prox;
-            else               /* remocao do meio ou fim */
-                L->itens[ant].prox = L->itens[aux].prox;
-            DESALOCA(L, aux);
-        }
+int retiralista(lista *L, char *v) {
+    int ant = -1, aux = L->com;
+    while (aux != -1 && strcmp(L->itens[aux].info, v) < 0) {
+        ant = aux;
+        aux = L->itens[aux].prox;
     }
+    if (aux == -1 || strcmp(L->itens[aux].info, v) != 0)
+        return 0;                  /* nao encontrado */
+    if (ant == -1)
+        L->com = L->itens[aux].prox;
+    else
+        L->itens[ant].prox = L->itens[aux].prox;
+    desaloca(L, aux);
+    return 1;
 }
 
-/* Le uma linha da entrada, sem o '\n' final (no fim da entrada, ".") */
-void leLinha(char *s, int tam) {
-    if (fgets(s, tam, stdin) == NULL)
-        strcpy(s, ".");
-    s[strcspn(s, "\n")] = '\0';
+void mostralista(lista *L) {
+    int k;
+    printf("[");
+    for (k = L->com; k != -1; k = L->itens[k].prox)
+        printf(k == L->com ? "%s" : ", %s", L->itens[k].info);
+    printf("]\n");
 }
 
-int main(void) {
-    char nome[10];
-    char oper[10];
-    lista L;
-
-    inicialista(&L);
-    mostraVetor(L);
-
-    do {
-        printf("\nDigite . para terminar\n");
-        printf("Operacao [I = inserir ou R = remover]? ");
-        leLinha(oper, sizeof oper);
-        if (oper[0] != '.') {
-            printf("Digite um nome: ");
-            leLinha(nome, sizeof nome);
-            if (toupper(oper[0]) == 'I')
-                inserelista(&L, nome);
-            if (toupper(oper[0]) == 'R')
-                retiralista(&L, nome);
-        }
-        mostraVetor(L);
-    } while (oper[0] != '.');
-
-    printf("\nOs valores da lista sao:\n");
-    mostralista(L);
-    return 0;
-}
+//... incluir aqui a mesma funcao main
 ```
 
-Vejamos o papel de cada função:
+O registro `lista` tem um vetor de registros, `itens`, cada um com os campos `info` e
+`prox`. As funções são:
 
-- `ALOCA` retira a primeira posição da lista de disponíveis e devolve o seu índice;
-  `DESALOCA` faz o inverso, devolvendo uma posição ao começo da lista de
-  disponíveis. Juntas, elas fazem para o vetor o que `malloc` e `free` farão, mais
-  adiante, para a memória do computador.
-- `inicialista` encadeia todas as posições do vetor na lista de disponíveis
-  (a posição `i` aponta para `i + 1`, e a última aponta para $-1$) e deixa a lista
-  de valores vazia (`com = -1`).
-- `inserelista` percorre a lista com dois índices, `aux` e `ant` (o anterior a
-  `aux`), até encontrar o primeiro nome maior ou igual ao nome a inserir. O novo nó
-  deve entrar entre `ant` e `aux`: se `ant` vale $-1$, a inserção é no começo da
-  lista e muda `com`; senão, é no meio ou no fim, e muda a ligação de `ant`.
-- `retiralista` faz a mesma busca. Se o nome não estiver na posição em que deveria
-  estar, ele não existe na lista; caso contrário, o nó é retirado do encadeamento
-  e devolvido à lista de disponíveis.
-- `mostralista` percorre a lista seguindo as ligações, e `mostraVetor` mostra o
-  conteúdo bruto do vetor, para que se possa acompanhar como as posições são
-  ocupadas e liberadas.
-- `leLinha` lê uma linha do teclado com `fgets` e retira o `'\n'` do fim.
+- `inicialista` encadeia todas as posições na lista de disponíveis (a posição `i`
+  aponta para `i + 1`, e a última, para $-1$) e deixa a lista de nomes vazia;
+- `aloca` tira a primeira posição da lista de disponíveis e devolve o seu índice, e
+  `desaloca` põe a posição `k` de volta no começo dessa lista;
+- `inserelista` percorre a lista com os índices `aux` e `ant` até o lugar de `v`,
+  pega uma posição livre, `p`, e faz as ligações da @fig-inserelista. Se `ant` vale
+  $-1$, o novo nome é o primeiro da lista, e quem passa a apontar para ele é `com`;
+- `retiralista` faz a mesma busca e, se encontrar `v`, refaz as ligações da
+  @fig-removelista e devolve a posição à lista de disponíveis;
+- `mostralista` segue as ligações a partir de `com`.
 
-Note que a busca nas duas operações pode parar antes do fim da lista: como a lista
-está ordenada, ao encontrar um nome maior que o procurado já sabemos onde ele
-estaria.
+Como a lista está em ordem, as buscas podem parar antes do fim: ao encontrar um
+nome que não vem antes do procurado, já sabemos onde ele estaria. O programa
+principal é o mesmo de antes, e a saída também.
 
 ::: {.simulador tipo="lista" modo="vetor" tamanho="8" valores="Dirceu Alberto Carlos Bruno Fabio Gilda" preparo="retirar Fabio Gilda" roteiro="inserir Celso; retirar Alberto"}
 **A lista da @fig-listaencadeada, passo a passo.** `Celso` entra entre `Carlos`
@@ -478,277 +360,105 @@ um nome que não está nela.
 Iniciar devolve todas as posições à lista de disponíveis.
 :::
 
-### Lista encadeada por alocação dinâmica de nós
+O encadeamento resolveu o segundo problema da lista em vetor: nenhum nome é
+deslocado. O primeiro, o tamanho fixo, continua: com 8 posições, a lista não passa de
+8 nomes.
 
-Com o encadeamento, resolvemos o problema do baixo desempenho das primitivas de
-inserção e de remoção da lista por contiguidade, que exigiam muitas operações de
-deslocamento. Com o recurso de **alocação dinâmica de memória**, vamos resolver
-também o problema da limitação do tamanho da lista: em vez de tirar os nós de um
-vetor de tamanho fixo, vamos pedir memória ao sistema a cada nova inserção. Antes,
-revisemos dois conceitos da linguagem C: a alocação dinâmica de memória e os
-ponteiros para estruturas.
+### Lista encadeada com alocação dinâmica {#sec-listas-dinamica}
 
-#### Alocação dinâmica de memória: `malloc` e `free`
+A alocação dinâmica de memória, apresentada no @sec-tipos-dados, resolve o problema
+do tamanho: em vez de tirar os nós de um vetor, pedimos memória para cada nó novo
+com `malloc`, e a devolvemos com `free` quando o nó é retirado. A ligação de cada nó
+para o próximo passa a ser um **ponteiro**, o endereço do próximo nó, e o ponteiro
+`NULL` faz o papel do $-1$ da versão em vetor, marcando o fim da lista.
 
-A função `malloc` aloca um bloco de bytes consecutivos na memória do computador e
-devolve um ponteiro para esse bloco. A função `free` libera a porção de memória
-alocada por `malloc`. Eis um exemplo simples:
+O registro de um nó, `struct no`, tem um campo que aponta para outro registro do
+mesmo tipo. Para escrever isso em C, o tipo `ptno`, ponteiro para nó, é declarado
+antes do próprio registro. A lista é representada por um ponteiro para o seu primeiro
+nó, e a lista vazia, por `NULL`:
 
-<!-- Revisar: "sizeof int" (sem parênteses) não compila; foi trocado por
-"sizeof (int)", aqui e no exemplo do vetor. O texto dizia que um int ocupava 2
-bytes "no meu computador"; foi atualizado para os 4 bytes usuais hoje. -->
-
-```c
-int *p;
-p = (int *) malloc(sizeof (int));
-/* p eh o endereco de um espaco capaz de armazenar um inteiro */
-scanf("%d", p);   /* p, e nao &p */
-*p = *p + 142;
-printf("%d", *p);
-free(p);
-```
-
-A expressão `sizeof (int)` dá o número de bytes de um `int` (nos computadores
-atuais, em geral, 4). A função `malloc` devolve um ponteiro "genérico", isto é, do
-tipo `void *`, para um bloco de bytes consecutivos. Como queremos um ponteiro para
-um inteiro, convertemos o resultado com o **molde** (*cast*) `(int *)` que precede
-`malloc`. Como `p` já é um endereço, ele é passado diretamente ao `scanf`, sem o
-`&`.
-
-Se a memória do computador estiver esgotada, `malloc` devolve `NULL`. Num programa
-cuidadoso, essa condição deve ser testada antes de usar `p`.
-
-O efeito de `free(p)` é avisar o sistema de que o bloco de bytes apontado por `p`
-está livre; a próxima chamada de `malloc` poderá tomar posse desses bytes.
-
-As declarações de `malloc` e de `free` estão no arquivo `stdlib.h`; portanto, o
-programa deve conter, no início,
-
-```c
-#include <stdlib.h>
-```
-
-Mais um exemplo: eis como um vetor com `n` elementos inteiros pode ser alocado
-durante a execução de um programa, quando o seu tamanho só é conhecido depois de
-lido.
-
-```c
-int *v;
-int n, i;
-scanf("%d", &n);
-v = (int *) malloc(n * sizeof (int));
-for (i = 0; i < n; ++i)
-    v[i] = i;
-/* ... */
-free(v);
-```
-
-#### Estruturas
-
-Uma **estrutura** (*struct*) é um objeto formado por várias variáveis, possivelmente
-de tipos diferentes, chamadas de **campos**:
-
-```c
-struct {
-    int dia;
-    int mes;
-    int ano;
-} x;
-```
-
-É uma boa ideia dar um nome à estrutura, digamos `data`. O exemplo fica melhor
-assim:
-
-```c
-struct data {      /* define o tipo de estrutura */
-    int dia;
-    int mes;
-    int ano;
-};
-struct data x;     /* declara a estrutura x do tipo data */
-```
-
-É fácil atribuir valores aos campos de uma estrutura:
-
-```c
-x.dia = 31;
-x.mes = 8;
-x.ano = 1998;
-```
-
-#### Estruturas e ponteiros
-
-É muito comum usar ponteiros que apontam para uma estrutura. Por exemplo:
-
-```c
-struct data *p;    /* define o ponteiro p para data */
-struct data x;
-p = &x;            /* agora p aponta para x */
-(*p).dia = 31;     /* mesmo efeito que x.dia = 31 */
-(*p).mes = 8;
-(*p).ano = 1998;
-```
-
-A expressão `p->dia` é uma abreviatura muito útil para a expressão `(*p).dia`, e
-lê-se "o campo `dia` da estrutura apontada por `p`":
-
-```c
-p->dia = 31;       /* mesmo efeito que (*p).dia = 31 */
-```
-
-Para não repetir `struct data` o tempo todo, podemos definir uma abreviatura com
-`typedef`:
-
-```c
-typedef struct data abreviatura;
-abreviatura x;
-abreviatura *p;
-p = &x;
-```
-
-#### Programa exemplo
-
-Agora podemos montar a lista encadeada com alocação dinâmica. Cada nó é uma
-estrutura com o campo `info` e o campo `prox`, que agora é um **ponteiro** para o
-próximo nó, e não mais um índice do vetor. O tipo `PtNo` é um ponteiro para nó; a
-lista é representada pelo ponteiro para o seu primeiro nó, e o ponteiro `NULL` faz o
-papel do $-1$ da versão em vetor, marcando tanto o fim da lista quanto a lista
-vazia.
-
-<!-- Revisar: gets (removida do C11) foi trocada pela função leLinha, que usa
-fgets; o getchar() final, que apenas segurava a janela, foi removido. -->
-
-```{.c .executavel entrada="Carlos\nAna\nBruno\n.\nAna\n."}
-/*+----------------------------------------------------------+
-  | Implementacao de lista encadeada por alocacao dinamica.  |
-  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso      |
-  +----------------------------------------------------------+*/
+```{.c .executavel inclui="lista-uso" entrada="+ Carlos\n+ Ana\n+ Dirceu\n+ Bruno\n- Ana\n- Eva\n+ Bia\n- Dirceu"}
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct no {
-    char info[30];
-    struct no *prox;
-} *PtNo;
+#define TAMNOME 20
 
-PtNo inicia(void) {
-    return NULL;
+typedef struct no *ptno;
+struct no {
+    char info[TAMNOME];
+    ptno prox;                     /* proximo no; NULL: fim */
+};
+typedef ptno lista;                /* ponteiro para o primeiro no */
+
+void inicialista(lista *L) {
+    *L = NULL;
 }
 
-void mostraLista(PtNo L) {
-    printf("[");
-    while (L) {
-        printf("%s", L->info);
-        L = L->prox;
-        if (L)
-            printf(", ");
+int inserelista(lista *L, char *v) {
+    ptno ant = NULL, aux = *L, p;
+    p = malloc(sizeof(struct no));
+    if (p == NULL)
+        return 0;                  /* memoria esgotada */
+    while (aux != NULL && strcmp(aux->info, v) < 0) {
+        ant = aux;
+        aux = aux->prox;
     }
+    strcpy(p->info, v);            /* p entra entre ant e aux */
+    p->prox = aux;
+    if (ant == NULL)
+        *L = p;
+    else
+        ant->prox = p;
+    return 1;
+}
+
+int retiralista(lista *L, char *v) {
+    ptno ant = NULL, aux = *L;
+    while (aux != NULL && strcmp(aux->info, v) < 0) {
+        ant = aux;
+        aux = aux->prox;
+    }
+    if (aux == NULL || strcmp(aux->info, v) != 0)
+        return 0;                  /* nao encontrado */
+    if (ant == NULL)
+        *L = aux->prox;
+    else
+        ant->prox = aux->prox;
+    free(aux);
+    return 1;
+}
+
+void mostralista(lista *L) {
+    ptno p;
+    printf("[");
+    for (p = *L; p != NULL; p = p->prox)
+        printf(p == *L ? "%s" : ", %s", p->info);
     printf("]\n");
 }
 
-PtNo insere(PtNo L, char *v) {
-    PtNo aux, ant, p;
-    p = (PtNo) malloc(sizeof (struct no));
-    if (!p)
-        printf("\nLISTA CHEIA");
-    else {
-        ant = NULL;
-        aux = L;
-        while (aux && strcmp(aux->info, v) < 0) {
-            ant = aux;
-            aux = aux->prox;
-        }
-        strcpy(p->info, v);
-        if (!ant) {
-            p->prox = L;
-            L = p;
-        } else {
-            p->prox = ant->prox;
-            ant->prox = p;
-        }
-    }
-    return L;
-}
-
-void retira(PtNo *L, char *v) {
-    if (!(*L))
-        puts("Lista Vazia");
-    else {
-        PtNo aux, ant;
-        ant = NULL;
-        aux = *L;
-        while (aux && strcmp(aux->info, v) < 0) {
-            ant = aux;
-            aux = aux->prox;
-        }
-        if (!aux || strcmp(aux->info, v) > 0)
-            puts("Valor nao encontrado!");
-        else {
-            if (!ant)
-                *L = aux->prox;
-            else
-                ant->prox = aux->prox;
-            free(aux);
-        }
-    }
-}
-
-/* Le uma linha da entrada, sem o '\n' final (no fim da entrada, ".") */
-void leLinha(char *s, int tam) {
-    if (fgets(s, tam, stdin) == NULL)
-        strcpy(s, ".");
-    s[strcspn(s, "\n")] = '\0';
-}
-
-int main(void) {
-    char nome[20];
-    PtNo L;
-
-    L = inicia();
-
-    printf("\nDigite . para terminar\n");
-    do {
-        printf("Digite um nome: ");
-        leLinha(nome, sizeof nome);
-        if (strcmp(nome, "."))
-            L = insere(L, nome);
-    } while (strcmp(nome, "."));
-
-    printf("\nValores da Lista = ");
-    mostraLista(L);
-
-    printf("\nDigite . para terminar\n");
-    do {
-        printf("Digite um nome: ");
-        leLinha(nome, sizeof nome);
-        if (strcmp(nome, ".")) {
-            retira(&L, nome);
-            mostraLista(L);
-        }
-    } while (strcmp(nome, "."));
-    return 0;
-}
+//... incluir aqui a mesma funcao main
 ```
 
-A lógica das funções `insere` e `retira` é a mesma da versão em vetor: percorre-se
-a lista com os ponteiros `aux` e `ant` até a posição do valor, e acertam-se as
-ligações. As diferenças estão na origem dos nós: o novo nó vem de `malloc`, e o nó
-retirado é devolvido com `free`. A lista só fica "cheia" quando a memória do
-computador se esgota, isto é, quando `malloc` devolve `NULL`.
+A lógica de `inserelista` e de `retiralista` é a mesma da versão em vetor, com
+ponteiros no lugar dos índices: `aux->prox` em vez de `L->itens[aux].prox`, e `NULL`
+em vez de $-1$. As diferenças estão na origem dos nós. O novo nó vem de `malloc`, e
+a lista só fica "cheia" quando a memória do computador se esgota, isto é, quando
+`malloc` devolve `NULL`. O nó retirado é devolvido com `free`, e, a partir daí, não
+pode mais ser usado.
 
-Repare também nas duas maneiras usadas para que uma função possa alterar o começo
-da lista (o que acontece ao inserir ou retirar o primeiro nó). A função `insere`
-recebe o ponteiro `L` e **devolve** o novo valor do começo, por isso é chamada com
-`L = insere(L, nome)`. Já a função `retira` recebe o **endereço** do ponteiro,
-`PtNo *L`, e altera o começo diretamente por meio de `*L`; por isso é chamada com
-`retira(&L, nome)`. As duas formas são corretas e muito usadas.
+Repare que as funções recebem o **endereço** da lista, `lista *L`, isto é, um
+ponteiro para o ponteiro do primeiro nó. Ao inserir ou retirar o primeiro nome, o
+começo da lista muda, e a função precisa alterar a variável `L` do programa
+principal, o que ela faz por meio de `*L`. É a mesma razão pela qual as funções da
+pilha recebem `pilha *p`. Graças a isso, o programa principal continua o mesmo, com
+`inserelista(&L, nome)`.
 
 ::: {.simulador tipo="lista" valores="Bruno Dirceu" roteiro="inserir Carlos Alberto; retirar Bruno"}
-**As funções `insere` e `retira`, passo a passo.** `Carlos` entra no meio da
-lista e `Alberto`, no começo (o que muda `L`); depois `Bruno` é retirado. Os
-ponteiros `ant` e `aux` percorrem a lista, e o novo nó, apontado por `p`, aparece
-embaixo até ser ligado.
+**As funções `inserelista` e `retiralista`, passo a passo.** `Carlos` entra no
+meio da lista e `Alberto`, no começo (o que muda `*L`); depois `Bruno` é retirado.
+Os ponteiros `ant` e `aux` percorrem a lista, e o novo nó, apontado por `p`,
+aparece embaixo até ser ligado.
 :::
 
 ::: {.content-visible when-format="html"}
@@ -758,104 +468,338 @@ que não está na lista.
 
 ::: {.simulador tipo="lista" valores="Ana Caio" controles="completo"}
 **Experimente.** Digite um ou mais nomes e use Inserir (ou Enter) e Retirar.
-`L = inicia()` esvazia a lista.
+`inicialista(&L)` esvazia a lista.
 :::
 
-## Lista circular
+### Vetor ou encadeamento?
 
-Temos uma **lista circular** quando o último nó da lista aponta para o primeiro,
-como mostra a @fig-circular. Se o ponteiro externo da lista circular aponta para o
-**último** nó, podemos acessar facilmente tanto o último elemento (o próprio nó
-apontado) como o primeiro (o sucessor do último).
+Nenhuma das representações é melhor em tudo. A @tbl-listas compara a lista em vetor
+com a lista encadeada por alocação dinâmica, numa lista de $n$ nomes.
 
-![Um exemplo de lista circular: o campo `prox` do último nó aponta de volta para o primeiro.](images/circular.png){#fig-circular width=70% fig-alt="Quatro nós com os campos info e prox, ligados em sequência; o primeiro é indicado por inicio e o último por fim; o prox do último nó tem uma seta que volta ao primeiro nó."}
+| Operação                          | Lista em vetor            | Lista encadeada          |
+|-----------------------------------|---------------------------|--------------------------|
+| Consultar o $k$-ésimo nome        | direta: `nome[k]`         | percorre $k$ nós         |
+| Procurar um nome                  | pesquisa binária possível | só sequencial            |
+| Inserir ou retirar, achado o lugar | desloca até $n$ nomes    | acerta duas ligações     |
+| Tamanho máximo                    | fixo, o do vetor          | o da memória livre       |
+| Memória extra                     | as posições livres        | um ponteiro por nó       |
 
-### Implementação de pilha usando lista circular
+: A lista em vetor e a lista encadeada. {#tbl-listas}
 
-Como exemplo, vamos implementar a pilha do @sec-pilhas sobre uma lista circular. O
-ponteiro da pilha aponta para o último nó da lista circular, e o **topo** da pilha é
-o primeiro nó, isto é, o sucessor do nó apontado. A estrutura do nó é a seguinte:
+Para encontrar o lugar de um nome, as duas percorrem a lista; a diferença está no
+que vem depois. Uma lista que muda muito e é percorrida do começo ao fim, como a
+lista de chamada, fica bem numa lista encadeada; uma lista que muda pouco e é muito
+consultada, como um dicionário, fica bem num vetor.
 
-```c
-typedef struct no {
+## Pilhas e filas encadeadas
+
+A pilha do @sec-pilhas e a fila do @sec-filas foram guardadas em vetores, e por isso
+podiam ficar cheias. Guardadas em listas encadeadas, elas crescem enquanto houver
+memória, e as suas operações continuam levando um tempo constante.
+
+### Pilha encadeada
+
+Numa pilha, tudo acontece no topo. Se o topo for o **primeiro** nó de uma lista
+encadeada, empilhar é inserir no começo da lista, e desempilhar é retirar o primeiro
+nó, e nenhuma das duas operações precisa percorrer a lista. As operações são as
+mesmas do @sec-pilhas, com os mesmos nomes e parâmetros; só a representação muda. A
+função `pilhacheia` deixa de ser necessária, e `empilha` só avisa se `malloc`
+falhar:
+
+```{.c #pilha-encadeada}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no *ptno;
+struct no {
     int info;
-    struct no *prox;
-} *PTNO;
-```
+    ptno prox;
+};
 
-A pilha está vazia quando o ponteiro vale `NULL`:
+typedef struct {
+    ptno topo;                     /* no do topo; NULL: vazia */
+} pilha;
 
-```c
-int pilhavazia(PTNO p) {
-    return (p == NULL);
+void iniciapilha(pilha *p) {
+    p->topo = NULL;
+}
+
+int pilhavazia(pilha *p) {
+    return p->topo == NULL;
+}
+
+void empilha(pilha *p, int v) {
+    ptno n = malloc(sizeof(struct no));
+    if (n == NULL)
+        printf("PILHA CHEIA!\n");  /* acabou a memoria */
+    else {
+        n->info = v;
+        n->prox = p->topo;
+        p->topo = n;
+    }
+}
+
+int desempilha(pilha *p) {
+    ptno n = p->topo;
+    int v;
+    if (pilhavazia(p)) {
+        printf("PILHA VAZIA!\n");
+        return 0;
+    }
+    v = n->info;
+    p->topo = n->prox;
+    free(n);
+    return v;
+}
+
+int consultatopo(pilha *p) {
+    if (pilhavazia(p)) {
+        printf("PILHA VAZIA!\n");
+        return 0;
+    }
+    return p->topo->info;
 }
 ```
 
-Para empilhar, o novo nó é inserido logo depois do nó apontado por `p`, tornando-se
-o primeiro da lista circular, ou seja, o novo topo. Se a pilha estava vazia, o novo
-nó passa a ser o único da lista e aponta para si mesmo.
+O programa a seguir lê uma sequência de números, de qualquer tamanho, e a escreve ao
+contrário:
 
-```c
-void empilha(PTNO *p, int v) {
-    PTNO aux;
-    aux = (PTNO) malloc(sizeof (struct no));
-    aux->info = v;
-    if (pilhavazia(*p))
-        *p = aux;
-    else
-        aux->prox = (*p)->prox;
-    (*p)->prox = aux;
+```{.c .executavel inclui="pilha-encadeada" entrada="3 1 4 1 5 9 2 6"}
+//... incluir aqui as declaracoes e funcoes da pilha encadeada
+
+int main(void) {
+    pilha p;
+    int v, n = 0;
+    iniciapilha(&p);
+    while (scanf("%d", &v) == 1) {
+        empilha(&p, v);
+        n++;
+    }
+    printf("%d valores lidos; topo = %d\n", n, consultatopo(&p));
+    while (!pilhavazia(&p))
+        printf("%d ", desempilha(&p));
+    printf("\n");
+    return 0;
 }
 ```
 
-Observe a última linha: quando a pilha estava vazia, `*p` e `aux` são o mesmo nó, e
-`(*p)->prox = aux` fecha o círculo de um só nó; caso contrário, ela liga o último
-nó ao novo primeiro.
+Os programas do @sec-pilhas, como a calculadora, funcionam sem nenhuma mudança se as
+funções da pilha em vetor forem trocadas por estas, porque usam a pilha só pelas
+suas operações.
 
-Para desempilhar, retira-se o primeiro nó, o sucessor de `p`. Se ele for o único nó
-da lista (o sucessor de `p` é o próprio `p`), a pilha fica vazia.
+### Lista circular e a fila encadeada {#sec-listas-circular}
 
-<!-- Revisar: a função desempilha não existia no original (que só apresentava
-pilhavazia e empilha); foi acrescentada para completar as operações da pilha.
-O programa deve incluir stdlib.h por causa de malloc e free. -->
+Numa fila, os elementos entram pelo fim e saem pelo começo. Numa lista encadeada
+comum, com um ponteiro só para o primeiro nó, chegar ao último nó exige percorrer a
+lista inteira. Um segundo ponteiro, para o último nó, resolveria isso; mas há uma
+forma mais econômica.
 
-```c
-int desempilha(PTNO *p) {
-    PTNO topo = (*p)->prox;
-    int v = topo->info;
-    if (topo == *p)
-        *p = NULL;
+Numa **lista circular**, o último nó aponta de volta para o primeiro, em vez de
+apontar para `NULL`. Se a variável que dá acesso à lista apontar para o **último**
+nó, como na @fig-circular, os dois extremos ficam a um passo: o último é o próprio
+nó apontado, e o primeiro é o seguinte a ele.
+
+![Uma fila numa lista circular: `f.fim` aponta para o último nó, o 40, e o último nó aponta para o primeiro, o 10, que é o começo da fila.](images/circular.png){#fig-circular width=75% fig-alt="Quatro nós ligados em sequência, com os valores 10, 20, 30 e 40. A ligação do nó 40 volta, por baixo, para o nó 10. Uma seta azul, rotulada f.fim, aponta para o nó 40. O nó 10 tem o rótulo começo."}
+
+A fila guarda só o ponteiro `fim`. Para inserir, o novo nó entra depois do último e
+passa a ser o último; para retirar, sai o nó seguinte ao último, que é o primeiro:
+
+```{.c #fila-circular}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no *ptno;
+struct no {
+    int info;
+    ptno prox;
+};
+
+typedef struct {
+    ptno fim;                      /* ultimo no; fim->prox: o 1o */
+} fila;
+
+void iniciafila(fila *f) {
+    f->fim = NULL;
+}
+
+int filavazia(fila *f) {
+    return f->fim == NULL;
+}
+
+void inserefila(fila *f, int v) {
+    ptno n = malloc(sizeof(struct no));
+    if (n == NULL) {
+        printf("FILA CHEIA!\n");
+        return;
+    }
+    n->info = v;
+    if (filavazia(f))
+        n->prox = n;               /* um no so: aponta para si */
+    else {
+        n->prox = f->fim->prox;    /* o novo aponta para o 1o */
+        f->fim->prox = n;          /* e vem depois do ultimo */
+    }
+    f->fim = n;
+}
+
+int retirafila(fila *f) {
+    ptno com;
+    int v;
+    if (filavazia(f)) {
+        printf("FILA VAZIA!\n");
+        return 0;
+    }
+    com = f->fim->prox;            /* o primeiro no */
+    v = com->info;
+    if (com == f->fim)             /* era o unico */
+        f->fim = NULL;
     else
-        (*p)->prox = topo->prox;
-    free(topo);
+        f->fim->prox = com->prox;
+    free(com);
     return v;
 }
 ```
 
-Assim como na pilha encadeada, `desempilha` não deve ser chamada com a pilha vazia;
-quem a chama deve testar antes com `pilhavazia`. Como o último nó também é
-acessível em tempo constante, a mesma lista circular serve para implementar a fila
-do @sec-filas, inserindo depois do último nó e retirando o primeiro (veja os
-exercícios).
+O caso especial é a fila com um único nó, que aponta para si mesmo: ao inserir numa
+fila vazia, o novo nó fecha o círculo sozinho, e ao retirar o único nó, a fila
+volta a ficar vazia, com `fim = NULL`.
+
+A fila circular serve, por exemplo, para a brincadeira da **batata quente**: as
+crianças ficam numa roda e passam a batata adiante; a cada rodada, depois de $k$
+passes, quem está com a batata sai da roda, e a última criança que sobra ganha. A roda
+é uma fila: passar a batata é tirar a criança do começo da fila e pô-la no fim. O
+programa lê $k$ e os nomes das crianças, e a fila guarda o índice de cada nome, como
+na alternância circular do @sec-filas:
+
+```{.c .executavel inclui="fila-circular" entrada="2\nAna Bruno Carlos Dirceu Eva Fabio Gilda"}
+//... incluir aqui as declaracoes e funcoes da fila circular
+
+#define MAXJOG 20
+
+int main(void) {
+    char nome[MAXJOG][20];
+    int n = 0, k, i, j;
+    fila roda;
+
+    iniciafila(&roda);
+    scanf("%d", &k);               /* passes por rodada */
+    while (n < MAXJOG && scanf("%19s", nome[n]) == 1) {
+        inserefila(&roda, n);      /* a fila guarda o indice */
+        n++;
+    }
+    for (i = 1; i < n; i++) {
+        for (j = 0; j < k; j++)    /* a batata passa k vezes */
+            inserefila(&roda, retirafila(&roda));
+        printf("%d. sai %s\n", i, nome[retirafila(&roda)]);
+    }
+    printf("Fica %s\n", nome[retirafila(&roda)]);
+    return 0;
+}
+```
+
+Com $k = 2$ e sete crianças, a batata passa por Ana e por Bruno, e Carlos sai
+primeiro; depois saem Fabio, Bruno, Gilda, Eva e Ana, e Dirceu fica. Esse problema é
+conhecido como o **problema de Josefo**. Os exercícios pedem para estudá-lo.
 
 ## Lista duplamente encadeada
 
-Numa lista com **encadeamento duplo**, cada nó tem dois campos de ligação: um deles
-armazena o endereço do nó **predecessor**, e o outro, o endereço do nó
-**sucessor**, como mostra a @fig-listadupla.
+Numa lista encadeada, cada nó sabe qual é o próximo, mas não qual é o anterior. Por
+isso, as funções de inserção e de remoção precisam do ponteiro `ant`, e uma lista só
+pode ser percorrida num sentido. Numa **lista duplamente encadeada**, cada nó tem
+duas ligações: `prox`, para o sucessor, e `ant`, para o predecessor.
 
-![Um exemplo de lista duplamente encadeada: cada nó tem uma ligação para o anterior e outra para o próximo; as ligações nas pontas são nulas.](images/listadupla.png){#fig-listadupla width=70% fig-alt="O ponteiro L aponta para o primeiro de uma sequência de nós com três campos; setas ligam cada nó ao seguinte e ao anterior; a ligação para o anterior do primeiro nó e a ligação para o próximo do último são nulas, indicadas por uma barra diagonal."}
+Para evitar os casos especiais, como a inserção no começo ou a lista vazia, a lista
+da @fig-listadupla tem duas características a mais: ela é **circular** e tem um
+**nó cabeça**, um nó que não guarda nenhum nome e fica sempre na lista, entre o
+último e o primeiro nome. A variável `L` aponta para o nó cabeça. A lista vazia é só
+o nó cabeça, apontando para si mesmo nos dois sentidos.
 
-Suas principais características são:
+![Uma lista circular duplamente encadeada, com nó cabeça. As ligações `prox` vão da esquerda para a direita, e as ligações `ant`, da direita para a esquerda; o último nó aponta de volta para o nó cabeça, e o nó cabeça, para o último.](images/listadupla.png){#fig-listadupla width=95% fig-alt="L aponta para o nó cabeça, cinza e sem nome, seguido dos nós Ana, Bruno e Carlos. Cada nó tem três campos: ant, o nome e prox. Entre nós vizinhos, uma seta vai do campo prox de um para o nó seguinte, e outra volta do campo ant do seguinte para o anterior. Uma seta por cima liga o campo prox de Carlos ao nó cabeça, e uma por baixo liga o campo ant do nó cabeça a Carlos."}
 
-- **Vantagens:**
-    - permite o acesso aos nós em qualquer sentido, da esquerda para a direita ou
-      da direita para a esquerda;
-    - torna algumas operações mais elegantes. Por exemplo, para retirar um nó
-      apontado por um ponteiro, não é preciso percorrer a lista em busca do
-      antecessor, porque ele está indicado no próprio nó.
-- **Desvantagem:**
-    - gasta mais memória, pois cada nó guarda uma ligação a mais.
+Com o nó cabeça, todo nome tem um anterior e um seguinte, mesmo o primeiro e o
+último. Inserir antes de um nó `aux` é sempre a mesma coisa, e retirar o nó `aux`
+também:
+
+```{.c .executavel inclui="lista-uso" entrada="+ Carlos\n+ Ana\n+ Dirceu\n+ Bruno\n- Ana\n- Eva\n+ Bia\n- Dirceu"}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define TAMNOME 20
+
+typedef struct no *ptno;
+struct no {
+    char info[TAMNOME];
+    ptno ant, prox;                /* anterior e proximo */
+};
+typedef ptno lista;                /* ponteiro para o no cabeca */
+
+void inicialista(lista *L) {
+    *L = malloc(sizeof(struct no));
+    (*L)->ant = (*L)->prox = *L;   /* so o no cabeca */
+}
+
+/* primeiro no que nao vem antes de v (ou o no cabeca) */
+ptno posicao(lista *L, char *v) {
+    ptno aux = (*L)->prox;
+    while (aux != *L && strcmp(aux->info, v) < 0)
+        aux = aux->prox;
+    return aux;
+}
+
+int inserelista(lista *L, char *v) {
+    ptno aux = posicao(L, v), p;
+    p = malloc(sizeof(struct no));
+    if (p == NULL)
+        return 0;
+    strcpy(p->info, v);            /* p entra antes de aux */
+    p->prox = aux;
+    p->ant = aux->ant;
+    aux->ant->prox = p;
+    aux->ant = p;
+    return 1;
+}
+
+int retiralista(lista *L, char *v) {
+    ptno aux = posicao(L, v);
+    if (aux == *L || strcmp(aux->info, v) != 0)
+        return 0;
+    aux->ant->prox = aux->prox;
+    aux->prox->ant = aux->ant;
+    free(aux);
+    return 1;
+}
+
+void mostralista(lista *L) {
+    ptno p;
+    printf("[");
+    for (p = (*L)->prox; p != *L; p = p->prox)
+        printf(p == (*L)->prox ? "%s" : ", %s", p->info);
+    printf("]\n");
+}
+
+void mostrainvertida(lista *L) {
+    ptno p;
+    printf("[");
+    for (p = (*L)->ant; p != *L; p = p->ant)
+        printf(p == (*L)->ant ? "%s" : ", %s", p->info);
+    printf("]\n");
+}
+
+//... incluir aqui a mesma funcao main
+```
+
+A função `posicao` devolve o primeiro nó que não vem antes de `v`, ou o próprio nó
+cabeça, se todos vierem antes: nesse caso, inserir antes do nó cabeça é inserir no
+fim. Como cada nó conhece o seu anterior, não há ponteiro `ant` nas buscas, e
+nenhuma das funções tem um caso especial. Por isso, também, a variável `L` nunca
+muda depois de `inicialista`; as funções recebem `lista *L` apenas para ter a mesma
+forma das outras implementações, e o programa principal, mais uma vez, é o mesmo.
+
+A função `mostrainvertida` percorre a lista de trás para a frente, seguindo as
+ligações `ant` a partir do nó cabeça; experimente chamá-la no programa principal. As
+vantagens da lista duplamente encadeada têm um custo: cada nó gasta memória com uma
+ligação a mais, e cada inserção ou remoção acerta quatro ligações, em vez de duas.
 
 ## Lista generalizada
 
@@ -871,232 +815,219 @@ lista está vazia; senão, $e_1$ é a **cabeça** da lista, e $[e_2, \ldots, e_n
 **cauda**.
 :::
 
-A @fig-generalizada mostra a representação encadeada da lista $[a,[b,c]]$. Cada nó
-de lista tem dois campos: um aponta para a cabeça (um átomo ou outra lista), e o
-outro, para a cauda.
+Por exemplo:
+
+- $[\,]$ é a lista vazia, de comprimento 0;
+- $[a,b]$ é uma lista com os átomos $a$ e $b$, de comprimento 2;
+- $[a,[b,c]]$ é uma lista com o átomo $a$ e a lista $[b,c]$, de comprimento 2;
+- $[[\,]]$ é uma lista que contém a lista vazia, de comprimento 1.
+
+As operações primitivas de uma lista generalizada vêm da linguagem Lisp, criada
+para manipular listas:
+
+- $\mathrm{Head}(L)$ devolve a cabeça da lista: se $L = [a,b,c]$, então
+  $\mathrm{Head}(L) = a$;
+- $\mathrm{Tail}(L)$ devolve a cauda da lista, que é sempre uma lista: se
+  $L = [a,b,c]$, então $\mathrm{Tail}(L) = [b,c]$;
+- $\mathrm{Cons}(H, T)$ constrói a lista de cabeça $H$ e cauda $T$: por exemplo,
+  $\mathrm{Cons}(a, [\,]) = [a]$ e $\mathrm{Cons}(b, [a]) = [b,a]$.
+
+A @fig-generalizada mostra a representação encadeada da lista $[a,[b,c]]$. Cada nó de
+lista tem dois campos: um aponta para a cabeça, que pode ser um átomo ou outra lista,
+e o outro, para a cauda. A lista vazia é `NULL`.
 
 ![Representação encadeada da lista generalizada $[a,[b,c]]$.](images/generalizada.png){#fig-generalizada width=50% fig-alt="O ponteiro L aponta para um nó cujo primeiro campo aponta para o átomo a e cujo segundo campo aponta para um segundo nó; esse segundo nó tem a cauda nula e a cabeça apontando para outra lista, formada por dois nós, que apontam para os átomos b e c."}
 
-### Exemplos
+Na implementação, um nó pode ser um átomo ou um nó de lista, e o campo `terminal`
+diz qual dos dois ele é. Os dois casos nunca acontecem ao mesmo tempo, e por isso os
+seus campos ficam numa **união** (`union`): o campo `atomo` e os campos `cabeca` e
+`cauda` ocupam o mesmo espaço de memória, e o programa usa um ou outros, de acordo
+com `terminal`. A união e o registro de dentro dela não têm nome, e os seus campos
+são usados diretamente, como `L->cabeca`; esse recurso faz parte da linguagem C desde
+a versão de 2011.
 
-- $[\,]$: lista vazia, de comprimento 0.
-- $[a,b]$: lista com os átomos $a$ e $b$, de comprimento 2.
-- $[a,[b,c]]$: lista com o átomo $a$ e a lista $[b,c]$, de comprimento 2.
-- $[[\,]]$: lista que contém a lista vazia, de comprimento 1.
-
-### Operações primitivas
-
-- $\mathrm{Head}(L)$ devolve a cabeça da lista generalizada. Se $L = [a,b,c]$, então
-  $\mathrm{Head}(L) = a$.
-- $\mathrm{Tail}(L)$ devolve a cauda da lista generalizada. Se $L = [a,b,c]$, então
-  $\mathrm{Tail}(L) = [b,c]$.
-- Para criar uma lista generalizada, dispomos de uma operação construtora básica,
-  $\mathrm{Cons}(H, T)$, que monta a lista de cabeça $H$ e cauda $T$. Exemplos:
-    - $\mathrm{Cons}(a, [\,]) = [a]$;
-    - $\mathrm{Cons}(b, \mathrm{Cons}(a, [\,])) = [b,a]$.
-
-### Implementação
-
-Na implementação a seguir, cada nó tem um campo `terminal`, que indica se o nó é um
-átomo, e uma **união** (`union`): se o nó é um átomo, usa-se o campo `atomo`; se é
-um nó de lista, usam-se os ponteiros `cabeca` e `cauda`. Como os dois casos nunca
-acontecem ao mesmo tempo no mesmo nó, a união faz com que eles ocupem o mesmo espaço
-de memória. A lista vazia é representada por `NULL`.
-
-<!-- Revisar: a função Cons não devolvia valor quando a cauda era um átomo
-(passou a devolver NULL); main passou a "int main(void)". A função create não
-tratava a lista vazia: "[]" era lida como [[]]; foi acrescentado, antes do switch, o teste
-do caso "[]". Comentários "//" trocados por "/* */". -->
-
-```{.c .executavel}
-/*+-----------------------------------------------------+
-  | Implementacao de Lista Generalizada                 |
-  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso |
-  +-----------------------------------------------------+*/
+```{.c #lstgen}
 #include <stdio.h>
 #include <stdlib.h>
-#define TRUE 1
-#define FALSE 0
 
+typedef struct no *lstgen;
 struct no {
-    int terminal;
+    int terminal;                  /* 1: atomo; 0: no de lista */
     union {
-        char atomo;
+        char atomo;                /* se terminal */
         struct {
-            struct no *cabeca;
-            struct no *cauda;
+            lstgen cabeca, cauda;  /* se nao */
         };
     };
 };
 
-typedef struct no *LstGen;
-
-LstGen Crat(char elem) {
-    LstGen L;
-    L = (LstGen) malloc(sizeof (struct no));
-    L->terminal = TRUE;
-    L->atomo = elem;
-    return L;
+lstgen criaatomo(char c) {
+    lstgen a = malloc(sizeof(struct no));
+    a->terminal = 1;
+    a->atomo = c;
+    return a;
 }
 
-int Atom(LstGen L) {
-    return L && L->terminal;
+int ehatomo(lstgen L) {
+    return L != NULL && L->terminal;
 }
 
-LstGen Cons(LstGen H, LstGen T) {
-    LstGen L;
-    if (Atom(T)) {
-        puts("CONS: A cauda tem que ser Lista Generalizada");
+lstgen cons(lstgen h, lstgen t) {
+    lstgen L;
+    if (ehatomo(t)) {
+        printf("cons: a cauda deve ser uma lista\n");
         return NULL;
     }
-    L = (LstGen) malloc(sizeof (struct no));
-    L->terminal = FALSE;
-    L->cabeca = H;
-    L->cauda = T;
+    L = malloc(sizeof(struct no));
+    L->terminal = 0;
+    L->cabeca = h;
+    L->cauda = t;
     return L;
 }
 
-LstGen Head(LstGen L) {
-    if (!L || Atom(L)) {
-        puts("HEAD: O argumento deve ser lista nao vazia");
+lstgen head(lstgen L) {
+    if (L == NULL || ehatomo(L)) {
+        printf("head: a lista deve ser nao vazia\n");
         return NULL;
-    } else
-        return L->cabeca;
+    }
+    return L->cabeca;
 }
 
-LstGen Tail(LstGen L) {
-    if (!L || Atom(L)) {
-        puts("TAIL: O argumento deve ser lista nao vazia");
+lstgen tail(lstgen L) {
+    if (L == NULL || ehatomo(L)) {
+        printf("tail: a lista deve ser nao vazia\n");
         return NULL;
-    } else
-        return L->cauda;
+    }
+    return L->cauda;
 }
 
-void display(LstGen L) {
-    if (Atom(L))
+void mostra(lstgen L) {
+    if (ehatomo(L))
         printf("%c", L->atomo);
     else {
         printf("[");
-        while (L) {
-            display(Head(L));
-            L = Tail(L);
-            if (L)
+        while (L != NULL) {
+            mostra(head(L));       /* a cabeca: atomo ou lista */
+            L = tail(L);
+            if (L != NULL)
                 printf(",");
         }
         printf("]");
     }
 }
 
-void show(char *s, LstGen L) {
-    printf("%s = ", s);
-    display(L);
-    puts("");
-}
-
-LstGen create(char *s, int *i) {
-    LstGen L;
-    if (!s[*i]) return NULL;
-    for (; s[*i] == ' '; (*i)++);
-    if (s[*i] == '[' && s[*i + 1] == ']') { /* lista vazia [] */
-        *i += 2;
+/* le os elementos de uma lista, depois do '[' */
+lstgen leresto(char *s, int *i) {
+    lstgen h;
+    if (s[*i] == ']') {            /* fim da lista */
+        (*i)++;
         return NULL;
     }
-    switch (s[*i]) {
-        case '[':
-        case ',': {
-            LstGen cabeca, cauda;
-            (*i)++;
-            cabeca = create(s, i);
-            cauda = create(s, i);
-            L = Cons(cabeca, cauda);
-            break;
-        }
-        case ']':
-            (*i)++;
-            return NULL;
-        default:
-            L = Crat(s[*i]);
-            (*i)++;
-    }
-    return L;
+    if (s[*i] == '[') {            /* o elemento e uma lista */
+        (*i)++;
+        h = leresto(s, i);
+    } else                         /* o elemento e um atomo */
+        h = criaatomo(s[(*i)++]);
+    if (s[*i] == ',')
+        (*i)++;
+    return cons(h, leresto(s, i));
 }
 
-LstGen createList(char *s) {
-    int i = 0;
-    return create(s, &i);
+/* converte um texto como "[a,[b,c]]" numa lista */
+lstgen lelista(char *s) {
+    int i = 1;                     /* pula o '[' inicial */
+    return leresto(s, &i);
+}
+```
+
+As funções `criaatomo` e `ehatomo` criam um átomo e dizem se um nó é um átomo, e
+`cons`, `head` e `tail` são as operações primitivas. As outras duas são
+**recursivas** (@sec-recursao), como a própria definição da lista generalizada:
+
+- `mostra` escreve um átomo ou, se o nó é uma lista, escreve cada um dos seus
+  elementos, chamando a si mesma para escrever a cabeça, que pode ser outra lista;
+- `leresto` converte um texto como `"[a,[b,c]]"` numa lista, a partir da posição `*i`
+  do texto, logo depois de um `[`. Se encontra um `]`, a lista acabou, e a função
+  devolve a lista vazia. Se não, ela lê o primeiro elemento, que é uma lista, lida
+  chamando a si mesma, ou um átomo, e o junta com `cons` ao resto da lista, lido por
+  outra chamada a si mesma. A função `lelista` só pula o `[` inicial.
+
+O programa a seguir monta a lista $[a,b]$ com `cons` e `criaatomo`, lê outras a
+partir de textos e testa `head` e `tail`. Note que a cabeça de `L2` é a lista `[1]`,
+e não o átomo `1`, e que a cauda é sempre uma lista:
+
+```{.c .executavel inclui="lstgen"}
+//... incluir aqui as declaracoes e funcoes da lista generalizada
+
+void escreve(char *nome, lstgen L) {
+    printf("%s = ", nome);
+    mostra(L);
+    printf("\n");
 }
 
 int main(void) {
-    LstGen L1, L2;
+    lstgen L1, L2;
 
-    /* [A,B] */
-    L1 = Cons(Crat('A'), Cons(Crat('B'), NULL));
-    show("L1", L1);
-
-    L2 = createList("[[1],2,[3,6,[7,9]],4,[5]]");
-    show("L2", L2);
-    show("Head(L2)", Head(L2));
-    show("Tail(L2)", Tail(L2));
-
-    return EXIT_SUCCESS;
+    L1 = cons(criaatomo('a'), cons(criaatomo('b'), NULL));
+    escreve("L1", L1);
+    L2 = lelista("[[1],2,[3,6,[7,9]],4,[5]]");
+    escreve("L2", L2);
+    escreve("head(L2)", head(L2));
+    escreve("tail(L2)", tail(L2));
+    escreve("head(tail(L2))", head(tail(L2)));
+    escreve("[[]]", lelista("[[]]"));
+    escreve("[]", lelista("[]"));
+    return 0;
 }
 ```
 
-As funções do programa são:
-
-- `Crat` (*create atom*) cria um nó átomo com o caractere dado, e `Atom` diz se um
-  nó é um átomo;
-- `Cons`, `Head` e `Tail` implementam as operações primitivas descritas acima;
-- `display` mostra uma lista entre colchetes. Ela é **recursiva**: para mostrar
-  cada elemento, chama a si mesma com a cabeça, que pode ser um átomo ou outra
-  lista. A recursão é estudada no @sec-recursao;
-- `create` constrói a lista a partir de um texto como `"[a,[b,c]]"`, também
-  recursivamente: ao encontrar `[` ou `,`, ela constrói a cabeça e depois a cauda
-  e as junta com `Cons`; ao encontrar `]`, devolve a lista vazia, que encerra a
-  cauda; qualquer outro caractere vira um átomo. `createList` apenas inicia o
-  índice que percorre o texto.
-
-O programa constrói a lista $[A,B]$ com `Cons` e `Crat`, e a lista
-`[[1],2,[3,6,[7,9]],4,[5]]` a partir do texto. A saída é:
-
-```text
-L1 = [A,B]
-L2 = [[1],2,[3,6,[7,9]],4,[5]]
-Head(L2) = [1]
-Tail(L2) = [2,[3,6,[7,9]],4,[5]]
-```
-
-Note que a cabeça de `L2` é a lista `[1]`, e não o átomo `1`, e que a cauda é
-sempre uma lista.
+As versões em Java dos programas deste capítulo estão na @sec-java-listas.
 
 ## Exercícios
 
-1. Defina uma estrutura `empregado` para guardar os dados (nome, sobrenome, data de
-   nascimento, RG, data de admissão e salário) de um empregado de sua empresa.
-   Defina um vetor de empregados para armazenar todos os empregados da empresa.
-2. Escreva, para a lista em vetor da @sec-listas-vetor, a função
-   `retira(lista, pos)`, que remove o elemento da posição `pos`, deslocando os
-   seguintes.
-3. Desenvolva uma função para inverter a ordem dos elementos numa lista encadeada
-   por alocação dinâmica, apenas acertando as ligações (sem criar nós novos).
-4. Escreva uma função para contar o número de elementos armazenados numa lista
-   encadeada por alocação dinâmica. Considere que a lista não guarda o seu tamanho
-   num campo.
-5. Desenvolva uma função para devolver a posição em que está armazenado um valor
-   numa lista encadeada. A função deve devolver zero se o valor não for encontrado.
-6. Reescreva a função `retira` da lista encadeada por alocação dinâmica para que,
-   como a função `insere`, ela receba o ponteiro da lista e devolva o novo começo
-   da lista.
-7. Implemente as estruturas de pilha (@sec-pilhas) e de fila (@sec-filas) usando
-   listas encadeadas por alocação dinâmica.
-8. Implemente a fila usando a estrutura de lista circular, com as rotinas
-   `FilaVazia`, `InsereNaFila` e `RetiraDaFila`.
-9. Defina o tipo do nó de uma lista duplamente encadeada e implemente a inserção
-   ordenada e a remoção de um valor nessa lista.
-10. Escreva uma função que devolva o comprimento de uma lista generalizada (o
+1. Mostre, como na @fig-listaencadeada, o vetor, `com` e `dispo` de uma lista
+   encadeada num vetor de 5 posições, depois de cada operação: `inicialista`, inserir
+   Davi, inserir Ana, inserir Caio, retirar Ana, inserir Bia, inserir Ana.
+2. Escreva a função `int buscalista(lista *L, char *v)`, que devolve 1 se `v` está
+   na lista e 0 se não está, para a lista em vetor, usando a pesquisa binária, e para
+   a lista encadeada por alocação dinâmica. Por que a pesquisa binária não serve para
+   a lista encadeada?
+3. Escreva, para a lista encadeada por alocação dinâmica, a função
+   `int tamanholista(lista *L)`, que conta os nós da lista, e a função
+   `void liberalista(lista *L)`, que devolve todos os nós com `free` e deixa a lista
+   vazia. Por que um programa deve liberar a memória que alocou?
+4. Escreva uma função que inverta a ordem dos nós de uma lista encadeada por
+   alocação dinâmica apenas acertando as ligações, sem criar nós novos.
+5. Escreva uma função que receba duas listas encadeadas em ordem alfabética e as
+   junte numa só, também em ordem, sem criar nós novos: os nós das duas listas são
+   religados.
+6. Uma lista pode ser ordenada pela **posição**, e não pelo valor. Escreva, para a
+   lista em vetor e para a lista encadeada por alocação dinâmica, a função
+   `int insereposicao(lista *L, char *v, int k)`, que insere `v` como o $k$-ésimo nome
+   da lista, sem se importar com a ordem alfabética.
+7. Na lista encadeada por alocação dinâmica, a variável `ant` pode ser eliminada se a
+   busca andar com um ponteiro para o **campo** que aponta para `aux`: começando com
+   `ptno *pp = L`, a busca avança com `pp = &(*pp)->prox`. Reescreva `inserelista` e
+   `retiralista` dessa forma e explique por que a inserção no começo deixa de ser um
+   caso especial.
+8. Troque a pilha em vetor da calculadora do @sec-pilhas pela pilha encadeada e
+   confira que o programa funciona sem mudanças. Faça o mesmo com a fila da
+   alternância circular do @sec-filas e a fila circular deste capítulo.
+9. Na batata quente com $n$ crianças e $k$ passes, quantas vezes a função `inserefila`
+   é chamada? Escreva uma função que devolva só o vencedor e descubra, para
+   $k = 1$ e $n$ de 1 a 16, quem vence. Que regra os resultados sugerem?
+10. Implemente a fila numa lista encadeada **não circular**, com dois ponteiros, um
+    para o primeiro e outro para o último nó. Compare com a fila circular.
+11. Escreva, para a lista duplamente encadeada com nó cabeça, a função
+    `void retiradepois(lista *L, char *v)`, que retira todos os nomes que vêm
+    depois de `v` na ordem alfabética. Escreva também a inserção e a remoção numa
+    lista duplamente encadeada **sem** nó cabeça e não circular, e compare os casos
+    especiais das duas versões.
+12. Escreva uma função que devolva o comprimento de uma lista generalizada (o
     número de elementos do nível mais externo) e outra que devolva a sua
     profundidade (o número máximo de listas aninhadas; por exemplo, a profundidade
-    de $[a,[b,c]]$ é 2).
+    de $[a,[b,c]]$ é 2). Escreva também uma função que diga se duas listas
+    generalizadas são iguais.
 
 ## Atividades
 

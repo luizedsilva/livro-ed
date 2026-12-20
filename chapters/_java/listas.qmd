@@ -1,716 +1,610 @@
 ## Listas {#sec-java-listas}
 
-Versões em Java dos programas do @sec-listas, em estilo orientado a objetos. Cada lista é
-uma classe: os campos da estrutura do C viram campos `private` do objeto, e as funções que
-recebiam a lista como parâmetro (`insere(&L, ...)`) viram métodos do objeto
-(`L.insere(...)`). Os nós são classes aninhadas da lista. Cada programa completo tem a
-classe da lista e a classe pública do programa, que podem ficar no mesmo arquivo `.java`
-(com o nome da classe pública) ou em arquivos separados.
+Versões em Java dos programas do @sec-listas. Como o tipo `cor` da
+@sec-java-tipos-dados, a lista é uma **interface**, com as operações, e cada
+representação é uma classe que a implementa. O programa da lista de chamada só
+conhece a interface, e por isso é o mesmo para as quatro representações. Os nós são
+classes aninhadas, e as classes podem ficar em arquivos separados, na mesma pasta.
+As saídas são iguais às dos programas em C.
 
-### Lista usando vetor
+Duas diferenças em relação ao C aparecem em todas as listas. Em Java, `new` cria um
+nó, e não há `free`: um nó que nenhuma variável alcança mais é recolhido
+automaticamente pelo **coletor de lixo** da máquina virtual. E os nomes são do tipo
+`String`, comparados com `compareTo`, que faz o papel de `strcmp`, e com `equals`.
 
-O programa da @sec-listas-vetor: a classe `Lista` tem os campos `fim` e `itens`; o
-construtor faz o papel de `inicia`, marcando a lista como vazia, e o método `insere` desloca
-os elementos para abrir espaço na posição pedida. A saída é a mesma do programa em C.
+### A interface e o programa
+
+Os métodos `insere` e `retira` devolvem um `boolean`, em vez dos códigos 1 e 0 do C.
+O programa recebe na linha de comando o nome da representação, como em
+`java Chamada dupla`:
 
 ```java
-class Lista {
-    private static final int MAX = 8;
+interface Lista {
+    boolean insere(String v);   /* false: lista cheia */
+    boolean retira(String v);   /* false: nao encontrado */
+    void mostra();
+}
+```
 
-    private int fim;
-    private char[] itens = new char[MAX];
+```java
+import java.util.Scanner;
 
-    public Lista() { /* inicia */
-        fim = -1;
+public class Chamada {
+
+    private final Lista L;
+
+    public Chamada(Lista L) {
+        this.L = L;
     }
 
-    public void insere(char valor, int pos) {
-        int i;
-        if (fim == MAX - 1) {
-            System.out.println("Lista cheia!");
-            return;
+    public void executa(Scanner sc) {
+        while (sc.hasNext()) {
+            String op = sc.next(), nome = sc.next();
+            boolean ok = op.equals("+") ? L.insere(nome)
+                                        : L.retira(nome);
+            System.out.printf("%c %-8s ", op.charAt(0), nome);
+            if (ok)
+                L.mostra();
+            else if (op.equals("+"))
+                System.out.println("lista cheia");
+            else
+                System.out.println("nao esta na lista");
         }
-        if (pos < 0 || pos > fim + 1) {
-            System.out.println("Posicao invalida");
-            return;
-        }
-        for (i = fim; i >= pos; i--)
-            itens[i + 1] = itens[i];
-        itens[pos] = valor;
-        fim++;
+    }
+
+    public static void main(String[] args) {
+        String tipo = args.length > 0 ? args[0] : "vetor";
+        Lista L;
+        if (tipo.equals("encadeada-vetor"))
+            L = new ListaEncadeadaVetor();
+        else if (tipo.equals("encadeada"))
+            L = new ListaEncadeada();
+        else if (tipo.equals("dupla"))
+            L = new ListaDupla();
+        else
+            L = new ListaVetor();
+        new Chamada(L).executa(new Scanner(System.in));
+    }
+}
+```
+
+### Lista em vetor
+
+A classe tem o vetor de nomes e o número de nomes, `n`. Como as cadeias de Java são
+objetos, `nome[i] = nome[i - 1]` copia só a referência para o nome, e não os seus
+caracteres, como fazia `strcpy`:
+
+```java
+class ListaVetor implements Lista {
+
+    static final int MAX = 8;
+
+    private final String[] nome = new String[MAX];
+    private int n = 0;
+
+    /* posicao do primeiro nome que nao vem antes de v */
+    private int posicao(String v) {
+        int i = 0;
+        while (i < n && nome[i].compareTo(v) < 0)
+            i++;
+        return i;
+    }
+
+    public boolean insere(String v) {
+        if (n == MAX)
+            return false;
+        int k = posicao(v);
+        for (int i = n; i > k; i--)
+            nome[i] = nome[i - 1];
+        nome[k] = v;
+        n++;
+        return true;
+    }
+
+    public boolean retira(String v) {
+        int k = posicao(v);
+        if (k == n || !nome[k].equals(v))
+            return false;
+        for (int i = k; i < n - 1; i++)
+            nome[i] = nome[i + 1];
+        n--;
+        return true;
     }
 
     public void mostra() {
-        int i;
-        System.out.printf("[");
-        for (i = 0; i <= fim; i++) {
-            System.out.printf("%c", itens[i]);
-            if (i < fim)
-                System.out.printf(",");
-        }
-        System.out.printf("]\n");
-    }
-}
-
-public class ListaVetor {
-    public static void main(String[] args) {
-        Lista X = new Lista();
-        X.insere('A', 0);
-        X.insere('B', 1);
-        X.insere('C', 0);
-        X.insere('D', 3);
-        X.insere('E', 1);
-        X.mostra();
+        StringBuilder s = new StringBuilder("[");
+        for (int i = 0; i < n; i++)
+            s.append(i > 0 ? ", " : "").append(nome[i]);
+        System.out.println(s.append("]"));
     }
 }
 ```
 
-### Lista ordenada encadeada usando vetor
+### Lista encadeada num vetor
 
-O programa da @sec-listas-encadeada-vetor. A classe `Lista` guarda os campos `com` e
-`dispo` e o vetor `itens`, cujas posições são objetos da classe aninhada `Item`, com os
-campos `info` e `prox`. O construtor faz o papel de `inicialista`, e a string vazia `""` faz
-o papel de `info[0] = '\0'`; `ALOCA` e `DESALOCA` são métodos privados, usados só dentro da
-classe. A comparação `strcmp` vira o método `compareTo` de `String`.
-
-A leitura da entrada fica na classe do programa, `ListaEncadeadaVetor`: o método `leLinha`
-devolve a linha lida (ou `"."` no fim da entrada), o método `primeiro` devolve o primeiro
-caractere de uma linha, ou `'\0'` se ela for vazia, como `oper[0]` em C, e o método
-`executa` tem o laço que, em C, está na função `main`. O método `main` apenas cria o objeto
-do programa e chama `executa`. Com a entrada do capítulo, a saída é igual à do programa em
-C.
+Em vez de um vetor de registros, a classe usa dois vetores paralelos, `info` e
+`prox`; a posição `k` da lista corresponde a `info[k]` e `prox[k]`. O construtor faz
+o papel de `inicialista`, encadeando as posições na lista de disponíveis:
 
 ```java
-/*+---------------------------------------------------+
-  | Implementacao de lista encadeada num vetor.       |
-  | Baseado nos livros de Ziviani,                    |
-  | Szwarcfiter e Veloso                              |
-  +---------------------------------------------------+*/
-import java.util.Scanner;
+class ListaEncadeadaVetor implements Lista {
 
-class Lista { /*--- Lista encadeada num vetor ---*/
-    private static final int MAX = 8;
+    static final int MAX = 8;
 
-    private static class Item {
-        private String info;
-        private int prox;
+    private final String[] info = new String[MAX];
+    private final int[] prox = new int[MAX];
+    private int com = -1, dispo = 0;
 
-        Item(String info, int prox) {
-            this.info = info;
-            this.prox = prox;
-        }
+    public ListaEncadeadaVetor() {
+        for (int i = 0; i < MAX - 1; i++)
+            prox[i] = i + 1;
+        prox[MAX - 1] = -1;
     }
 
-    private int com, dispo;
-    private Item[] itens = new Item[MAX];
-
-    public Lista() { /* inicialista */
-        int i;
-        for (i = 0; i < MAX; i++)
-            itens[i] = new Item("", i + 1);
-        itens[MAX - 1].prox = -1;
-        com = -1;
-        dispo = 0;
-    }
-
-    private int ALOCA() {
+    private int aloca() {
         int d = dispo;
-        dispo = itens[dispo].prox;
+        dispo = prox[d];
         return d;
     }
 
-    private void DESALOCA(int aux) {
-        itens[aux].prox = dispo;
-        itens[aux].info = "";
-        dispo = aux;
+    private void desaloca(int k) {
+        prox[k] = dispo;
+        dispo = k;
     }
 
-    public void mostralista() {
-        int aux = com;
-        while (aux != -1) {
-            System.out.printf("%s ", itens[aux].info);
-            aux = itens[aux].prox;
-        }
-        System.out.printf("\n");
-    }
-
-    public void mostraVetor() {
-        int i;
-        System.out.printf("\nESTRUTURA DA LISTA");
-        System.out.printf("\n------------------");
-        System.out.printf("\ncom = %d, dispo = %d\n", com, dispo);
-        for (i = 0; i < MAX; i++)
-            System.out.printf("%d:[%-9s|%d]\n", i, itens[i].info, itens[i].prox);
-    }
-
-    /*
-     * INSERCAO
-     * --------
-     * Caso 1 - Lista cheia
-     * Caso 2 - Insercao no INICIO
-     *   Exemplo: insercao de 'A' na lista
-     *     COM   info prox
-     *     +--+  +---+--+       +--+    +---+--+
-     *     | -+->|'B'| -+->...  | -+-+  |'B'| -+->...
-     *     +--+  +---+--+       +--+ |  +---+--+
-     *                               V    ^
-     *                              +---+-|+
-     *                         aux->|'A'| ||
-     *                              +---+--+
-     *                 (1) itens[aux].prox = com
-     *                 (2) com = aux
-     *
-     * Caso 3 - Insercao no MEIO ou FIM
-     *   Exemplo: insercao de 'B' na lista
-     *    info prox  info prox
-     *  +---+--+  +---+--+    +---+--+    +---+--+
-     *..|'A'| -+->|'C'| -+->  |'A'| -+-+  |'C'| -+->...
-     *  +---+--+  +---+--+    +---+--+ |  +---+--+
-     *      ^                          V    ^
-     *      |                         +---+-|+
-     *     ant                  aux-> |'B'| ||
-     *                                +---+--+
-     *                 (1) itens[aux].prox = itens[ant].prox
-     *                 (2) itens[ant].prox = aux
-     */
-
-    public void inserelista(String v) {
+    public boolean insere(String v) {
+        int ant = -1, aux = com;
         if (dispo == -1)
-            System.out.printf("\nLISTA CHEIA\n\n");
-        else {
-            int aux, ant;
-            ant = -1;
-            aux = com;
-            while (aux != -1 && itens[aux].info.compareTo(v) < 0) {
-                ant = aux;
-                aux = itens[aux].prox;
-            }
-            aux = ALOCA();
-            itens[aux].info = v;
-            if (ant == -1) { /* caso 2 - insercao no comeco */
-                itens[aux].prox = com;
-                com = aux;
-            } else {         /* caso 3 - insercao no meio ou fim */
-                itens[aux].prox = itens[ant].prox;
-                itens[ant].prox = aux;
-            }
+            return false;
+        while (aux != -1 && info[aux].compareTo(v) < 0) {
+            ant = aux;
+            aux = prox[aux];
         }
+        int p = aloca();
+        info[p] = v;
+        prox[p] = aux;
+        if (ant == -1)
+            com = p;
+        else
+            prox[ant] = p;
+        return true;
     }
 
-    /*
-     * REMOCAO
-     * -------
-     * Caso 1 - Lista vazia
-     * Caso 2 - Valor nao encontrado
-     * Caso 3 - Retirar do comeco
-     *   Exemplo: remocao de 'A' na lista
-     *     COM   info prox
-     *     +--+   +---+--+       +--+   +---+--+
-     *     | -+-+ |'B'| -+->...  | -+-->|'B'| -+->...
-     *     +--+ | +---+--+       +--+   +---+--+
-     *          V   ^
-     *        +---+-|+              +---+--+
-     *   aux->|'A'| ||         aux->|'A'|  |
-     *        +---+--+              +---+--+
-     *               (1) com = itens[aux].prox
-     *               (2) DESALOCA (aux)
-     *
-     * Caso 4 - Retirar do meio ou fim
-     *   Exemplo: remocao de 'B' na lista
-     *    info prox  info prox
-     *    +---+--+   +---+--+      +---+--+   +---+--+
-     * ...|'A'| -+-+ |'C'| -+->... |'A'| -+-->|'C'| -+->...
-     *    +---+--+ | +---+--+      +---+--+   +---+--+
-     *      ^      V    ^
-     *      |     +---+-|+                 +---+--+
-     *     ant    |'B'| ||<-aux      aux-> |'B'|  |
-     *            +---+--+                 +---+--+
-     *              (1) itens[ant].prox = itens[aux].prox
-     *              (2) DESALOCA (aux)
-     */
-
-    public void retiralista(String v) {
-        int ant, aux;
-        if (com == -1)
-            System.out.printf("\nLISTA VAZIA\n\n");
-        else {
-            ant = -1;
-            aux = com;
-            while (aux != -1 && itens[aux].info.compareTo(v) < 0) {
-                ant = aux;
-                aux = itens[aux].prox;
-            }
-            if (aux == -1 || itens[aux].info.compareTo(v) != 0)
-                System.out.printf("\nValor [%s] nao encontrado\n\n", v);
-            else {
-                if (aux == com) /* remocao do comeco */
-                    com = itens[aux].prox;
-                else            /* remocao do meio ou fim */
-                    itens[ant].prox = itens[aux].prox;
-                DESALOCA(aux);
-            }
+    public boolean retira(String v) {
+        int ant = -1, aux = com;
+        while (aux != -1 && info[aux].compareTo(v) < 0) {
+            ant = aux;
+            aux = prox[aux];
         }
-    }
-}
-
-public class ListaEncadeadaVetor {
-    private Scanner entrada = new Scanner(System.in);
-
-    /* Le uma linha da entrada, sem o '\n' final (no fim da entrada, ".") */
-    private String leLinha() {
-        if (!entrada.hasNextLine())
-            return ".";
-        return entrada.nextLine();
+        if (aux == -1 || !info[aux].equals(v))
+            return false;
+        if (ant == -1)
+            com = prox[aux];
+        else
+            prox[ant] = prox[aux];
+        desaloca(aux);
+        return true;
     }
 
-    /* Primeiro caractere da linha ('\0' se ela for vazia, como em C) */
-    private char primeiro(String s) {
-        return s.isEmpty() ? '\0' : s.charAt(0);
-    }
-
-    public void executa() {
-        String nome;
-        String oper;
-        Lista L = new Lista();
-
-        L.mostraVetor();
-
-        do {
-            System.out.printf("\nDigite . para terminar\n");
-            System.out.printf("Operacao [I = inserir ou R = remover]? ");
-            oper = leLinha();
-            if (primeiro(oper) != '.') {
-                System.out.printf("Digite um nome: ");
-                nome = leLinha();
-                if (Character.toUpperCase(primeiro(oper)) == 'I')
-                    L.inserelista(nome);
-                if (Character.toUpperCase(primeiro(oper)) == 'R')
-                    L.retiralista(nome);
-            }
-            L.mostraVetor();
-        } while (primeiro(oper) != '.');
-
-        System.out.printf("\nOs valores da lista sao:\n");
-        L.mostralista();
-    }
-
-    public static void main(String[] args) {
-        new ListaEncadeadaVetor().executa();
+    public void mostra() {
+        StringBuilder s = new StringBuilder("[");
+        for (int k = com; k != -1; k = prox[k])
+            s.append(k != com ? ", " : "").append(info[k]);
+        System.out.println(s.append("]"));
     }
 }
 ```
 
-### Alocação dinâmica de memória
+### Lista encadeada
 
-Em Java, os objetos e os vetores são criados com `new`, e não há `free`: quando um objeto
-deixa de ser referenciado, o **coletor de lixo** (*garbage collector*) libera a memória que
-ele ocupava. Também não há ponteiros para variáveis de tipos primitivos, como `int *`; o
-equivalente mais próximo do primeiro exemplo de `malloc` é um vetor de uma posição, criado
-com `new` (a variável `entrada` é um `Scanner`, como nos programas completos):
+O ponteiro para o primeiro nó é o campo `inicio` do objeto. Como os métodos alteram
+o próprio campo, não é preciso passar o endereço da lista, como em C. Na remoção, o
+nó retirado fica sem referências e é recolhido pelo coletor de lixo:
 
 ```java
-int[] p;
-p = new int[1];
-/* p eh uma referencia a um espaco capaz de armazenar um inteiro */
-p[0] = entrada.nextInt();
-p[0] = p[0] + 142;
-System.out.printf("%d", p[0]);
-p = null; /* nao ha free: o coletor de lixo libera o espaco */
-```
+class ListaEncadeada implements Lista {
 
-O operador `new` faz parte da linguagem e não exige nenhum `import`; a leitura com
-`Scanner` é que exige, no início do programa:
-
-```java
-import java.util.Scanner;
-```
-
-O vetor com `n` elementos, alocado depois de lido o seu tamanho:
-
-```java
-int[] v;
-int n, i;
-n = entrada.nextInt();
-v = new int[n];
-for (i = 0; i < n; ++i)
-    v[i] = i;
-/* ... */
-v = null;
-```
-
-### Estruturas e referências
-
-Java não tem `struct` nem estruturas anônimas: uma estrutura é uma classe com nome, cujos
-campos são variáveis da classe, e a variável `x` guarda uma referência a um objeto criado
-com `new`. Correspondem aos três primeiros exemplos de estruturas (para imitar a `struct`
-do C, os campos ficam acessíveis fora da classe; nos programas completos, os campos são
-`private` e só os métodos da classe os usam):
-
-```java
-class Data {       /* define o tipo de estrutura */
-    int dia;
-    int mes;
-    int ano;
-}
-
-Data x = new Data();  /* cria a estrutura x do tipo Data */
-x.dia = 31;
-x.mes = 8;
-x.ano = 1998;
-```
-
-Como toda variável de um tipo classe já é uma referência ("ponteiro") para o objeto, não há
-o operador `&`, nem `*p`, nem `->`: o campo do objeto referenciado por `p` é sempre `p.dia`.
-Também não há `typedef`: o nome da classe já é o nome do tipo. Correspondem aos exemplos de
-estruturas e ponteiros:
-
-```java
-Data p;            /* define a referencia p para Data */
-Data x = new Data();
-p = x;             /* agora p e x referenciam o mesmo objeto */
-p.dia = 31;        /* mesmo efeito que x.dia = 31 */
-p.mes = 8;
-p.ano = 1998;
-```
-
-### Lista encadeada por alocação dinâmica de nós
-
-O programa exemplo da lista encadeada por alocação dinâmica. O ponteiro `L` do C, que aponta
-para o primeiro nó, vira o campo `com` da classe `Lista`, e o tipo `PtNo` vira a classe
-aninhada `No`, pois em Java toda variável de um tipo classe já é uma referência; `null` faz
-o papel de `NULL`, e o construtor faz o papel de `inicia`. Como `insere` e `retira` são
-métodos do objeto, eles alteram o campo `com` diretamente: não é preciso devolver o novo
-começo (`L = insere(L, nome)`) nem passar o seu endereço (`retira(&L, nome)`), e as chamadas
-ficam `L.insere(nome)` e `L.retira(nome)`. Há mais duas diferenças em relação ao C. O teste
-de "LISTA CHEIA" desaparece, porque `new` nunca devolve `null` (se a memória se esgota, ele
-lança o erro `OutOfMemoryError`), e o nó retirado não é liberado com `free`, mas pelo
-coletor de lixo. A leitura fica na classe do programa, como na lista encadeada em vetor.
-Com a entrada do capítulo, a saída é igual à do programa em C.
-
-```java
-/*+----------------------------------------------------------+
-  | Implementacao de lista encadeada por alocacao dinamica.  |
-  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso      |
-  +----------------------------------------------------------+*/
-import java.util.Scanner;
-
-class Lista {
     private static class No {
-        private String info;
-        private No prox;
-
-        No(String info) {
-            this.info = info;
-        }
+        String info;
+        No prox;
     }
 
-    private No com; /* primeiro no da lista */
+    private No inicio = null;      /* o primeiro no */
 
-    public Lista() { /* inicia */
-        com = null;
-    }
-
-    public void mostraLista() {
-        No aux = com;
-        System.out.printf("[");
-        while (aux != null) {
-            System.out.printf("%s", aux.info);
-            aux = aux.prox;
-            if (aux != null)
-                System.out.printf(", ");
-        }
-        System.out.printf("]\n");
-    }
-
-    public void insere(String v) {
-        No aux, ant, p;
-        p = new No(v); /* new nunca devolve null: nao ha "LISTA CHEIA" */
-        ant = null;
-        aux = com;
+    public boolean insere(String v) {
+        No ant = null, aux = inicio;
         while (aux != null && aux.info.compareTo(v) < 0) {
             ant = aux;
             aux = aux.prox;
         }
-        if (ant == null) {
-            p.prox = com;
-            com = p;
-        } else {
-            p.prox = ant.prox;
+        No p = new No();
+        p.info = v;
+        p.prox = aux;
+        if (ant == null)
+            inicio = p;
+        else
             ant.prox = p;
-        }
+        return true;
     }
 
-    public void retira(String v) {
-        if (com == null)
-            System.out.println("Lista Vazia");
-        else {
-            No aux, ant;
-            ant = null;
-            aux = com;
-            while (aux != null && aux.info.compareTo(v) < 0) {
-                ant = aux;
-                aux = aux.prox;
-            }
-            if (aux == null || aux.info.compareTo(v) > 0)
-                System.out.println("Valor nao encontrado!");
-            else {
-                if (ant == null)
-                    com = aux.prox;
-                else
-                    ant.prox = aux.prox;
-                /* nao ha free: o coletor de lixo libera o no */
-            }
+    public boolean retira(String v) {
+        No ant = null, aux = inicio;
+        while (aux != null && aux.info.compareTo(v) < 0) {
+            ant = aux;
+            aux = aux.prox;
         }
+        if (aux == null || !aux.info.equals(v))
+            return false;
+        if (ant == null)
+            inicio = aux.prox;
+        else
+            ant.prox = aux.prox;
+        return true;
+    }
+
+    public void mostra() {
+        StringBuilder s = new StringBuilder("[");
+        for (No p = inicio; p != null; p = p.prox)
+            s.append(p != inicio ? ", " : "").append(p.info);
+        System.out.println(s.append("]"));
     }
 }
+```
 
-public class ListaDinamica {
-    private Scanner entrada = new Scanner(System.in);
+### Lista duplamente encadeada
 
-    /* Le uma linha da entrada, sem o '\n' final (no fim da entrada, ".") */
-    private String leLinha() {
-        if (!entrada.hasNextLine())
-            return ".";
-        return entrada.nextLine();
+O nó cabeça é criado junto com a lista e nunca muda; o construtor o liga a si mesmo
+nos dois sentidos:
+
+```java
+class ListaDupla implements Lista {
+
+    private static class No {
+        String info;
+        No ant, prox;
     }
 
-    public void executa() {
-        String nome;
-        Lista L = new Lista();
+    private final No cabeca = new No();
 
-        System.out.printf("\nDigite . para terminar\n");
-        do {
-            System.out.printf("Digite um nome: ");
-            nome = leLinha();
-            if (!nome.equals("."))
-                L.insere(nome);
-        } while (!nome.equals("."));
+    public ListaDupla() {
+        cabeca.ant = cabeca.prox = cabeca;
+    }
 
-        System.out.printf("\nValores da Lista = ");
-        L.mostraLista();
+    /* primeiro no que nao vem antes de v (ou o no cabeca) */
+    private No posicao(String v) {
+        No aux = cabeca.prox;
+        while (aux != cabeca && aux.info.compareTo(v) < 0)
+            aux = aux.prox;
+        return aux;
+    }
 
-        System.out.printf("\nDigite . para terminar\n");
-        do {
-            System.out.printf("Digite um nome: ");
-            nome = leLinha();
-            if (!nome.equals(".")) {
-                L.retira(nome);
-                L.mostraLista();
-            }
-        } while (!nome.equals("."));
+    public boolean insere(String v) {
+        No aux = posicao(v), p = new No();
+        p.info = v;
+        p.prox = aux;
+        p.ant = aux.ant;
+        aux.ant.prox = p;
+        aux.ant = p;
+        return true;
+    }
+
+    public boolean retira(String v) {
+        No aux = posicao(v);
+        if (aux == cabeca || !aux.info.equals(v))
+            return false;
+        aux.ant.prox = aux.prox;
+        aux.prox.ant = aux.ant;
+        return true;
+    }
+
+    public void mostra() {
+        StringBuilder s = new StringBuilder("[");
+        for (No p = cabeca.prox; p != cabeca; p = p.prox)
+            s.append(p != cabeca.prox ? ", " : "").append(p.info);
+        System.out.println(s.append("]"));
+    }
+
+    public void mostraInvertida() {
+        StringBuilder s = new StringBuilder("[");
+        for (No p = cabeca.ant; p != cabeca; p = p.ant)
+            s.append(p != cabeca.ant ? ", " : "").append(p.info);
+        System.out.println(s.append("]"));
+    }
+}
+```
+
+### Pilha e fila encadeadas
+
+A pilha e a fila também são classes com os nós aninhados. Elas nunca ficam cheias:
+se a memória acabar, `new` lança um erro, `OutOfMemoryError`, em vez de devolver
+`null`:
+
+```java
+class PilhaEncadeada {
+
+    private static class No {
+        int info;
+        No prox;
+    }
+
+    private No topo = null;
+
+    public boolean pilhavazia() {
+        return topo == null;
+    }
+
+    public void empilha(int v) {
+        No n = new No();
+        n.info = v;
+        n.prox = topo;
+        topo = n;
+    }
+
+    public int desempilha() {
+        if (pilhavazia()) {
+            System.out.printf("PILHA VAZIA!\n");
+            return 0;
+        }
+        int v = topo.info;
+        topo = topo.prox;
+        return v;
+    }
+
+    public int consultatopo() {
+        if (pilhavazia()) {
+            System.out.printf("PILHA VAZIA!\n");
+            return 0;
+        }
+        return topo.info;
+    }
+}
+```
+
+```java
+import java.util.Scanner;
+
+public class Inverte {
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        PilhaEncadeada p = new PilhaEncadeada();
+        int n = 0;
+        while (sc.hasNextInt()) {
+            p.empilha(sc.nextInt());
+            n++;
+        }
+        System.out.printf("%d valores lidos; topo = %d\n", n,
+                p.consultatopo());
+        StringBuilder s = new StringBuilder();
+        while (!p.pilhavazia())
+            s.append(p.desempilha()).append(" ");
+        System.out.println(s);
+    }
+}
+```
+
+```java
+class FilaCircular {
+
+    private static class No {
+        int info;
+        No prox;
+    }
+
+    private No fim = null;         /* fim.prox e o primeiro */
+
+    public boolean filavazia() {
+        return fim == null;
+    }
+
+    public void inserefila(int v) {
+        No n = new No();
+        n.info = v;
+        if (filavazia())
+            n.prox = n;
+        else {
+            n.prox = fim.prox;
+            fim.prox = n;
+        }
+        fim = n;
+    }
+
+    public int retirafila() {
+        if (filavazia()) {
+            System.out.printf("FILA VAZIA!\n");
+            return 0;
+        }
+        No com = fim.prox;
+        if (com == fim)
+            fim = null;
+        else
+            fim.prox = com.prox;
+        return com.info;
+    }
+}
+```
+
+Como na alternância circular da @sec-java-filas, os nomes ficam numa `ArrayList`, e a
+fila guarda os índices:
+
+```java
+import java.util.ArrayList;
+import java.util.Scanner;
+
+public class BatataQuente {
+
+    private final ArrayList<String> nome = new ArrayList<>();
+    private final FilaCircular roda = new FilaCircular();
+
+    public void entra(String n) {
+        roda.inserefila(nome.size());     /* o indice do nome */
+        nome.add(n);
+    }
+
+    public void joga(int k) {
+        for (int i = 1; i < nome.size(); i++) {
+            for (int j = 0; j < k; j++)
+                roda.inserefila(roda.retirafila());
+            System.out.printf("%d. sai %s\n", i,
+                    nome.get(roda.retirafila()));
+        }
+        System.out.printf("Fica %s\n", nome.get(roda.retirafila()));
     }
 
     public static void main(String[] args) {
-        new ListaDinamica().executa();
+        Scanner sc = new Scanner(System.in);
+        BatataQuente b = new BatataQuente();
+        int k = sc.nextInt();
+        while (sc.hasNext())
+            b.entra(sc.next());
+        b.joga(k);
     }
 }
 ```
-
-### Pilha usando lista circular
-
-A pilha sobre uma lista circular. Em C, as funções `empilha` e `desempilha` recebem o
-endereço do ponteiro `p` para poder alterá-lo; em Java, o ponteiro `p` (que aponta para o
-último nó) passa a ser um campo `private` da classe `PilhaCircular`, e as funções viram
-métodos dessa classe, que alteram o campo diretamente. A classe do nó, com um construtor
-que preenche o campo `info`:
-
-```java
-class No {
-    int info;
-    No prox;
-
-    No(int info) {
-        this.info = info;
-    }
-}
-```
-
-O início da classe `PilhaCircular`, com o campo `p` e o método `pilhavazia`:
-
-```java
-class PilhaCircular {
-    private No p = null; /* aponta para o ultimo no; o topo eh p.prox */
-
-    public boolean pilhavazia() {
-        return (p == null);
-    }
-```
-
-O método `empilha`:
-
-```java
-    public void empilha(int v) {
-        No aux;
-        aux = new No(v);
-        if (pilhavazia())
-            p = aux;
-        else
-            aux.prox = p.prox;
-        p.prox = aux;
-    }
-```
-
-O método `desempilha`, que termina a classe; o nó retirado é liberado pelo coletor de lixo:
-
-```java
-    public int desempilha() {
-        No topo = p.prox;
-        int v = topo.info;
-        if (topo == p)
-            p = null;
-        else
-            p.prox = topo.prox;
-        return v;
-    }
-}
-```
-
-Um programa que usa a pilha cria o objeto e chama os seus métodos, por exemplo
-`PilhaCircular P = new PilhaCircular(); P.empilha(5); x = P.desempilha();`.
 
 ### Lista generalizada
 
-O programa da lista generalizada. As operações `Crat`, `Atom`, `Cons`, `Head`, `Tail`,
-`display`, `show` e `createList` ficam na classe `ListaGen`, e o programa cria um objeto
-dessa classe e chama os seus métodos. Java não tem `union`: a classe aninhada `No` tem os
-campos `atomo`, `cabeca` e `cauda`, e o campo `terminal`, agora do tipo `boolean`, diz quais
-deles estão em uso; os seus dois construtores criam um átomo e um nó de lista. Fora da
-classe `ListaGen`, o tipo do nó se escreve `ListaGen.No`. O índice `i`, que em C é passado
-por ponteiro às chamadas recursivas de `create`, vira um campo do objeto, iniciado em
-`createList`. O método `car` devolve o caractere da posição `k` do texto, ou `'\0'` depois
-do fim, como o terminador de uma string em C. A saída é a mesma do programa em C.
+Java não tem uniões: um objeto da classe `Gen` tem todos os campos, e o campo
+`terminal` diz quais deles valem. Os dois construtores fazem o papel de `criaatomo` e
+da parte de `cons` que cria o nó. As operações ficam na classe `Lisp`, que recebe a
+lista como parâmetro, como em C, porque a lista vazia é `null`, e um método não pode
+ser chamado sobre `null`. O método `texto` monta a lista como uma cadeia, em vez de
+escrevê-la:
 
 ```java
-/*+-----------------------------------------------------+
-  | Implementacao de Lista Generalizada                 |
-  | Baseado nos livros de Ziviani, Szwarcfiter e Veloso |
-  +-----------------------------------------------------+*/
-class ListaGen {
-    static class No {
-        private boolean terminal;
-        private char atomo;      /* usado se terminal */
-        private No cabeca;       /* usados se nao terminal */
-        private No cauda;
+class Gen {
 
-        No(char atomo) {         /* atomo */
-            this.terminal = true;
-            this.atomo = atomo;
-        }
+    final boolean terminal;        /* true: atomo */
+    final char atomo;
+    final Gen cabeca, cauda;
 
-        No(No cabeca, No cauda) { /* lista */
-            this.terminal = false;
-            this.cabeca = cabeca;
-            this.cauda = cauda;
-        }
+    Gen(char c) {                  /* cria um atomo */
+        terminal = true;
+        atomo = c;
+        cabeca = cauda = null;
     }
 
-    private int i; /* posicao atual no texto lido por create */
-
-    public No Crat(char elem) {
-        return new No(elem);
+    Gen(Gen h, Gen t) {            /* cria um no de lista */
+        terminal = false;
+        atomo = ' ';
+        cabeca = h;
+        cauda = t;
     }
+}
+```
 
-    public boolean Atom(No L) {
+```java
+class Lisp {
+
+    public boolean ehatomo(Gen L) {
         return L != null && L.terminal;
     }
 
-    public No Cons(No H, No T) {
-        if (Atom(T)) {
-            System.out.println("CONS: A cauda tem que ser Lista Generalizada");
+    public Gen cons(Gen h, Gen t) {
+        if (ehatomo(t)) {
+            System.out.println("cons: a cauda deve ser uma lista");
             return null;
         }
-        return new No(H, T);
+        return new Gen(h, t);
     }
 
-    public No Head(No L) {
-        if (L == null || Atom(L)) {
-            System.out.println("HEAD: O argumento deve ser lista nao vazia");
-            return null;
-        } else
-            return L.cabeca;
-    }
-
-    public No Tail(No L) {
-        if (L == null || Atom(L)) {
-            System.out.println("TAIL: O argumento deve ser lista nao vazia");
-            return null;
-        } else
-            return L.cauda;
-    }
-
-    public void display(No L) {
-        if (Atom(L))
-            System.out.printf("%c", L.atomo);
-        else {
-            System.out.printf("[");
-            while (L != null) {
-                display(Head(L));
-                L = Tail(L);
-                if (L != null)
-                    System.out.printf(",");
-            }
-            System.out.printf("]");
-        }
-    }
-
-    public void show(String s, No L) {
-        System.out.printf("%s = ", s);
-        display(L);
-        System.out.println();
-    }
-
-    /* Caractere da posicao k de s ('\0' depois do fim, como em C) */
-    private char car(String s, int k) {
-        return k < s.length() ? s.charAt(k) : '\0';
-    }
-
-    private No create(String s) {
-        No L;
-        if (car(s, i) == '\0') return null;
-        while (car(s, i) == ' ') i++;
-        if (car(s, i) == '[' && car(s, i + 1) == ']') { /* lista vazia [] */
-            i += 2;
+    public Gen head(Gen L) {
+        if (L == null || ehatomo(L)) {
+            System.out.println("head: a lista deve ser nao vazia");
             return null;
         }
-        switch (car(s, i)) {
-            case '[':
-            case ',': {
-                No cabeca, cauda;
-                i++;
-                cabeca = create(s);
-                cauda = create(s);
-                L = Cons(cabeca, cauda);
-                break;
-            }
-            case ']':
-                i++;
-                return null;
-            default:
-                L = Crat(car(s, i));
-                i++;
-        }
-        return L;
+        return L.cabeca;
     }
 
-    public No createList(String s) {
-        i = 0;
-        return create(s);
+    public Gen tail(Gen L) {
+        if (L == null || ehatomo(L)) {
+            System.out.println("tail: a lista deve ser nao vazia");
+            return null;
+        }
+        return L.cauda;
+    }
+
+    public String texto(Gen L) {
+        if (ehatomo(L))
+            return String.valueOf(L.atomo);
+        StringBuilder s = new StringBuilder("[");
+        while (L != null) {
+            s.append(texto(head(L)));
+            L = tail(L);
+            if (L != null)
+                s.append(",");
+        }
+        return s.append("]").toString();
     }
 }
+```
 
-public class ListaGeneralizada {
+A leitura de uma lista a partir de um texto fica num objeto da classe `LeitorGen`,
+que guarda o texto e a posição `i` em campos; em C, a posição era passada por
+endereço, `int *i`, entre as chamadas:
+
+```java
+class LeitorGen {
+
+    private final Lisp lisp = new Lisp();
+    private final String s;
+    private int i = 1;             /* pula o '[' inicial */
+
+    public LeitorGen(String s) {
+        this.s = s;
+    }
+
+    public Gen le() {
+        return leresto();
+    }
+
+    /* le os elementos de uma lista, depois do '[' */
+    private Gen leresto() {
+        Gen h;
+        if (s.charAt(i) == ']') {
+            i++;
+            return null;
+        }
+        if (s.charAt(i) == '[') {
+            i++;
+            h = leresto();
+        } else
+            h = new Gen(s.charAt(i++));
+        if (s.charAt(i) == ',')
+            i++;
+        return lisp.cons(h, leresto());
+    }
+}
+```
+
+```java
+public class Generalizada {
+
+    private final Lisp lisp = new Lisp();
+
+    private void escreve(String nome, Gen L) {
+        System.out.printf("%s = %s\n", nome, lisp.texto(L));
+    }
+
+    private Gen le(String s) {
+        return new LeitorGen(s).le();
+    }
+
+    public void executa() {
+        Gen b = lisp.cons(new Gen('b'), null);
+        Gen L1 = lisp.cons(new Gen('a'), b);
+        escreve("L1", L1);
+        Gen L2 = le("[[1],2,[3,6,[7,9]],4,[5]]");
+        escreve("L2", L2);
+        escreve("head(L2)", lisp.head(L2));
+        escreve("tail(L2)", lisp.tail(L2));
+        escreve("head(tail(L2))", lisp.head(lisp.tail(L2)));
+        escreve("[[]]", le("[[]]"));
+        escreve("[]", le("[]"));
+    }
+
     public static void main(String[] args) {
-        ListaGen G = new ListaGen();
-        ListaGen.No L1, L2;
-
-        /* [A,B] */
-        L1 = G.Cons(G.Crat('A'), G.Cons(G.Crat('B'), null));
-        G.show("L1", L1);
-
-        L2 = G.createList("[[1],2,[3,6,[7,9]],4,[5]]");
-        G.show("L2", L2);
-        G.show("Head(L2)", G.Head(L2));
-        G.show("Tail(L2)", G.Tail(L2));
+        new Generalizada().executa();
     }
 }
 ```

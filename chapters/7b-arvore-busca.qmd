@@ -122,9 +122,10 @@ subárvore vazia, onde é colocado como **folha**.
 :::
 
 A função `insere` recebe o **endereço** do ponteiro para a raiz (`ptno *a`), pela
-mesma razão que a função `retira` do @sec-listas: ao chegar a uma subárvore vazia,
-ela precisa alterar o ponteiro que apontava para essa subárvore (o campo `esq` ou
-`dir` do pai, ou a própria raiz), fazendo-o apontar para o novo nó.
+mesma razão que as funções `inserelista` e `retiralista` do @sec-listas: ao chegar
+a uma subárvore vazia, ela precisa alterar o ponteiro que apontava para essa
+subárvore (o campo `esq` ou `dir` do pai, ou a própria raiz), fazendo-o apontar para
+o novo nó.
 
 ```c
 void insere(ptno *a, int x) {

@@ -61,7 +61,7 @@
       this.v = {};
       this.solto = [];
       this.quadro(this.vet ? "inicialista: todas as posições vão para a lista de disponíveis " +
-        "(a posição i aponta para i + 1); com = -1, a lista está vazia." : "L = inicia(): L = NULL, a lista está vazia.");
+        "(a posição i aponta para i + 1); com = -1, a lista está vazia." : "inicialista(&L): *L = NULL, a lista está vazia.");
     }
 
     // percorre a lista até o primeiro valor >= v; devolve {ant, aux}
@@ -70,7 +70,7 @@
       let ant = -1, aux = this.com;
       this.v.ant = ant; this.v.aux = aux;
       if (!rapido) this.quadro(vet ? `ant = -1; aux = com = ${aux}: a busca começa pelo primeiro nó.`
-        : "ant = NULL; aux = L: a busca começa pelo primeiro nó.", aux >= 0 ? { [aux]: "atual" } : {});
+        : "ant = NULL; aux = *L: a busca começa pelo primeiro nó.", aux >= 0 ? { [aux]: "atual" } : {});
       while (aux !== -1 && this.slots[aux].info < v) {
         const info = this.slots[aux].info;
         ant = aux;
@@ -120,7 +120,7 @@
         p = this.aloca(v);
         this.v = { p };
         this.solto = [{ id: p, ref: "canto" }];
-        this.quadro(`insere("${v}"): p = malloc(sizeof (struct no)) reserva um nó novo, ainda sem valor.`,
+        this.quadro(`inserelista("${v}"): p = malloc(sizeof(struct no)) reserva um nó novo, ainda sem valor.`,
           { [p]: "novo" });
       }
       const { ant, aux } = this.busca(v);
@@ -128,8 +128,8 @@
         const d = this.dispo, prox = this.slots[d].prox;
         p = this.aloca(v);
         this.slots[p].info = "";
-        this.v.aux = p;
-        this.quadro(`aux = ALOCA(L): pega a posição ${d}, a primeira livre; dispo = itens[${d}].prox = ${prox}.`,
+        this.v.p = p;
+        this.quadro(`p = aloca(L): pega a posição ${d}, a primeira livre; dispo = itens[${d}].prox = ${prox}.`,
           { [p]: "novo" });
         this.slots[p].info = v;
         this.quadro(`strcpy(itens[${p}].info, "${v}").`, { [p]: "novo" }, { [p]: "info" });
@@ -141,17 +141,16 @@
           { [p]: "novo" }, { [p]: "info" });
       }
       const cores = { [p]: "novo" };
+      this.slots[p].prox = aux;
+      this.quadro(vet ? `itens[p].prox = aux = ${aux}: o novo nó aponta para aux…`
+        : "p->prox = aux: o novo nó aponta para aux…", cores, { [p]: "prox" });
       if (ant === -1) {
-        this.slots[p].prox = this.com;
-        this.quadro(vet ? `Inserção no começo (ant = -1): itens[${p}].prox = com = ${this.com}…`
-          : `Inserção no começo (ant = NULL): p->prox = L…`, cores, { [p]: "prox" });
         this.com = p;
-        this.quadro(vet ? `…e com = ${p}. A ordem dos dois passos importa: trocando-os, perderíamos o resto da lista.`
-          : "…e L = p. A ordem dos dois passos importa: trocando-os, perderíamos o resto da lista.", cores, { com: 1 });
+        this.quadro(vet ? `…e, como ant = -1, a inserção é no começo: com = ${p}. A ordem dos dois passos importa: ` +
+          "trocando-os, perderíamos o resto da lista."
+          : "…e, como ant = NULL, a inserção é no começo: *L = p. A ordem dos dois passos importa: " +
+          "trocando-os, perderíamos o resto da lista.", cores, { com: 1 });
       } else {
-        this.slots[p].prox = this.slots[ant].prox;
-        this.quadro(vet ? `itens[${p}].prox = itens[ant].prox = ${this.slots[p].prox}: o novo nó aponta para o sucessor de ant…`
-          : "p->prox = ant->prox: o novo nó aponta para o sucessor de ant…", cores, { [p]: "prox" });
         this.slots[ant].prox = p;
         this.quadro(vet ? `…e itens[ant].prox = ${p}: ant passa a apontar para o novo nó.`
           : "…e ant->prox = p: ant passa a apontar para o novo nó.", Object.assign({ [ant]: "atual" }, cores), { [ant]: "prox" });
@@ -164,12 +163,12 @@
     retirar(v, rapido) {
       const vet = this.vet;
       if (this.com === -1) {
-        if (!rapido) this.quadro(vet ? "retiralista: com = -1, LISTA VAZIA." : "retira: L = NULL, Lista Vazia.");
+        if (!rapido) this.quadro(vet ? "retiralista: com = -1, a lista está vazia; devolve 0." : "retiralista: *L = NULL, a lista está vazia; devolve 0.");
         return;
       }
       const { ant, aux } = this.busca(v, rapido);
       if (aux === -1 || this.slots[aux].info !== v) {
-        if (!rapido) this.quadro(`"${v}" não está onde deveria estar: valor não encontrado.`);
+        if (!rapido) this.quadro(`"${v}" não está onde deveria estar: não está na lista; devolve 0.`);
         this.v = {};
         return;
       }
@@ -184,8 +183,8 @@
       if (ant === -1) {
         this.com = prox;
         if (!vet) this.solto = [{ id: aux, ref: "entre", ant: -1, prox }];
-        this.quadro(vet ? `Remoção do começo: com = itens[aux].prox = ${prox}.`
-          : "Remoção do começo: *L = aux->prox.", { [aux]: "saindo" }, { com: 1 });
+        this.quadro(vet ? `Remoção do começo (ant = -1): com = itens[aux].prox = ${prox}.`
+          : "Remoção do começo (ant = NULL): *L = aux->prox.", { [aux]: "saindo" }, { com: 1 });
       } else {
         this.slots[ant].prox = prox;
         if (!vet) this.solto = [{ id: aux, ref: "entre", ant, prox }];
@@ -197,7 +196,7 @@
         const d = this.dispo;
         this.desaloca(aux);
         this.v.aux = aux;
-        this.quadro(`DESALOCA(aux): itens[${aux}].prox = dispo = ${d}, a posição ${aux} volta para o começo ` +
+        this.quadro(`desaloca(L, aux): itens[${aux}].prox = dispo = ${d}, a posição ${aux} volta para o começo ` +
           `da lista de disponíveis, e dispo = ${aux}.`, { [aux]: "saindo" }, { [aux]: "prox", dispo: 1 });
       } else {
         this.desaloca(aux);
@@ -395,7 +394,7 @@
       const t = svg("text", { x: TX + IW + PW + 48, y: 0, class: "sim-rotulo-seta", "text-anchor": "start", "dominant-baseline": "middle" }, g);
       return { g, t };
     };
-    const sCom = setaEsq("com"), sDispo = setaEsq("dispo"), sAnt = setaDir("ant"), sAux = setaDir("aux");
+    const sCom = setaEsq("com"), sDispo = setaEsq("dispo"), sAnt = setaDir("ant"), sAux = setaDir("aux"), sP = setaDir("p");
 
     return function desenha(q, animado) {
       const naLista = new Set(ordem(q));
@@ -417,12 +416,14 @@
       sDispo.g.setAttribute("class", "sim-seta dispo" + (q.campos.dispo ? " mudou" : ""));
       move(sCom.g, 0, yDe(q.com) - dy, animado);
       move(sDispo.g, 0, yDe(q.dispo) + dy, animado);
-      [["ant", sAnt], ["aux", sAux]].forEach(([k, sv]) => {
+      const vs = [["ant", sAnt, -12], ["aux", sAux, 0], ["p", sP, 12]];
+      vs.forEach(([k, sv, desl]) => {
         const v = q.vars[k];
         sv.g.style.display = v === undefined ? "none" : "";
         if (v === undefined) return;
         sv.t.textContent = `${k} = ${v}`;
-        const d = q.vars.ant === q.vars.aux ? (k === "ant" ? -9 : 9) : 0;
+        const junto = vs.some(([o]) => o !== k && q.vars[o] === v);
+        const d = junto ? desl : 0;
         move(sv.g, 0, yDe(v) + d, animado);
       });
     };
@@ -470,7 +471,7 @@
       g.q.forEach((q) => {
         const l = ordem(q).map((i) => esc(q.slots[i].info));
         q.extra = (modo === "vetor" ? `lista: <b>${l.join(" → ") || "vazia"}</b> &nbsp;·&nbsp; disponíveis: <b>${livres(q).join(" → ") || "nenhuma"}</b>`
-          : `mostraLista(L): <b>[${l.join(", ")}]</b>`);
+          : `mostralista(&L): <b>[${l.join(", ")}]</b>`);
       });
       rep.define(g.q, tocar);
     };
@@ -487,7 +488,7 @@
         botao(f, "Inserir", ins, "sim-principal");
         botao(f, "Retirar", () => { const v = nomes(); if (v.length) executa(v.map((x) => ["retirar", x]), true); });
         el("span", "sim-sep", "|", f);
-        botao(f, "Iniciar", () => executa([["iniciar"]], true), "", modo === "vetor" ? "inicialista" : "L = inicia()");
+        botao(f, "Iniciar", () => executa([["iniciar"]], true), "", modo === "vetor" ? "inicialista(&L)" : "inicialista(&L)");
         ent.addEventListener("keydown", (e) => { if (e.key === "Enter") ins(); });
       },
     });
