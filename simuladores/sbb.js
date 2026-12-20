@@ -6,11 +6,11 @@
 //      data-roteiro="inserir 4 5; buscar 3"
 //      data-controles="roteiro|completo">
 //
-// Segue o método insereSBB do livro: desce como numa árvore binária de busca,
+// Segue a função inseresbb do livro: desce como numa árvore binária de busca,
 // cria o nó novo como folha ligada ao pai por um apontador horizontal e, na
 // volta da recursão, aplica as transformações DD, DE, EE e ED quando há dois
 // apontadores horizontais sucessivos; um apontador vertical encerra os testes
-// (fim = true).
+// (fim = 1). Uma chave repetida não é inserida.
 //
 // Desenho: cada nó fica na coluna da sua posição em ordem e na linha do número
 // de apontadores verticais desde a raiz; assim, os nós ligados por apontadores
@@ -45,7 +45,7 @@
       else if (esq) this.nos[pai].e = novo;
       else this.nos[pai].d = novo;
     }
-    incPai(pai, filho) {
+    incpai(pai, filho) {
       if (pai == null) return;
       if (this.v(filho) < this.v(pai)) this.nos[pai].iE = "H";
       else this.nos[pai].iD = "H";
@@ -60,9 +60,10 @@
     inserir(v) {
       this.fim = false;
       this.caminho = [];
-      this.quadro(`insereSBB(${v}): desce a partir da raiz, como numa árvore binária de busca.`);
+      this.quadro(`inseresbb(${v}): desce a partir da raiz, como numa árvore binária de busca.`);
+      this.repetida = false;
       this.ins(null, this.raiz, v, false);
-      this.quadro(`${v} inserido.`, { [this.novo]: "novo" });
+      if (!this.repetida) this.quadro(`${v} inserido.`, { [this.novo]: "novo" });
     }
 
     // ladoEsq: f é o filho esquerdo de pai
@@ -75,16 +76,23 @@
         n[id] = { v, e: null, d: null, iE: "V", iD: "V" };
         this.novo = id;
         this.liga(pai, ladoEsq, id);
-        this.incPai(pai, id);
+        this.incpai(pai, id);
         this.fim = false;
         this.quadro(pai == null ? `A árvore estava vazia: ${v} é a raiz.`
           : `Cria o nó ${v} como folha, ligado ao pai, ${this.v(pai)}, por um apontador horizontal ` +
-            `(incPai). Pode ter surgido uma sequência de dois horizontais: na volta, cada nó testa o seu filho.`,
+            `(incpai). Pode ter surgido uma sequência de dois horizontais: na volta, cada nó testa o seu filho.`,
           Object.assign(cam, { [id]: "novo" }), pai == null ? {} : { [pai + ":" + id]: "nova" });
         return id;
       }
+      if (v === n[f].v) {
+        this.repetida = true;
+        this.fim = true;
+        this.quadro(`${v} já está na árvore: não é inserido de novo (fim = 1).`,
+          Object.assign(cam, { [f]: "achado" }));
+        return f;
+      }
       const esq = v < n[f].v;
-      this.quadro(`${v} ${esq ? "<" : "≥"} ${n[f].v}: desce pela ${esq ? "esquerda" : "direita"}.`,
+      this.quadro(`${v} ${esq ? "<" : ">"} ${n[f].v}: desce pela ${esq ? "esquerda" : "direita"}.`,
         Object.assign(cam, { [f]: "atual" }));
       this.caminho.push(f);
       const filho = esq ? n[f].e : n[f].d;
@@ -98,7 +106,7 @@
       if (inc !== "H") {
         this.fim = true;
         this.quadro(`Em ${n[f].v}: o apontador para ${n[c].v} é vertical. Nenhuma transformação é ` +
-          `necessária daqui para cima (fim = true).`, { [f]: "atual", [this.novo]: "novo" });
+          `necessária daqui para cima (fim = 1).`, { [f]: "atual", [this.novo]: "novo" });
         return f;
       }
       let tipo = null, neto = null;
@@ -126,8 +134,8 @@
       this.quadro(`${n[B].v}, a chave do meio, sobe e passa a ser a raiz da subárvore, com ${n[A].v} e ` +
         `${n[C].v} como filhos, ligados por apontadores verticais.`, Object.assign({}, cores, { [B]: "atual" }));
       if (pai != null) {
-        this.incPai(pai, B);
-        this.quadro(`incPai: o apontador de ${n[pai].v} para ${n[B].v} fica horizontal: a chave do meio sobe ` +
+        this.incpai(pai, B);
+        this.quadro(`incpai: o apontador de ${n[pai].v} para ${n[B].v} fica horizontal: a chave do meio sobe ` +
           `para o nível do pai, como na divisão de um nó da árvore 2-3. O teste continua em ${n[pai].v}.`,
           { [B]: "atual" }, { [pai + ":" + B]: "nova" });
       }

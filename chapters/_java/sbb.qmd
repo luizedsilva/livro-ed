@@ -1,40 +1,38 @@
 ## Árvores SBB {#sec-java-sbb}
 
-Implementação em Java da árvore SBB do @sec-sbb.
+Versão em Java da árvore SBB do @sec-sbb. Com a mesma entrada, o programa escreve
+exatamente as mesmas linhas que o programa em C.
 
-O programa completo, com a classe `No`, as transformações, a inserção, a busca, os percursos e o método `main`:
+O nó é a classe `No`. O construtor guarda a chave e deixa os dois apontadores nulos e
+verticais:
 
 ```java
-/*---------------------------------------------------------
- Implementacao da Arvore SBB
- Baseado nos livros de Ziviani, Szwarcfiter e Veloso
- ---------------------------------------------------------*/
-package sbbTexto;
-
 class No {
-
-    public No(int info) {
-        this.info = info;
-        this.esq = null;
-        this.dir = null;
-        this.incD = 'V';
-        this.incE = 'V';
-    }
     int info;
     No esq, dir;
-    char incE, incD;
-}
+    char incE = 'V', incD = 'V';   /* inclinacao: 'V' ou 'H' */
 
-public class SBB {
-
-    public SBB() {
-        fim = false;
-        raiz = null;
+    No(int info) {
+        this.info = info;
     }
+}
+```
 
+A classe `ArvoreSBB` guarda a raiz e a variável `fim`, que em C era global; como os
+dois campos são do objeto, todas as chamadas recursivas de `inseresbb` os compartilham.
+Os métodos recursivos e as transformações são `private`; quem usa a árvore chama
+`insere`, `busca`, `verticais` e `mostra`, que partem da raiz. Não há um método para
+liberar os nós: quando a árvore deixa de ser usada, o coletor de lixo de Java devolve a
+memória.
+
+```java
+class ArvoreSBB {
+    private No raiz;
+    private boolean fim;           /* a arvore ja esta ajustada? */
+
+    /* A -H-> B -H-> C, para a direita */
     private No dd(No A) {
         No B = A.dir;
-        No C = B.dir;
         A.dir = B.esq;
         A.incD = 'V';
         B.esq = A;
@@ -42,21 +40,21 @@ public class SBB {
         return B;
     }
 
+    /* A -H-> C e C <-H- B, para a esquerda */
     private No de(No A) {
-        No C = A.dir;
-        No B = C.esq;
+        No C = A.dir, B = C.esq;
         A.dir = B.esq;
         A.incD = 'V';
-        B.esq = A;
         C.esq = B.dir;
         C.incE = 'V';
+        B.esq = A;
         B.dir = C;
         return B;
     }
 
+    /* A <-H- B <-H- C, para a esquerda */
     private No ee(No C) {
         No B = C.esq;
-        No A = B.esq;
         C.esq = B.dir;
         C.incE = 'V';
         B.dir = C;
@@ -64,147 +62,152 @@ public class SBB {
         return B;
     }
 
+    /* C <-H- A e A -H-> B, para a direita */
     private No ed(No C) {
-        No A = C.esq;
-        No B = A.dir;
+        No A = C.esq, B = A.dir;
         C.esq = B.dir;
         C.incE = 'V';
-        B.dir = C;
         A.dir = B.esq;
         A.incD = 'V';
         B.esq = A;
+        B.dir = C;
         return B;
     }
 
-    private void incPai(No pai, No filho) {
+    /* torna horizontal o apontador do pai para o filho */
+    private void incpai(No pai, No filho) {
         if (pai != null) {
-            if (filho.info < pai.info) {
+            if (filho.info < pai.info)
                 pai.incE = 'H';
-            } else {
+            else
                 pai.incD = 'H';
-            }
         }
     }
 
-    private No insereSBB(No pai, No filho, int info) {
-        if (null == filho) {
-            filho = new No(info);
-            incPai(pai, filho);
-            this.fim = false;
-        } else if (info < filho.info) {
-            filho.esq = insereSBB(filho, filho.esq, info);
-            /* teste e transformacao da arvore */
-            if (!this.fim) {
-                if (filho.incE == 'H') {
-                    if (filho.esq.incE == 'H') {
-                        filho = this.ee(filho);
-                        incPai(pai, filho);
-                    } else if (filho.esq.incD == 'H') {
-                        filho = this.ed(filho);
-                        incPai(pai, filho);
-                    }
-                } else {
-                    this.fim = true;
+    private No inseresbb(No pai, No f, int x) {
+        if (f == null) {           /* a folha nova */
+            f = new No(x);
+            incpai(pai, f);
+            fim = false;
+        } else if (x < f.info) {
+            f.esq = inseresbb(f, f.esq, x);
+            if (!fim) {
+                if (f.incE == 'V')
+                    fim = true;    /* nada mais a ajustar */
+                else if (f.esq.incE == 'H') {
+                    System.out.printf("  EE em %d\n", f.info);
+                    f = ee(f);
+                    incpai(pai, f);
+                } else if (f.esq.incD == 'H') {
+                    System.out.printf("  ED em %d\n", f.info);
+                    f = ed(f);
+                    incpai(pai, f);
                 }
             }
-        } else {
-            filho.dir = insereSBB(filho, filho.dir, info);
-            /* teste e transformacao da arvore */
-            if (!this.fim) {
-                if (filho.incD == 'H') {
-                    if (filho.dir.incD == 'H') {
-                        filho = this.dd(filho);
-                        incPai(pai, filho);
-                    } else if (filho.dir.incE == 'H') {
-                        filho = this.de(filho);
-                        incPai(pai, filho);
-                    }
-                } else {
-                    this.fim = true;
+        } else if (x > f.info) {
+            f.dir = inseresbb(f, f.dir, x);
+            if (!fim) {
+                if (f.incD == 'V')
+                    fim = true;
+                else if (f.dir.incD == 'H') {
+                    System.out.printf("  DD em %d\n", f.info);
+                    f = dd(f);
+                    incpai(pai, f);
+                } else if (f.dir.incE == 'H') {
+                    System.out.printf("  DE em %d\n", f.info);
+                    f = de(f);
+                    incpai(pai, f);
                 }
             }
+        } else
+            fim = true;            /* x ja esta na arvore */
+        return f;
+    }
+
+    public void insere(int x) {
+        raiz = inseresbb(null, raiz, x);
+    }
+
+    public boolean busca(int x) {
+        No a = raiz;
+        while (a != null && x != a.info)
+            a = x < a.info ? a.esq : a.dir;
+        return a != null;
+    }
+
+    /* apontadores verticais de cada caminho; -1 se nao e SBB */
+    private int verticais(No a) {
+        if (a == null)
+            return 0;
+        int e = verticais(a.esq), d = verticais(a.dir);
+        if (e < 0 || d < 0)
+            return -1;
+        if (a.incE == 'V')
+            e++;
+        if (a.incD == 'V')
+            d++;
+        if (e != d)                /* fere a 1a propriedade */
+            return -1;
+        if ((a.incE == 'H'
+                    && (a.esq.incE == 'H' || a.esq.incD == 'H'))
+                || (a.incD == 'H'
+                    && (a.dir.incE == 'H' || a.dir.incD == 'H')))
+            return -1;             /* fere a 2a propriedade */
+        return e;
+    }
+
+    public int verticais() {
+        return verticais(raiz);
+    }
+
+    private void mostra(No a, int nivel, boolean horiz) {
+        if (a != null) {
+            mostra(a.dir, nivel + (a.incD == 'V' ? 1 : 0),
+                   a.incD == 'H');
+            for (int i = 0; i < nivel; i++)
+                System.out.print("      ");
+            System.out.println((horiz ? "--" : "  ") + a.info);
+            mostra(a.esq, nivel + (a.incE == 'V' ? 1 : 0),
+                   a.incE == 'H');
         }
-        return filho;
     }
 
-    private No busca(No T, int info) {
-        while (null != T) {
-            if (info == T.info) {
-                return T;
-            }
-            if (info < T.info) {
-                T = T.esq;
-            } else {
-                T = T.dir;
-            }
-        }
-        return null;
+    public void mostra() {
+        mostra(raiz, 0, false);
     }
-
-    private void mostra(No T, int nivel) {
-        if (null != T) {
-            mostra(T.dir, nivel + 1);
-            for (int i = 0; i < nivel; i++) {
-                System.out.print("     ");
-            }
-            System.out.println("" + T.info);
-            mostra(T.esq, nivel + 1);
-        }
-    }
-
-    private void emOrdem(No T) {
-        if (null != T) {
-            emOrdem(T.esq);
-            System.out.println("" + T.info);
-            emOrdem(T.dir);
-        }
-    }
-
-    private void ordem() {
-        emOrdem(raiz);
-    }
-
-    private void display() {
-        mostra(raiz, 0);
-    }
-
-    private void ins(int info) {
-        raiz = this.insereSBB(null, raiz, info);
-    }
-
-    public static void main(String[] args) {
-
-        SBB arv = new SBB();
-
-        arv.ins(1);
-        arv.ins(2);
-        arv.ins(3);
-        arv.ins(4);
-        arv.ins(5);
-        arv.ins(6);
-        arv.ins(7);
-        arv.ins(8);
-
-        arv.display();
-        arv.ordem();
-    }
-
-    boolean fim;
-    No raiz;
 }
 ```
 
-Para as inserções de 1 a 8, o programa escreve a árvore "deitada":
+O programa `Chaves` lê os comandos `i` e `b` como o programa em C:
 
-```text
-               8
-          7
-     6
-          5
-4
-          3
-     2
-          1
+```java
+import java.util.Scanner;
+
+public class Chaves {
+
+    public static void main(String[] args) {
+        ArvoreSBB arv = new ArvoreSBB();
+        Scanner in = new Scanner(System.in);
+        char op = 'i';
+        while (in.hasNext()) {
+            String pal = in.next();
+            if (!Character.isDigit(pal.charAt(0))) {
+                op = pal.charAt(0);        /* i ou b */
+                continue;
+            }
+            int x = Integer.parseInt(pal);
+            if (op == 'i') {
+                System.out.printf("insere %d\n", x);
+                arv.insere(x);
+            } else
+                System.out.printf("busca %d: %s\n", x,
+                        arv.busca(x) ? "achou" : "nao achou");
+        }
+        System.out.println();
+        arv.mostra();
+        System.out.printf("\n%d apontadores verticais ",
+                arv.verticais());
+        System.out.println("em cada caminho");
+    }
+}
 ```
-
-seguida das chaves em ordem crescente, produzidas pelo percurso em ordem.
