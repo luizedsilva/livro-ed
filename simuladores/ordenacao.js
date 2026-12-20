@@ -10,9 +10,9 @@
 //      data-k="3"                           parcial: quantos elementos ordenar
 //      data-controles="roteiro|completo">
 //
-// Cada método segue a função em C do livro: bublesort, selecao, insercao,
-// shellsort, quicksort (particao e ordena, de Wirth), quickSort (partition e
-// qSort, de Cormen), heapsort (refaz) e selecaoparcial. O vetor é desenhado
+// Cada método segue a função em C do livro: bolha, selecao, insercao,
+// shellsort, quicksort (de Wirth), quickcormen (com particao, de Cormen),
+// heapsort (com refaz) e selecaoparcial. O vetor é desenhado
 // em barras; no heapsort, também como árvore binária completa.
 // =========================================================================
 (function () {
@@ -62,14 +62,14 @@
       let troca, pass = 0;
       do {
         troca = false; pass++;
-        this.quadro(`Passagem ${pass}: troca = FALSE; cada elemento é comparado com o seguinte.`);
+        this.quadro(`Passagem ${pass}: trocou = 0; cada elemento é comparado com o seguinte.`);
         for (let i = 0; i < n - 1; i++) {
           this.comp++;
           const a = this.v(i), b = this.v(i + 1);
           if (a > b) {
             this.quadro(`v[${i}] = ${a} > v[${i + 1}] = ${b}: fora de ordem.`, { cp: { [i]: "troca", [i + 1]: "troca" }, rot: this.rotulos([[i, "i"], [i + 1, "i+1"]]) });
             this.troca(i, i + 1); troca = true;
-            this.quadro(`Os dois são trocados, e troca = TRUE: ${this.vet()}.`, { cp: { [i]: "mudou", [i + 1]: "mudou" }, rot: this.rotulos([[i, "i"], [i + 1, "i+1"]]) });
+            this.quadro(`Os dois são trocados, e trocou = 1: ${this.vet()}.`, { cp: { [i]: "mudou", [i + 1]: "mudou" }, rot: this.rotulos([[i, "i"], [i + 1, "i+1"]]) });
           } else this.quadro(`v[${i}] = ${a} ≤ v[${i + 1}] = ${b}: já estão em ordem.`, { cp: { [i]: "comp", [i + 1]: "comp" }, rot: this.rotulos([[i, "i"], [i + 1, "i+1"]]) });
         }
         this.pronto[n - pass] = true;
@@ -159,7 +159,7 @@
     // ---------------------------------------------- quicksort de Wirth
     ordena(esq, dir) {
       const F = [esq, dir];
-      this.quadro(`ordena(${esq}, ${dir}): particiona v[${esq}..${dir}].`, { faixa: F });
+      this.quadro(`quicksort(v, ${esq}, ${dir}): particiona v[${esq}..${dir}].`, { faixa: F });
       let i = esq, j = dir;
       const m = Math.floor((i + j) / 2), x = this.v(m), px = this.arr[m];
       const piv = () => { const p = this.arr.indexOf(px); return p >= 0 ? { [p]: "pivo" } : {}; };
@@ -187,7 +187,7 @@
     qSort(p, r) {
       if (p < r) {
         const F = [p, r], x = this.v(r);
-        this.quadro(`qSort(${p}, ${r}): partition usa como pivô o último elemento, x = v[${r}] = ${x}; i = ${p - 1}.`,
+        this.quadro(`quickcormen(v, ${p}, ${r}): particao usa como pivô o último elemento, x = v[${r}] = ${x}; i = ${p - 1}.`,
           { faixa: F, cp: { [r]: "pivo" }, rot: this.rotulos([[r, "r"]]) });
         let i = p - 1;
         for (let j = p; j < r; j++) {
@@ -242,7 +242,7 @@
       this.hs = n;
       this.quadro(`Primeira fase: monta o heap, chamando refaz para cada nó interno, de v[${Math.floor(n / 2) - 1}] até a raiz.`);
       for (let i = Math.floor(n / 2) - 1; i >= 0; i--) this.refaz(i, n - 1);
-      this.quadro(`O vetor é um heap: cada nó é maior que os seus filhos, e o maior, ${this.v(0)}, está na raiz. ${this.vet()}.`);
+      this.quadro(`O vetor é um heap: cada nó é maior ou igual aos seus filhos, e o maior, ${this.v(0)}, está na raiz. ${this.vet()}.`);
       this.quadro("Segunda fase: a raiz é trocada com a última posição da árvore, que sai dela, e refaz reinsere o novo valor da raiz.");
       for (let i = n - 1; i >= 1; i--) {
         this.troca(0, i);
