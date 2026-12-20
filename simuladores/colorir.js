@@ -75,24 +75,18 @@
       const c0 = img[i * w + j];
       img[i * w + j] = c1;
       this.pintados = 1;
-      this.quadro(`colorir(img, 20, ${i}, ${j}, ${c1}): c0 = img[${i}*20+${j}] = ${c0}, a cor da região. O ponto (${i}, ${j}) é pintado com ${c1} ` +
+      this.quadro(`colorir(img, ${i}, ${j}, ${c1}): c0 = img[${i}*20+${j}] = ${c0}, a cor da região. O ponto (${i}, ${j}) é pintado com ${c1} ` +
         `e entra na fila: inserefila(${i}) e inserefila(${j}).`, { novo: [i, j] });
       while (f.tam) {
         i = f.retira(); j = f.retira();
         const viz = VIZ.slice(0, this.nviz).map(([di, dj, nome]) => ({ i: i + di, j: j + dj, nome }));
-        const fora = viz.find((v) => v.i < 0 || v.i >= W || v.j < 0 || v.j >= W);
-        const comC0 = viz.filter((v) => !(v.i < 0 || v.i >= W || v.j < 0 || v.j >= W) && img[v.i * w + v.j] === c0);
-        if (fora) {
-          this.quadro(`retirafila duas vezes: sai o ponto (${i}, ${j}). O vizinho ${fora.nome}, (${fora.i}, ${fora.j}), fica fora da imagem, ` +
-            `e colorir não testa os limites: no vetor da imagem, essa posição seria um ponto de outra linha ou ficaria fora do vetor. A simulação para aqui.`,
-            { atual: [i, j], erro: [fora.i, fora.j], viz });
-          return;
-        }
+        const dentro = (v) => v.i >= 0 && v.i < W && v.j >= 0 && v.j < W;
+        const comC0 = viz.filter((v) => dentro(v) && img[v.i * w + v.j] === c0);
         this.quadro(`retirafila duas vezes: sai o ponto (${i}, ${j}). ` + (comC0.length
           ? `Dos seus vizinhos, ${comC0.length === 1 ? "só o " + comC0[0].nome + " tem" : comC0.map((v) => "o " + v.nome).join(", ").replace(/, ([^,]*)$/, " e $1") + " têm"} a cor ${c0}.`
           : `Nenhum dos seus vizinhos tem a cor ${c0}: nada a pintar.`), { atual: [i, j], viz });
         for (const v of viz) {
-          if (img[v.i * w + v.j] === c0) {
+          if (dentro(v) && img[v.i * w + v.j] === c0) {
             img[v.i * w + v.j] = c1;
             this.pintados++;
             if (!f.insere(v.i) || !f.insere(v.j)) {

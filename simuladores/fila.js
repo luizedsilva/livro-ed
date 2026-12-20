@@ -58,7 +58,7 @@
       }
       const c = this.com, v = this.elem[c];
       this.retirados.push(v);
-      this.quadro(`retirafila: *v = elem[com] = elem[${c}] = ${v}…`, { [c]: "saindo" },
+      this.quadro(`retirafila: v = elem[com] = elem[${c}] = ${v}…`, { [c]: "saindo" },
         { v, de: c, para: "saida", tipo: "sai" });
       this.com = (c + 1) % n;
       this.tam--;
