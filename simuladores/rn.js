@@ -8,8 +8,8 @@
 //      data-controles="roteiro|completo">
 //
 // Segue a implementação do livro (baseada em Cormen): insere e
-// reestruturaInsere (casos 1, 2 e 3), retira e reestruturaRemove (casos 1 a
-// 4), com rotações rodaEsquerda e rodaDireita e o sentinela NIL, que aqui é o
+// corrigeinsercao (casos 1, 2 e 3), retira e corrigeremocao (casos 1 a
+// 4), com rotações rodaesq e rodadir e o sentinela NIL, que aqui é o
 // nó de número -1. Nós vermelhos são redondos e pretos são quadrados, como nas
 // figuras do livro; as folhas NIL aparecem como quadradinhos pretos.
 // =========================================================================
@@ -40,7 +40,7 @@
     n(id) { return this.nos[id]; }
 
     // ------------------------------------------------ rotações (do livro)
-    rodaEsquerda(A) {
+    rodaesq(A) {
       const n = this.nos, B = n[A].d;
       n[A].d = n[B].e;
       if (n[B].e !== NIL) n[n[B].e].p = A;
@@ -51,7 +51,7 @@
       n[B].e = A;
       n[A].p = B;
     }
-    rodaDireita(B) {
+    rodadir(B) {
       const n = this.nos, A = n[B].e;
       n[B].e = n[A].d;
       if (n[A].d !== NIL) n[n[A].d].p = B;
@@ -88,11 +88,11 @@
         (pai == null ? `; a árvore estava vazia, e ${v} é a raiz.` : `, como filho ${v < n[pai].v ? "esquerdo" : "direito"} de ${n[pai].v}.`) +
         ` Um nó vermelho não muda a quantidade de pretos dos caminhos (propriedade 5).`,
         Object.assign(cam, { [x]: "novo" }), { [x]: "z" });
-      this.reestruturaInsere(x);
+      this.corrigeinsercao(x);
       this.quadro(`${v} inserido.`, { [x]: "novo" });
     }
 
-    reestruturaInsere(z) {
+    corrigeinsercao(z) {
       const n = this.nos;
       if (z !== this.raiz && n[n[z].p].cor !== V) {
         this.quadro(`O pai de z, ${this.v(n[z].p)}, é preto: nenhuma propriedade foi violada.`, { [z]: "novo" }, { [z]: "z" });
@@ -118,17 +118,17 @@
           const interno = paiEsq ? zz === n[pai].d : zz === n[pai].e;
           if (interno) {
             zz = pai;
-            if (paiEsq) this.rodaEsquerda(zz); else this.rodaDireita(zz);
+            if (paiEsq) this.rodaesq(zz); else this.rodadir(zz);
             this.quadro(`Caso 2${paiEsq ? "" : " (simétrico)"}: o tio é preto e z é filho ${paiEsq ? "direito" : "esquerdo"}. ` +
               `Uma rotação ${paiEsq ? "à esquerda" : "à direita"} no pai, ${this.v(pai)}, o transforma no caso 3; ` +
               `o antigo pai, ${this.v(zz)}, passa a ser o z.`, { [zz]: "atual", [z]: "atual" }, { [zz]: "z" });
           }
           const p2 = n[zz].p, a2 = n[p2].p;
           n[p2].cor = P; n[a2].cor = V;
-          if (paiEsq) this.rodaDireita(a2); else this.rodaEsquerda(a2);
+          if (paiEsq) this.rodadir(a2); else this.rodaesq(a2);
           this.quadro(`Caso 3${paiEsq ? "" : " (simétrico)"}: o pai de z, ${this.v(p2)}, fica preto, o avô, ${this.v(a2)}, ` +
             `fica vermelho, e uma rotação ${paiEsq ? "à direita" : "à esquerda"} no avô deixa ${this.v(p2)} na raiz da ` +
-            `subárvore. Como ${this.v(p2)} é preto, a reestruturação termina.`,
+            `subárvore. Como ${this.v(p2)} é preto, a correção termina.`,
             { [p2]: "mudou", [a2]: "mudou", [zz]: "atual" }, { [zz]: "z" });
           z = zz;
         }
@@ -144,7 +144,7 @@
       const n = this.nos;
       let z = this.raiz;
       const cam = {};
-      this.quadro(`apaga(${v}): primeiro, a busca do nó.`);
+      this.quadro(`retira(${v}): primeiro, a busca do nó.`);
       while (z !== NIL && n[z].v !== v) {
         const esq = v < n[z].v;
         this.quadro(`${v} ${esq ? "<" : ">"} ${n[z].v}: segue pela ${esq ? "esquerda" : "direita"}.`,
@@ -185,15 +185,15 @@
         this.quadro(`O nó retirado, ${vy}, era vermelho: nenhuma propriedade foi violada.`);
       } else {
         this.quadro(`O nó retirado, ${vy}, era preto: os caminhos que passavam por ele têm agora um preto a menos. ` +
-          `x carrega um "preto extra", que a reestruturação tem de eliminar.`,
+          `x carrega um "preto extra", que a correção tem de eliminar.`,
           x === NIL ? {} : { [x]: "atual" }, rx, nilx);
-        this.reestruturaRemove(x);
+        this.corrigeremocao(x);
       }
       if (this.raiz === NIL) this.quadro(`${v} removido; a árvore ficou vazia.`);
       else this.quadro(`${v} removido.`);
     }
 
-    reestruturaRemove(x) {
+    corrigeremocao(x) {
       const n = this.nos;
       const marca = (x, w, extra) => {
         const rot = Object.assign({}, extra || {});
@@ -206,7 +206,7 @@
         const xp = n[x].p;
         const esq = x === n[xp].e;
         const L = esq ? "e" : "d", Rr = esq ? "d" : "e";
-        const rodaX = esq ? "rodaEsquerda" : "rodaDireita", rodaW = esq ? "rodaDireita" : "rodaEsquerda";
+        const rodaX = esq ? "rodaesq" : "rodadir", rodaW = esq ? "rodadir" : "rodaesq";
         const sim = esq ? "" : " (simétrico)";
         let w = n[xp][Rr];
         this.quadro(`x = ${x === NIL ? "NIL" : n[x].v} é preto e tem o preto extra; é filho ${esq ? "esquerdo" : "direito"} ` +

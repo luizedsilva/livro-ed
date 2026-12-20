@@ -2,29 +2,35 @@
 
 ::: {.callout-note title="Objetivos do capítulo"}
 - Conhecer as cinco propriedades que definem uma árvore rubro-negra
-- Entender por que a altura de uma árvore rubro-negra é $O(\lg n)$
-- Reconhecer os casos de reestruturação após a inserção e após a remoção
-- Relacionar as árvores rubro-negras com as árvores SBB
+- Entender por que a altura de uma árvore rubro-negra é $O(\log n)$
+- Corrigir as propriedades com rotações e trocas de cores, depois da inserção e da
+  remoção
+- Relacionar as árvores rubro-negras com as árvores 2-3-4 e as árvores SBB
 - Estudar uma implementação completa em C
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — rubronegra.tex. -->
 
-Nos capítulos anteriores, estudamos duas formas de manter uma árvore binária de busca
-balanceada: as árvores SBB (@sec-sbb), que usam a inclinação dos apontadores, e as
-árvores AVL (@sec-avl), que guardam em cada nó um fator de balanceamento. Neste
-capítulo, estudamos uma terceira solução, muito usada na prática: a **árvore
-rubro-negra** (*red-black tree*).
+As árvores SBB (@sec-sbb) e AVL (@sec-avl) mantêm a altura de uma árvore binária de
+busca proporcional a $\log n$: a primeira marca cada apontador como vertical ou
+horizontal, e a segunda guarda em cada nó um fator de balanceamento. A **árvore
+rubro-negra** (*red-black tree*) faz o mesmo com um único bit por nó, a sua **cor**,
+vermelha ou preta. Algumas regras sobre as cores garantem que nenhum caminho da raiz até
+uma folha seja mais que duas vezes mais longo que outro.
 
-A árvore rubro-negra é uma árvore binária de busca balanceada, assim como a árvore AVL.
-Cada um dos seus nós tem uma **cor**, vermelha ou preta, e um conjunto de regras sobre
-as cores garante que nenhum caminho da raiz até uma folha seja muito mais longo que os
-outros. A inserção de um novo nó ou a remoção de um nó podem violar essas regras; para
-recuperá-las, é preciso executar algumas operações de reestruturação (rotações e
-trocas de cores), que são o assunto deste capítulo. A apresentação segue
-@cormen2002.
+Uma inserção ou uma remoção pode quebrar essas regras. Para restabelecê-las, basta
+trocar a cor de alguns nós e fazer no máximo três rotações, e essa economia de
+rotações é uma das razões para a árvore rubro-negra ser a árvore balanceada mais usada
+na prática: os mapas e conjuntos ordenados das bibliotecas de C++ e de Java, por
+exemplo, costumam ser árvores rubro-negras. A apresentação deste capítulo segue Cormen e
+outros [-@cormen2002].
 
 ## Propriedades da árvore rubro-negra
+
+Na árvore rubro-negra, as chaves ficam nos **nós internos**. Onde uma árvore binária
+de busca comum teria um apontador nulo, a árvore rubro-negra tem uma **folha**, também
+chamada de **nó externo**, que não guarda chave. As folhas contam nas regras das
+cores.
 
 ::: {#def-arvore-rn}
 ## Árvore rubro-negra
@@ -32,195 +38,233 @@ trocas de cores), que são o assunto deste capítulo. A apresentação segue
 Uma **árvore rubro-negra** é uma árvore binária de busca que satisfaz as seguintes
 propriedades:
 
-1. todo nó da árvore é vermelho ou preto;
-2. a raiz da árvore é preta;
-3. as folhas da árvore, também chamadas de **nós externos** (representadas pelo nó
-   sentinela NIL), são pretas;
+1. todo nó é vermelho ou preto;
+2. a raiz é preta;
+3. toda folha (nó externo) é preta;
 4. se um nó é vermelho, os seus dois filhos são pretos;
-5. para cada nó, todos os caminhos desse nó até as folhas (NIL) descendentes têm o
-   mesmo número de nós pretos.
+5. para cada nó, todos os caminhos desse nó até as folhas descendentes têm o mesmo
+   número de nós pretos.
 :::
 
-Na árvore rubro-negra, as chaves ficam guardadas apenas nos **nós internos**. As folhas
-são todas representadas por um único nó especial, o **sentinela** NIL, que é preto e
-não guarda chave. Usar um sentinela, em vez do ponteiro nulo, simplifica o código:
-podemos consultar a cor de um filho sem testar antes se ele existe.
+A propriedade 4 proíbe dois nós vermelhos seguidos num caminho, e a propriedade 5
+exige que todos os caminhos que partem de um nó tenham a mesma quantidade de nós
+pretos. A @fig-rn-exemplo mostra uma árvore rubro-negra com as folhas, desenhadas como
+quadradinhos pretos.
 
-A propriedade 4 impede que existam dois nós vermelhos seguidos num caminho; a
-propriedade 5 exige que todos os caminhos tenham a mesma quantidade de nós pretos.
-Juntas, elas garantem que o caminho mais longo da raiz até uma folha, que alterna nós
-pretos e vermelhos, tem no máximo o dobro do comprimento do caminho mais curto, formado
-só por nós pretos. Um exemplo de árvore rubro-negra está na @fig-rn-exemplo.
+![Uma árvore rubro-negra com dez chaves. Os quadradinhos são as folhas (nós externos), todas pretas.](images/rn-exemplo.png){#fig-rn-exemplo width=80% fig-alt="Árvore binária com raiz 47, preta. Os filhos de 47 são 22, vermelho, e 71, preto. Os filhos de 22 são 15 e 34, pretos; os de 71 são 58 e 90, vermelhos. O nó 15 tem o filho esquerdo 8, vermelho, e o nó 34 tem os filhos 29 e 40, vermelhos. Os onze apontadores restantes levam a folhas, desenhadas como quadradinhos pretos."}
 
-![Exemplo de árvore rubro-negra. As folhas NIL, todas pretas, não foram desenhadas.](images/RN-Exemplo.png){#fig-rn-exemplo width=65% fig-alt="Árvore binária com raiz 47, preta. Os filhos de 47 são 22, vermelho, e 71, preto. Os filhos de 22 são 15 e 34, pretos; os de 71 são 58 e 90, vermelhos. O nó 15 tem o filho esquerdo 8, vermelho, e o nó 34 tem os filhos 29 e 40, vermelhos."}
+Confira as propriedades na @fig-rn-exemplo. A raiz, 47, é preta. Os filhos do único
+nó vermelho interno que tem filhos internos, o 22, são os nós pretos 15 e 34; os
+outros nós vermelhos, 8, 29, 40, 58 e 90, só têm folhas como filhas. E qualquer
+caminho da raiz até uma folha passa por dois nós pretos internos, o 47 e um dos nós 15,
+34 ou 71, e chega a uma folha, também preta. Os caminhos não precisam ter o mesmo
+comprimento: o caminho 47, 22, 34, 29 tem quatro nós internos, e o caminho 47, 71, 58,
+só três, mas os dois têm a mesma quantidade de nós pretos.
 
-Confira as propriedades na @fig-rn-exemplo: a raiz 47 é preta; os filhos do nó
-vermelho 22 são pretos, e os nós vermelhos 8, 29, 40, 58 e 90 só têm folhas NIL como
-filhas; e qualquer caminho da raiz até uma folha NIL passa por exatamente dois nós
-pretos internos (o 47 e um dos nós 15, 34 ou 71), mais a folha NIL. Repare que os
-caminhos não precisam ter o mesmo comprimento: o caminho 47, 22, 34, 29 tem quatro nós
-internos, e o caminho 47, 71, 58, só três.
+Na implementação, as folhas não precisam ser nós distintos. Basta um único nó preto,
+o **sentinela** NIL, para o qual apontam todos os filhos que seriam nulos. Com o
+sentinela, o programa consulta a cor de um filho sem testar antes se ele existe, e,
+como veremos, a remoção usa o sentinela até como nó de trabalho. Nas demais figuras do
+capítulo, as folhas não são desenhadas.
 
 ## Altura da árvore rubro-negra
 
-As propriedades das cores garantem que a árvore rubro-negra é sempre balanceada, no
-sentido de que a sua altura cresce com o logaritmo do número de nós. Para demonstrar
-isso, definimos a **altura de pretos** $bh(x)$ de um nó $x$ como o número de nós pretos
-em qualquer caminho de $x$ até uma folha, sem contar o próprio $x$ e contando a folha
-NIL. Pela propriedade 5, esse número é o mesmo para todos os caminhos, e por isso a
-definição faz sentido.
+A **altura de pretos** de um nó $x$, $bh(x)$ (do inglês *black-height*), é o número de
+nós pretos de qualquer caminho de $x$ até uma folha, sem contar o próprio $x$ e
+contando a folha. Pela propriedade 5, esse número é o mesmo para todos os caminhos, e
+por isso a definição faz sentido. Na @fig-rn-exemplo, $bh(47) = 2$ e $bh(22) = 2$,
+porque 22 é vermelho e os seus filhos, pretos, têm $bh = 1$.
 
 ::: {#lem-altura-rn}
-Uma árvore rubro-negra com $n$ nós internos tem altura de, no máximo, $2\lg(n+1)$.
+Uma árvore rubro-negra com $n$ nós internos tem altura de, no máximo, $2\log_2(n+1)$.
 :::
 
 ::: {.proof}
 Primeiro, mostramos que a subárvore com raiz em qualquer nó $x$ tem pelo menos
 $2^{bh(x)}-1$ nós internos. A demonstração é por indução na altura de $x$.
 
-Se $x$ é uma folha (NIL), então $bh(x) = 0$, e a subárvore com raiz em $x$ tem
-$2^{bh(x)}-1 = 2^0-1 = 0$ nós internos, o que confirma a afirmação.
+Se $x$ é uma folha, então $bh(x) = 0$, e a subárvore com raiz em $x$ tem
+$2^0-1 = 0$ nós internos, o que confirma a afirmação.
 
-Para o passo indutivo, considere que $x$ é um nó interno, com dois filhos. Cada filho
-de $x$ tem altura de pretos $bh(x)$ ou $bh(x)-1$, conforme a sua cor seja vermelha ou
-preta. Como a altura de um filho de $x$ é menor que a altura de $x$, podemos aplicar a
-hipótese indutiva e concluir que cada filho tem pelo menos $2^{bh(x)-1}-1$ nós
-internos. Desse modo, a subárvore com raiz em $x$ tem pelo menos
+Se $x$ é um nó interno, cada um dos seus dois filhos tem altura de pretos $bh(x)$, se
+for vermelho, ou $bh(x)-1$, se for preto. Como a altura de cada filho é menor que a de
+$x$, a hipótese indutiva garante que cada filho tem pelo menos $2^{bh(x)-1}-1$ nós
+internos. Assim, a subárvore com raiz em $x$ tem pelo menos
 $$
 (2^{bh(x)-1}-1) + (2^{bh(x)-1}-1) + 1 = 2^{bh(x)}-1
 $$
-nós internos, o que prova a afirmação.
+nós internos.
 
 Agora, seja $h$ a altura da árvore. Pela propriedade 4, pelo menos metade dos nós de
-qualquer caminho da raiz até uma folha, sem contar a raiz, são pretos. Consequentemente,
-a altura de pretos da raiz é de pelo menos $h/2$, e, pela afirmação anterior,
-$$
-n \geq 2^{h/2}-1.
-$$
-Passando o 1 para o lado esquerdo, temos $n+1 \geq 2^{h/2}$. Aplicando o logaritmo
-aos dois lados, obtemos $\lg(n+1) \geq h/2$, ou seja, $h \leq 2\lg(n+1)$.
+qualquer caminho da raiz até uma folha, sem contar a raiz, são pretos. Logo, a altura
+de pretos da raiz é de pelo menos $h/2$, e, pela afirmação anterior,
+$n \geq 2^{h/2}-1$. Então $n+1 \geq 2^{h/2}$, e, aplicando o logaritmo aos dois lados,
+$\log_2(n+1) \geq h/2$, ou seja, $h \leq 2\log_2(n+1)$.
 :::
 
-Pelo @lem-altura-rn, a pesquisa numa árvore rubro-negra, que é feita exatamente como
-numa árvore binária de busca comum, custa $O(\lg n)$ no pior caso. O mesmo vale para a
-inserção e para a remoção, desde que a reestruturação depois delas também tenha custo
-$O(\lg n)$, como veremos a seguir.
+Com um milhão de chaves, por exemplo, a altura de uma árvore rubro-negra não passa de
+$2\log_2(10^6+1) \approx 40$. A busca numa árvore rubro-negra é a mesma de uma árvore
+binária de busca comum e, pelo @lem-altura-rn, custa $O(\log n)$ no pior caso. O mesmo
+vale para a inserção e para a remoção, desde que a correção das cores depois delas
+também custe $O(\log n)$, como veremos a seguir.
 
 ## Rotações
 
-As operações de inserção e de remoção podem violar alguma propriedade da árvore. Para
-restabelecê-las, são executadas **rotações** e **mudanças de cor** de alguns nós.
+As correções usam as mesmas rotações das outras árvores balanceadas, mostradas na
+@fig-rn-rotacao. Na **rotação à esquerda** de um nó $x$, o seu filho direito $y$ sobe e
+ocupa o lugar de $x$, que passa a ser o filho esquerdo de $y$; a subárvore $b$, que
+estava à esquerda de $y$, passa para a direita de $x$. A **rotação à direita** de $y$ é
+a operação inversa. As duas preservam a ordem das chaves: o percurso em ordem simétrica
+é $a$, $x$, $b$, $y$, $c$ antes e depois da rotação. Elas apenas trocam alguns
+apontadores e, por isso, custam $O(1)$.
 
-São duas as rotações da árvore rubro-negra: a **rotação à esquerda** e a **rotação à
-direita**, mostradas no comentário do código a seguir. Assim como nas outras árvores
-balanceadas (SBB, AVL e *splay*), essas alterações na estrutura da árvore preservam a
-ordem das chaves: o percurso em ordem simétrica continua o mesmo, $a$, $A$, $b$, $B$,
-$c$, antes e depois da rotação.
-
-```text
-     (A)x                            (B)y
-    /   \     rodaEsquerda(x)=>     /   \
-   a    (B)y  <=rodaDireita(y)    (A)x   c
-       /   \                     /   \
-      b     c                   a     b
-```
-
-Na rotação à esquerda de um nó $x$, o seu filho direito $y$ sobe e ocupa o lugar de
-$x$, que passa a ser o filho esquerdo de $y$; a subárvore $b$, que estava à esquerda
-de $y$, passa para a direita de $x$. A rotação à direita é a operação inversa.
-Ambas apenas trocam alguns ponteiros e, portanto, têm custo constante, $O(1)$.
+![As rotações à esquerda e à direita. Os triângulos são subárvores quaisquer, e a cor dos nós não muda na rotação.](images/rn-rotacao.png){#fig-rn-rotacao width=75% fig-alt="À esquerda, o nó x tem a subárvore a à esquerda e o filho direito y, com as subárvores b e c. A rotação à esquerda de x leva à árvore da direita, em que y é a raiz, com o filho esquerdo x, de subárvores a e b, e a subárvore c à direita. A rotação à direita de y volta à primeira árvore."}
 
 ## Inserção
 
-O novo nó é inserido como numa árvore binária de busca comum: ele se torna um novo nó
-interno, na extremidade da árvore, com os filhos esquerdo e direito apontando para o
-nó externo NIL. O novo nó é sempre **vermelho**, para não alterar a quantidade de nós
-pretos dos caminhos (propriedade 5).
+O novo nó $z$ é inserido como numa árvore binária de busca comum, no lugar de uma
+folha, e recebe duas folhas como filhas. A sua cor é sempre **vermelha**: um nó preto
+a mais aumentaria a quantidade de pretos dos caminhos que passam por ele e quebraria a
+propriedade 5 em todos os seus ancestrais, enquanto um nó vermelho só pode quebrar a
+propriedade 2, se $z$ for a raiz, ou a propriedade 4, se o pai de $z$ também for
+vermelho.
 
-Essa inserção, porém, pode produzir uma situação em que o pai e o filho são vermelhos,
-violando a propriedade 4, ou, se a árvore estava vazia, uma raiz vermelha, violando a
-propriedade 2. Nesses casos, a árvore precisa ser reestruturada. Seja $z$ o nó
-vermelho cujo pai também é vermelho, e suponha que o pai de $z$ é filho esquerdo do
-avô de $z$ (a situação simétrica é tratada da mesma forma, trocando esquerda por
-direita). Os casos que devem ser tratados dependem da cor do **tio** de $z$, isto é,
-do irmão do seu pai:
+A correção trata o segundo problema subindo pela árvore. Enquanto o pai de $z$ for
+vermelho, o avô de $z$ existe e é preto, porque a raiz é preta e não há dois vermelhos
+seguidos acima de $z$. Suponha que o pai de $z$ é o filho esquerdo do avô; o caso em
+que ele é o filho direito é simétrico, trocando esquerda por direita. O que fazer
+depende da cor do **tio** $y$ de $z$, o outro filho do avô:
 
-- **Caso 1:** o tio de $z$ é vermelho;
-- **Caso 2:** o tio de $z$ é preto e $z$ é filho direito;
-- **Caso 3:** o tio de $z$ é preto e $z$ é filho esquerdo.
+- **Caso 1:** o tio $y$ é vermelho. O pai e o tio passam a ser pretos, e o avô passa a
+  ser vermelho. A quantidade de pretos de cada caminho não muda, mas o avô, agora
+  vermelho, pode ter um pai vermelho: o avô passa a ser o novo $z$, e a verificação se
+  repete dois níveis acima;
+- **Caso 2:** o tio $y$ é preto e $z$ é o filho direito. Uma rotação à esquerda no pai
+  de $z$ transforma este caso no caso 3, com o antigo pai no papel de $z$;
+- **Caso 3:** o tio $y$ é preto e $z$ é o filho esquerdo. O pai de $z$ passa a ser
+  preto, o avô passa a ser vermelho, e uma rotação à direita no avô termina a correção,
+  pois a nova raiz da subárvore é preta.
 
-No **caso 1**, ilustrado na @fig-rn-tio-vermelho, basta mudar cores: o pai e o tio de
-$z$ passam a ser pretos, e o avô, que era preto, passa a ser vermelho. A quantidade de
-nós pretos em cada caminho não muda, mas agora o avô vermelho pode ter um pai também
-vermelho; por isso, o avô passa a ser o novo $z$, e a verificação se repete dois
-níveis acima. Se o problema subir até a raiz, ela é simplesmente pintada de preto.
+Os três casos estão na @fig-rn-insercao-casos. Em todos eles, as subárvores $a$ a $e$
+têm a mesma altura de pretos e continuam com ela depois da correção, de modo que a
+propriedade 5 se mantém. Se o caso 1 subir até a raiz, ela fica vermelha, e a correção
+termina pintando a raiz de preto, o que aumenta em 1 a altura de pretos de toda a
+árvore.
 
-![Caso 1 da inserção: o tio $y$ do nó inserido $z$ é vermelho. Nós redondos são vermelhos; nós quadrados são pretos.](images/Rubro-Negra-TioVermelho.png){#fig-rn-tio-vermelho width=100% fig-alt="Duas situações do caso 1. Na primeira, o avô C, preto, tem os filhos A e D, vermelhos, e z = B é filho direito de A. Depois da recoloração, A e D ficam pretos e C fica vermelho, sendo o z da próxima iteração. Na segunda, z = A é filho esquerdo de B; a recoloração é a mesma."}
+![Os casos da inserção, quando o pai de $z$ é o filho esquerdo do avô. No caso 1, o tio $y$ é vermelho, e basta trocar cores; nos casos 2 e 3, o tio, raiz da subárvore $d$, é preto, e são feitas uma ou duas rotações.](images/rn-insercao-casos.png){#fig-rn-insercao-casos width=100% fig-alt="Caso 1: o avô C, preto, tem os filhos A e D, vermelhos; z = B, vermelho, é o filho direito de A. Depois, A e D ficam pretos e C fica vermelho, sendo o novo z. Casos 2 e 3: o avô C, preto, tem o filho esquerdo A, vermelho, e a subárvore d, de raiz preta, à direita; z = B é o filho direito de A. A rotação à esquerda em A (caso 2) deixa B como filho esquerdo de C e A como filho esquerdo de B. A rotação à direita em C (caso 3), com a troca de cores, deixa B preto na raiz, com os filhos A e C vermelhos."}
 
-Nos casos 2 e 3, ilustrados na @fig-rn-tio-preto, o tio é preto, e a recoloração não
-basta: é preciso girar a árvore. No **caso 2**, $z$ é filho direito; uma rotação à
-esquerda no pai de $z$ transforma o caso 2 no caso 3, com o antigo pai fazendo o papel
-de $z$. No **caso 3**, $z$ é filho esquerdo; o pai de $z$ passa a ser preto, o avô
-passa a ser vermelho e uma rotação à direita no avô termina a reestruturação, pois a
-nova raiz da subárvore é preta.
+O caso 1 pode se repetir, subindo dois níveis de cada vez, no máximo $O(\log n)$
+vezes. Os casos 2 e 3 acontecem no máximo uma vez e terminam a correção. Assim, uma
+inserção faz no máximo duas rotações e custa $O(\log n)$.
 
-![Casos 2 e 3 da inserção: o tio do nó inserido $z$ é preto. Nós redondos são vermelhos; nós quadrados são pretos.](images/Rubro-Negra-Rotacoes.png){#fig-rn-tio-preto width=80% fig-alt="O avô C, preto, tem o filho esquerdo A, vermelho, e z = B é filho direito de A. No caso 2, uma rotação à esquerda em A deixa B como filho esquerdo de C e A como filho esquerdo de B. No caso 3, uma rotação à direita em C, com troca de cores, deixa B preto na raiz, com os filhos A e C vermelhos."}
+### Um exemplo de inserção
 
-Observe que o caso 1 pode se repetir, subindo pela árvore, no máximo $O(\lg n)$ vezes,
-e que os casos 2 e 3 fazem no máximo duas rotações e encerram a reestruturação. Assim,
-a inserção numa árvore rubro-negra custa $O(\lg n)$.
+A @fig-rn-insercao mostra a inserção das chaves 87, 95, 63, 99, 22, 15, 89, 48, 86 e
+76, nessa ordem, numa árvore rubro-negra inicialmente vazia. Só aparecem as inserções
+que exigem correções; nas demais, o pai do novo nó é preto, e nada precisa ser feito.
 
-::: {.simulador tipo="rn" valores="11 2 14 1 7 15 5 8" roteiro="inserir 4"}
-**Os três casos numa só inserção.** O 4 entra como filho de 5, vermelho como o pai:
-o tio, 8, é vermelho (caso 1), e o problema sobe para 7. O pai de 7, o 2, também é
-vermelho, mas o tio, 14, é preto; como 7 é filho direito, uma rotação à esquerda em 2
-leva ao caso 3, que termina com uma rotação à direita em 11. Nós vermelhos são
-redondos, pretos são quadrados, e os quadradinhos são as folhas NIL.
+![Inserção das chaves 87, 95, 63, 99, 22, 15, 89, 48, 86 e 76 numa árvore rubro-negra. Cada painel da esquerda mostra a árvore antes de um caso da correção, com o nó $z$ e o tio $y$ marcados.](images/rn-insercao.png){#fig-rn-insercao width=100% fig-alt="Dez painéis em cinco linhas. Inserção de 99: caso 1 no avô 87, que fica vermelho e, por ser a raiz, volta a ser preto. Inserção de 15: caso 3 no avô 63, com uma rotação à direita que deixa 22 preto, com os filhos 15 e 63 vermelhos. Inserção de 48: caso 1 no avô 22, que fica vermelho. Inserção de 76: caso 1 no avô 63, que fica vermelho e tem o pai 22 também vermelho; caso 2 no avô 87, com uma rotação à esquerda em 22; caso 3 no avô 87, com uma rotação à direita em 87. A árvore final tem a raiz 63, preta, com os filhos 22 e 87, vermelhos; 22 tem os filhos 15 e 48, pretos; 87 tem os filhos 86 e 95, pretos; 86 tem o filho 76, e 95 tem os filhos 89 e 99, todos vermelhos."}
+
+- **Inserção de 99.** O pai de 99, 95, é vermelho, e o tio, 63, também (caso 1): 63 e
+  95 ficam pretos e o avô, 87, vermelho. Como 87 é a raiz, a correção termina
+  pintando-o de preto.
+- **Inserção de 15.** O pai, 22, é vermelho, e o tio é uma folha, preta. Como 15 é o
+  filho esquerdo de 22, que é o filho esquerdo de 63, este é o caso 3: 22 fica preto,
+  63 fica vermelho, e uma rotação à direita em 63 põe 22 no lugar dele.
+- **Inserção de 48.** O pai, 63, e o tio, 15, são vermelhos (caso 1): os dois ficam
+  pretos, e o avô, 22, fica vermelho. O pai de 22, 87, é preto, e a correção termina.
+- **Inserção de 76.** Esta inserção passa pelos três casos. Primeiro, o pai, 86, e o
+  tio, 48, são vermelhos (caso 1): o avô, 63, fica vermelho e passa a ser o novo $z$.
+  O pai de 63, o 22, também é vermelho, mas o tio, 95, é preto, e 63 é o filho direito
+  de 22: uma rotação à esquerda em 22 (caso 2) faz 22 descer e o deixa no papel de
+  $z$. Por fim, o caso 3 pinta 63 de preto e 87 de vermelho e faz uma rotação à
+  direita em 87, que põe 63 na raiz.
+
+Repare que a inserção de 76 fez uma rotação dupla, como a rotação esquerda-direita da
+árvore AVL, mas só depois de o caso 1 subir dois níveis na árvore.
+
+::: {.simulador tipo="rn" roteiro="inserir 87 95 63 99 22 15 89 48 86 76"}
+**A inserção passo a passo.** O simulador repete a inserção da @fig-rn-insercao e
+mostra, a cada passo, o caso aplicado e as cores que mudam. Nós vermelhos são
+redondos, pretos são quadrados, e os quadradinhos são as folhas.
 :::
 
 ## Remoção
 
-A remoção de um nó também pode violar as propriedades da árvore. Ela começa como numa
-árvore binária de busca comum: se o nó $z$ a remover tem dois filhos internos, ele é
-substituído pelo seu sucessor $y$ (o menor dos maiores), e é o nó $y$, que tem no
-máximo um filho interno, que sai fisicamente da árvore. Se o nó retirado era
-**vermelho**, nenhuma propriedade é violada. Se era **preto**, os caminhos que passavam
-por ele ficam com um nó preto a menos, e é preciso reestruturar a árvore, assim como
-acontece na inserção.
+A remoção começa como numa árvore binária de busca comum. Se o nó $z$ que contém a
+chave tem no máximo um filho interno, ele mesmo sai da árvore; se tem dois, sai o seu
+**sucessor** $y$, o menor nó da subárvore direita, que não tem filho esquerdo, e a
+chave de $y$ é copiada para $z$. Em qualquer caso, o nó que sai fisicamente tem no
+máximo um filho interno, e esse filho, ou uma folha, chamado $x$, ocupa o seu lugar.
 
-A reestruturação começa no nó $x$, o único filho do nó retirado (ou o sentinela NIL),
-que ocupou o seu lugar. Podemos pensar que $x$ carrega um "preto extra", que precisa ser
-eliminado. Se $x$ é vermelho, basta pintá-lo de preto. Caso contrário, supondo que $x$
-é filho esquerdo e chamando de $w$ o seu irmão, há quatro casos:
+Se o nó retirado era **vermelho**, nenhuma propriedade é quebrada: as alturas de
+pretos não mudam, e não surgem dois vermelhos seguidos. Se era **preto**, os caminhos
+que passavam por ele têm agora um preto a menos. Podemos pensar que esse preto passou
+para $x$, que carrega um **preto extra**. Se $x$ é vermelho, basta pintá-lo de preto,
+e a correção termina. Se $x$ é preto e é a raiz, o preto extra pode ser simplesmente
+descartado, porque ele está em todos os caminhos. Caso contrário, o preto extra precisa
+ser empurrado para cima ou absorvido por uma rotação. Suponha que $x$ é o filho
+esquerdo do seu pai; o caso em que $x$ é o filho direito é simétrico. Seja $w$ o
+**irmão** de $x$. Como $x$ carrega um preto extra, os caminhos que passam por $w$ têm
+pelo menos um nó preto além do da folha, e $w$ é um nó interno. Há quatro casos, todos
+na @fig-rn-remocao-casos:
 
-- **Caso 1:** o irmão $w$ é vermelho. Uma troca de cores e uma rotação à esquerda no
-  pai de $x$ deixam $x$ com um irmão preto, o que leva a um dos casos seguintes;
-- **Caso 2:** o irmão $w$ é preto e os dois filhos de $w$ são pretos. O irmão passa a
-  ser vermelho, e o preto extra sobe para o pai de $x$, que passa a ser o novo $x$;
-- **Caso 3:** o irmão $w$ é preto, o filho esquerdo de $w$ é vermelho e o filho
-  direito de $w$ é preto. Uma troca de cores e uma rotação à direita em $w$
-  transformam este caso no caso 4;
-- **Caso 4:** o irmão $w$ é preto e o filho direito de $w$ é vermelho. Uma troca de
-  cores e uma rotação à esquerda no pai de $x$ eliminam o preto extra e encerram a
-  reestruturação.
+- **Caso 1:** o irmão $w$ é vermelho. Então o pai é preto, e os filhos de $w$ também.
+  $w$ passa a ser preto, o pai passa a ser vermelho, e uma rotação à esquerda no pai
+  dá a $x$ um novo irmão, preto, o que leva a um dos casos seguintes;
+- **Caso 2:** o irmão $w$ é preto, e os dois filhos de $w$ são pretos. Tirando um preto
+  de $x$ e de $w$, que passa a ser vermelho, o preto extra sobe para o pai, que passa a
+  ser o novo $x$. Se o pai é vermelho, ele é pintado de preto, e a correção termina;
+- **Caso 3:** o irmão $w$ é preto, o filho esquerdo de $w$ é vermelho, e o direito é
+  preto. O filho esquerdo de $w$ passa a ser preto, $w$ passa a ser vermelho, e uma
+  rotação à direita em $w$ deixa $x$ com um irmão preto cujo filho direito é
+  vermelho, o caso 4;
+- **Caso 4:** o irmão $w$ é preto, e o filho direito de $w$ é vermelho. $w$ recebe a
+  cor do pai, o pai e o filho direito de $w$ passam a ser pretos, e uma rotação à
+  esquerda no pai absorve o preto extra, que fica no pai, agora acima de $x$. A
+  correção termina.
 
-Esses casos estão desenhados nos comentários da função `reestruturaRemove`, na
-implementação a seguir. Como na inserção, somente o caso 2 pode se repetir, subindo
-pela árvore, e os demais fazem no máximo três rotações; logo, a remoção também custa
-$O(\lg n)$.
+![Os casos da remoção, quando $x$ é o filho esquerdo do seu pai. O nó $x$ carrega um preto extra, e $w$ é o seu irmão. Os nós cinza podem ser vermelhos ou pretos; no caso 4, $D$ recebe a cor que $B$ tinha.](images/rn-remocao-casos.png){#fig-rn-remocao-casos width=100% fig-alt="Quatro linhas, cada uma com a árvore antes e depois. Caso 1: o pai B, preto, tem os filhos x = A, preto, e w = D, vermelho, cujos filhos C e E são pretos; depois da rotação à esquerda em B, D fica preto na raiz, B fica vermelho, e C é o novo irmão de A. Caso 2: com B de qualquer cor e D, C e E pretos, D fica vermelho, e B é o novo x. Caso 3: com D preto, C vermelho e E preto, a rotação à direita em D deixa C preto como novo irmão, com o filho direito D, vermelho. Caso 4: com D preto e E vermelho, a rotação à esquerda em B deixa D na raiz, com a cor que B tinha, e B e E pretos."}
 
-::: {.simulador tipo="rn" valores="50 30 20 60 70 40 80" roteiro="remover 20; remover 30"}
-**Os quatro casos da remoção.** A remoção de 20, uma folha preta, deixa o preto extra
-em x = NIL, cujo irmão, 60, é vermelho (caso 1); depois da rotação, o novo irmão tem o
-filho esquerdo vermelho (caso 3), o que leva ao caso 4. Na remoção de 30, o irmão de
-x e os filhos dele são pretos (caso 2), e o preto extra sobe para o pai, que é
-vermelho e só precisa ser pintado de preto.
+O caso 2 é o único que pode se repetir, subindo um nível de cada vez, no máximo
+$O(\log n)$ vezes. O caso 1 leva aos casos 2, 3 ou 4; e, se leva ao caso 2, o pai de
+$x$ é vermelho, e a correção termina logo em seguida. Os casos 3 e 4 também terminam a
+correção. Assim, uma remoção faz no máximo três rotações, uma em cada um dos casos 1,
+3 e 4, e custa $O(\log n)$.
+
+### Um exemplo de remoção
+
+A @fig-rn-remocao mostra a remoção das chaves 15, 22, 48 e 87, nessa ordem, da árvore
+final da @fig-rn-insercao. Quando o nó retirado não tem filhos internos, o $x$ é uma
+folha, desenhada como um quadradinho.
+
+![Remoção das chaves 15, 22, 48 e 87 da árvore construída na inserção. Os painéis marcam o nó $x$, que carrega o preto extra, e o seu irmão $w$.](images/rn-remocao.png){#fig-rn-remocao width=100% fig-alt="Oito painéis em quatro linhas. Remoção de 15: x é a folha à esquerda de 22, e o irmão w = 48 é preto, com filhos pretos (caso 2); 48 fica vermelho, e 22, vermelho, fica preto. Remoção de 22: o filho 48, vermelho, ocupa o seu lugar e fica preto. Remoção de 48: x é a folha à esquerda da raiz 63, e o irmão w = 87 é vermelho (caso 1); depois da rotação à esquerda em 63, o novo irmão, 86, tem o filho esquerdo 76 vermelho (caso 3); depois da rotação à direita em 86, o irmão 76 tem o filho direito 86 vermelho (caso 4), e a rotação à esquerda em 63 deixa 76 vermelho, com os filhos 63 e 86, pretos. Remoção de 87: o sucessor, 89, vermelho, sai da árvore, e a sua chave vai para a raiz."}
+
+- **Remoção de 15.** O nó 15 é preto e não tem filhos internos; uma folha, $x$, ocupa
+  o seu lugar, com o preto extra. O irmão, 48, é preto, e os seus filhos são folhas,
+  pretas (caso 2): 48 fica vermelho, e o preto extra sobe para o pai, 22, que é
+  vermelho e é pintado de preto.
+- **Remoção de 22.** O nó 22 é preto, e o seu único filho, 48, ocupa o seu lugar. Como
+  48 é vermelho, basta pintá-lo de preto.
+- **Remoção de 48.** O nó 48 é preto e não tem filhos internos, e a folha $x$ fica à
+  esquerda da raiz, 63. O irmão, 87, é vermelho (caso 1): 87 fica preto, 63 fica
+  vermelho, e uma rotação à esquerda em 63 dá a $x$ o novo irmão 86. O filho esquerdo de
+  86, 76, é vermelho, e o direito é uma folha (caso 3): 76 fica preto, 86 fica
+  vermelho, e uma rotação à direita em 86 deixa 76 como irmão de $x$, com o filho
+  direito 86, vermelho. Por fim, no caso 4, 76 recebe a cor de 63, vermelha, 63 e 86
+  ficam pretos, e uma rotação à esquerda em 63 termina a correção.
+- **Remoção de 87.** O nó 87 tem dois filhos, e o seu sucessor, 89, sai da árvore,
+  deixando a sua chave na raiz. Como 89 era vermelho, nada mais precisa ser feito.
+
+::: {.simulador tipo="rn" valores="87 95 63 99 22 15 89 48 86 76" roteiro="remover 15 22 48 87"}
+**A remoção passo a passo.** O simulador começa com a árvore final da
+@fig-rn-insercao e repete as remoções da @fig-rn-remocao.
 :::
 
 ::: {.content-visible when-format="html"}
 No simulador a seguir, insira e remova as chaves que quiser e acompanhe os casos da
-reestruturação; abaixo do desenho, a altura de pretos da raiz confirma a propriedade 5.
-Use-o também para conferir as respostas dos exercícios 2 e 3.
+correção; abaixo do desenho, a altura de pretos da raiz confirma a propriedade 5.
+Use-o também para conferir as respostas dos exercícios.
 :::
 
 ::: {.simulador tipo="rn" controles="completo"}
@@ -228,558 +272,419 @@ Use-o também para conferir as respostas dos exercícios 2 e 3.
 Limpar esvazia a árvore.
 :::
 
-## Árvores rubro-negras e árvores SBB
+## Árvores rubro-negras, árvores 2-3-4 e árvores SBB
 
-As árvores rubro-negras foram criadas por Bayer [-@bayer1972sbb], com o nome de **árvores B binárias
-simétricas**, cuja sigla é SBB (@sec-sbb). No trabalho original, em vez de cores,
-o autor usou um esquema de inclinação dos apontadores (apontadores verticais e
-horizontais) para explicar as transformações e as propriedades da árvore. Mais tarde,
-Guibas e Sedgewick [-@guibas1978] estudaram as propriedades da árvore SBB e adaptaram o conceito,
-usando as cores dos nós no lugar da inclinação.
+No @sec-sbb, vimos que a árvore SBB representa uma árvore 2-3-4, a árvore B de ordem
+4, com nós binários: as chaves de um mesmo nó da árvore 2-3-4 ficam ligadas por
+apontadores horizontais, e os apontadores para outros nós são verticais. A árvore
+rubro-negra é a mesma ideia com outra notação. Cada nó preto, junto com os seus filhos
+vermelhos, forma um nó da árvore 2-3-4, com uma, duas ou três chaves; um nó vermelho
+é um nó ligado ao pai por um apontador horizontal.
 
-A partir de uma árvore rubro-negra podemos construir a árvore SBB correspondente
-simplesmente colocando todo nó vermelho na horizontal, ao lado do seu pai, isto é,
-trocando o apontador para um nó vermelho por um apontador horizontal. A propriedade 4
-corresponde, então, à regra da árvore SBB que proíbe dois apontadores horizontais
-seguidos, e a propriedade 5, ao fato de todos os caminhos da árvore SBB terem o mesmo
-número de apontadores verticais.
+Com essa leitura, as propriedades da @def-arvore-rn são as da árvore SBB. A
+propriedade 4, que proíbe dois vermelhos seguidos, é a regra que proíbe dois
+apontadores horizontais sucessivos, e impede que um nó da árvore 2-3-4 tenha mais de
+três chaves. A propriedade 5 diz que todos os caminhos têm o mesmo número de
+apontadores verticais, ou seja, que todas as folhas da árvore 2-3-4 estão no mesmo
+nível. A altura de pretos da raiz é o número de níveis da árvore 2-3-4. Na @fig-rn-exemplo, por
+exemplo, a árvore 2-3-4 equivalente tem a raiz com as chaves 22 e 47 e os nós 8 e 15;
+29, 34 e 40; e 58, 71 e 90.
+
+As operações também se correspondem. A troca de cores do caso 1 da inserção é a
+divisão de um nó cheio da árvore 2-3-4, em que a chave do meio sobe para o nó pai; na
+árvore SBB, é a mudança de inclinação da Atividade 3 do @sec-sbb. As rotações dos
+casos 2 e 3 são as transformações da árvore SBB.
+
+Historicamente, a ordem foi esta: Bayer [-@bayer1972sbb] criou as árvores SBB e
+explicou as suas transformações com a inclinação dos apontadores, e Guibas e
+Sedgewick [-@guibas1978] estudaram a mesma estrutura usando as cores dos nós no lugar da
+inclinação, o que deu à árvore o nome de rubro-negra.
 
 ## Implementação
 
-A implementação a seguir, em C, guarda chaves inteiras. Ela é dividida em partes,
-para facilitar a explicação; a última parte é o programa completo, que pode ser
-executado. A versão original desta implementação, em Java, está na
-@sec-java-rubro-negra.
+O programa a seguir, em C, guarda chaves inteiras e é dividido em partes, para
+facilitar a explicação. Cada nó é uma estrutura `struct no`, com a chave `info`, a cor
+e três apontadores: para os filhos esquerdo e direito e para o pai. O apontador para o
+pai é necessário porque as correções sobem pela árvore, a partir do nó inserido ou
+retirado. O pai da raiz é `NULL`.
 
-### O nó da árvore
-
-Cada nó é um registro (`struct no`) que guarda a chave (`info`), a cor e três
-ponteiros: para os filhos esquerdo e direito e para o pai. O ponteiro para o pai é
-necessário porque a reestruturação sobe pela árvore, a partir do nó inserido ou
-removido. O sentinela `NIL` é um único nó preto, compartilhado por todas as folhas da
-árvore: ele é a variável global `sentinela`, e `NIL` é um ponteiro para ela.
+O sentinela é a variável global `sentinela`, um nó preto, e `NIL` aponta para ele;
+todo filho que seria nulo aponta para `NIL`. A raiz da árvore fica na variável global
+`raiz`, que aponta para `NIL` quando a árvore está vazia: como uma rotação pode mudar
+a raiz, deixá-la global evita passar um apontador para apontador a cada função. A
+função `novo` cria um nó vermelho, com as duas folhas, e a função `busca`, que é a de
+uma árvore binária de busca, devolve `NIL` quando a chave não está na árvore:
 
 ```{.c #rn-no}
-#define BLACK 0
-#define RED 1
-
-typedef struct no *ptno;
-
-struct no {
-    ptno esq;
-    ptno dir;
-    ptno pai;
-    int cor;
-    int info;
-};
-
-/* sentinela: no externo (folha) preto, compartilhado por toda a arvore */
-struct no sentinela = {NULL, NULL, NULL, BLACK, 0};
-ptno NIL = &sentinela;
-
-ptno criaNo(ptno pai, int info, int cor) {
-    ptno p = (ptno) malloc(sizeof (struct no));
-    p->pai = pai;
-    p->info = info;
-    p->esq = NIL;
-    p->dir = NIL;
-    p->cor = cor;
-    return p;
-}
-```
-
-Todo nó novo é criado pela função `criaNo`, que aloca o registro com `malloc` e
-deixa os dois filhos apontando para `NIL`. Os filhos do próprio sentinela, por sua
-vez, são `NULL`; por isso, a função de impressão, mais adiante, testa o fim da árvore
-comparando com `NIL`, e não com `NULL`.
-
-### A raiz da árvore e as rotações
-
-A raiz da árvore fica na variável global `raiz`, usada por todas as funções
-apresentadas nesta seção e nas seguintes. Assim, uma rotação feita na raiz pode
-atualizá-la diretamente, sem que seja preciso passar um ponteiro para ponteiro a cada
-função. No começo, a árvore está vazia, e `raiz` aponta para `NIL`; essa atribuição é
-feita no início da função `main`, no fim do programa.
-
-```{.c #rn-rotacoes}
-ptno raiz; /* raiz da arvore; comeca apontando para NIL */
-
-/*
- * Rotacoes na Arvore Rubro-Negra
- *    (A)x                            (B)y
- *   /   \     rodaEsquerda(x)=>     /   \
- *  a    (B)y  <=rodaDireita(y)    (A)x   c
- *      /   \                     /   \
- *     b     c                   a     b
- */
-void rodaEsquerda(ptno A) {
-    ptno B = A->dir;
-    A->dir = B->esq;
-    if (B->esq != NIL)
-        B->esq->pai = A;
-    B->pai = A->pai;
-    if (A->pai != NULL) {
-        if (A == A->pai->esq)
-            A->pai->esq = B;
-        else
-            A->pai->dir = B;
-    } else
-        raiz = B;
-    B->esq = A;
-    A->pai = B;
-}
-
-void rodaDireita(ptno B) {
-    ptno A = B->esq;
-    B->esq = A->dir;
-    if (A->dir != NIL)
-        A->dir->pai = B;
-    A->pai = B->pai;
-    if (B->pai != NULL) {
-        if (B == B->pai->dir)
-            B->pai->dir = A;
-        else
-            B->pai->esq = A;
-    } else
-        raiz = A;
-    A->dir = B;
-    B->pai = A;
-}
-```
-
-Em `rodaEsquerda(A)`, o filho direito `B` sobe: a subárvore esquerda de `B` passa a ser
-a subárvore direita de `A`; `B` passa a ocupar o lugar de `A` junto ao pai de `A` (ou
-se torna a nova raiz, se `A` era a raiz); e, por fim, `A` passa a ser o filho esquerdo
-de `B`. Como cada nó conhece o seu pai, cada ligação é atualizada nos dois sentidos.
-A função `rodaDireita` é a simétrica.
-
-### Inserção
-
-A função `insere` desce pela árvore, como numa árvore binária de busca, procurando o
-pai do novo nó. Se a chave já existe, o nó encontrado é devolvido e nada é inserido.
-Caso contrário, o novo nó, vermelho, é ligado ao pai, e a função `reestruturaInsere`
-corrige as propriedades da árvore. Como `insere` chama `reestruturaInsere`, esta é
-escrita antes, para que o compilador já a conheça.
-
-```{.c #rn-insere}
-/*
- * RESTRUTURACAO APOS A INSERCAO
- * -----------------------------
- * Reestruturacao para manutencao das propriedades da Arvore
- * Rubro-Negra, apos a insercao de z
- */
-void reestruturaInsere(ptno z) {
-    /* Verifica as propriedades da arvore Rubro-Negra */
-    while (z != raiz && z->pai->cor == RED) {
-        /*
-         * Uma propriedade da arvore Rubro-Negra eh violada em dois casos:
-         *  a) a propriedade 2 se z eh a raiz da arvore.
-         *  b) a propriedade 4 se o pai de z tambem eh vermelho
-         *     (Duplo-Vermelho)
-         */
-        if (z->pai == z->pai->pai->esq) { /* z estah a esquerda do avo */
-
-            ptno y = z->pai->pai->dir; /* tio y de z */
-
-            if (y->cor == RED) {
-                /*
-                 * () = vermelho, [] = preto e || = vermelho ou preto
-                 * a,b,c,d,e,f = representam subarvores quaisquer
-                 *
-                 *       [C]                 (C)z' (proxima iteracao)
-                 *      /   \               /   \
-                 *   (A)     (D)y        [A]     [D]
-                 *   / \     / \   ==>   / \     / \
-                 *  a  (B)z d   e       a  (B)  d   e
-                 *     / \                 / \
-                 *    b   c               b   c
-                 *
-                 * OU senao
-                 *
-                 *        [C]                 (C)z' (proxima iteracao)
-                 *       /   \               /   \
-                 *    (B)     (D)y        [B]     [D]
-                 *    / \     / \   ==>   / \     / \
-                 *  (A)z c   d   e      (A)  c   d   e
-                 *  / \                 / \
-                 * a   b               a   b
-                 */
-
-                /* O tio y de z eh vermelho - CASO 1 */
-                z->pai->cor = BLACK;
-                y->cor = BLACK;
-                z->pai->pai->cor = RED;
-                z = z->pai->pai;
-            } else {
-                /*
-                 *       [C]              [C]            [B]
-                 *      /   \            /   \          /   \
-                 *   (A)     d        (B)     d       (A)z  (C)
-                 *   / \        ==>   / \        ==>  / \   / \
-                 *  a  (B)z         (A)z c           a   b c   d
-                 *     / \          / \
-                 *    b   c        a   b
-                 *
-                 *    [CASO 2]        [CASO 3]
-                 */
-
-                /* O tio y de z eh preto */
-                if (z == z->pai->dir) {
-                    /* Torna z um filho esquerdo - CASO 2 */
-                    z = z->pai;
-                    rodaEsquerda(z);
-                }
-                /* recolore e roda - CASO 3 */
-                z->pai->cor = BLACK;
-                z->pai->pai->cor = RED;
-                rodaDireita(z->pai->pai);
-            }
-        } else { /* z estah a direita do seu avo */
-            /* Codigo simetrico a clausula THEN */
-
-            ptno y = z->pai->pai->esq;
-            if (y->cor == RED) {
-                /* O tio eh vermelho */
-                z->pai->cor = BLACK;
-                y->cor = BLACK;
-                z->pai->pai->cor = RED;
-                z = z->pai->pai;
-            } else {
-                /* O tio eh preto */
-                if (z == z->pai->esq) {
-                    z = z->pai;
-                    rodaDireita(z);
-                }
-                z->pai->cor = BLACK;
-                z->pai->pai->cor = RED;
-                rodaEsquerda(z->pai->pai);
-            }
-        }
-    }
-    raiz->cor = BLACK;
-}
-
-/* Insercao de um no na arvore Rubro-Negra */
-ptno insere(int info) {
-    ptno corrente, pai, x;
-    /* Encontra o pai do no a ser inserido */
-    corrente = raiz;
-    pai = NULL;
-    while (corrente != NIL) {
-        if (info == corrente->info) {
-            return corrente;
-        }
-        pai = corrente;
-        if (info < corrente->info) {
-            corrente = corrente->esq;
-        } else {
-            corrente = corrente->dir;
-        }
-    }
-    /* Cria novo no e preenche com os dados */
-    x = criaNo(pai, info, RED);
-    /* insere no na arvore */
-    if (pai != NULL) {
-        if (info < pai->info) {
-            pai->esq = x;
-        } else {
-            pai->dir = x;
-        }
-    } else {
-        raiz = x;
-    }
-    reestruturaInsere(x);
-    return x;
-}
-```
-
-A repetição de `reestruturaInsere` continua enquanto o pai de `z` for vermelho. Note
-que, nesse caso, o avô de `z` sempre existe, porque um pai vermelho não pode ser a
-raiz, que é preta. Os casos 2 e 3 terminam a repetição, pois depois deles o pai de `z`
-é preto. A última linha pinta a raiz de preto, o que corrige a propriedade 2 quando o
-caso 1 sobe até a raiz.
-
-### Remoção
-
-A função `retira` recebe o nó `z` que deve ser removido. Se `z` tem no máximo um filho
-interno, o próprio `z` é retirado; caso contrário, é retirado o seu sucessor `y`, e a
-chave de `y` é copiada para `z`. O nó `x`, único filho do nó retirado, ocupa o lugar
-dele. Se o nó retirado era preto, `reestruturaRemove(x)` corrige as propriedades,
-seguindo os quatro casos vistos antes. Por fim, o nó retirado da árvore é liberado
-com `free`.
-
-```{.c #rn-remove}
-/*
- * RESTRUTURACAO APOS A REMOCAO
- * ----------------------------
- * Reestruturacao para manutencao das propriedades da Arvore apos a
- * remocao. O parametro x = o unico filho do no removido y (antes da
- * remocao de y) ou, se y nao tinha filhos, x eh uma sentinela NIL.
- */
-void reestruturaRemove(ptno x) {
-    while (x != raiz && x->cor == BLACK) {
-        if (x == x->pai->esq) {
-            ptno w = x->pai->dir;
-            /*
-             * CASO 1: O irmao w de x eh vermelho
-             *        [B]                 [D]
-             *       /   \               /   \
-             *    [A]x    (D)w        (B)     [E]
-             *    / \     / \   ==>   / \     / \
-             *   a   b  [C] [E]     [A] [C]  e   f
-             *          / \ / \     / \ / \
-             *         c  d e  f   a  b c  d
-             */
-            if (w->cor == RED) {
-                w->cor = BLACK;
-                x->pai->cor = RED;
-                rodaEsquerda(x->pai);
-                w = x->pai->dir;
-            }
-            /*
-             * CASO 2: O irmao w de x eh preto e ambos filhos de w pretos
-             *        |B|                 |B|x' (proxima iteracao)
-             *       /   \               /   \
-             *    [A]x    [D]w        [A]     (D)
-             *    / \     / \   ==>   / \     / \
-             *   a   b  [C] [E]      a   b  [C] [E]
-             *          / \ / \             / \ / \
-             *         c  d e  f           c  d e  f
-             */
-            if (w->esq->cor == BLACK && w->dir->cor == BLACK) {
-                w->cor = RED;
-                x = x->pai;
-            } else {
-                /*
-                 * CASO 3: O irmao w de x eh preto, o filho a esquerda
-                 *         de w eh vermelho e o filho a direita de w
-                 *         eh preto
-                 *        |B|                 |B|
-                 *       /   \               /   \
-                 *    [A]x    [D]w        [A]     [C]w' (na sequencia)
-                 *    / \     / \   ==>   / \     / \
-                 *   a   b  (C) [E]      a   b   c  (D)
-                 *          / \ / \                 / \
-                 *         c  d e  f               d  [E]
-                 *                                    / \
-                 *                                   e   f
-                 */
-                if (w->dir->cor == BLACK) {
-                    w->esq->cor = BLACK;
-                    w->cor = RED;
-                    rodaDireita(w);
-                    w = x->pai->dir;
-                }
-                /*
-                 * CASO 4: O irmao w de x eh preto, e o filho da direita
-                 *         de w eh vermelho.
-                 *        |B|                 |D|
-                 *       /   \               /   \
-                 *    [A]x    [D]w        [B]     [E]
-                 *    / \     / \   ==>   / \     / \
-                 *   a   b  |C| (E)     [A] |C|  e   f
-                 *          / \ / \     / \ / \
-                 *         c  d e  f   a  b c  d
-                 */
-                w->cor = x->pai->cor;
-                x->pai->cor = BLACK;
-                w->dir->cor = BLACK;
-                rodaEsquerda(x->pai);
-                x = raiz;
-            }
-        } else {
-            /* Codigo simetrico: x eh filho direito */
-            ptno w = x->pai->esq;
-            if (w->cor == RED) {
-                w->cor = BLACK;
-                x->pai->cor = RED;
-                rodaDireita(x->pai);
-                w = x->pai->esq;
-            }
-            if (w->dir->cor == BLACK && w->esq->cor == BLACK) {
-                w->cor = RED;
-                x = x->pai;
-            } else {
-                if (w->esq->cor == BLACK) {
-                    w->dir->cor = BLACK;
-                    w->cor = RED;
-                    rodaEsquerda(w);
-                    w = x->pai->esq;
-                }
-                w->cor = x->pai->cor;
-                x->pai->cor = BLACK;
-                w->esq->cor = BLACK;
-                rodaDireita(x->pai);
-                x = raiz;
-            }
-        }
-    }
-    x->cor = BLACK;
-}
-
-/* Remove no da arvore Rubro-Negra */
-void retira(ptno z) {
-    ptno x, y;
-    if (z == NULL || z == NIL) {
-        return;
-    }
-    if (z->esq == NIL || z->dir == NIL) {
-        /* z tem um filho que eh um no externo (NIL) */
-        y = z;
-    } else {
-        /* encontra o sucessor y (menor dos maiores) de z na arvore */
-        y = z->dir;
-        while (y->esq != NIL) {
-            y = y->esq;
-        }
-    }
-    /* x eh o unico filho de y */
-    if (y->esq != NIL) {
-        x = y->esq;
-    } else {
-        x = y->dir;
-    }
-    /* remove y do seu pai */
-    x->pai = y->pai;
-    if (y->pai != NULL) {
-        if (y == y->pai->esq) {
-            y->pai->esq = x;
-        } else {
-            y->pai->dir = x;
-        }
-    } else {
-        raiz = x;
-    }
-    if (y != z) {
-        z->info = y->info;
-    }
-    if (y->cor == BLACK) {
-        reestruturaRemove(x);
-    }
-    free(y); /* libera o no retirado da arvore */
-}
-```
-
-Um detalhe importante: quando o nó retirado não tem filhos internos, `x` é o próprio
-sentinela `NIL`, e a linha `x->pai = y->pai` grava temporariamente no sentinela o pai do
-nó removido. É isso que permite a `reestruturaRemove` encontrar o pai e o irmão de `x`
-mesmo quando `x` é uma folha. Os casos 1, 3 e 4 do comentário correspondem aos casos
-descritos na seção sobre a remoção; no caso 4, a atribuição `x = raiz` encerra a
-repetição.
-
-### Busca, impressão e programa principal
-
-A função `busca` é a pesquisa comum numa árvore binária de busca, que para ao encontrar
-o sentinela `NIL` e devolve `NULL` se a chave não está na árvore. A função `apaga`
-procura a chave e retira o nó encontrado. A função `mostraArvore` imprime a árvore
-deitada, com a raiz à esquerda e a subárvore direita no alto, escrevendo os nós
-vermelhos entre parênteses e os pretos entre colchetes.
-
-```{.c .executavel inclui="rn-no rn-rotacoes rn-insere rn-remove" entrada="10 20 30 0"}
 #include <stdio.h>
 #include <stdlib.h>
 
-/* ... incluir aqui as funcoes da arvore rubro-negra ... */
+#define PRETO 0
+#define VERMELHO 1
 
-/* Encontra o no que contem info na arvore Rubro-Negra */
-ptno busca(int info) {
-    ptno corrente = raiz;
-    while (corrente != NIL) {
-        if (info == corrente->info) {
-            return corrente;
-        } else {
-            if (info < corrente->info) {
-                corrente = corrente->esq;
+typedef struct no *ptno;
+struct no {
+    int info;
+    int cor;                       /* PRETO ou VERMELHO */
+    ptno esq, dir, pai;
+};
+
+/* o sentinela: as folhas (nos externos), todas pretas */
+struct no sentinela = {0, PRETO, NULL, NULL, NULL};
+ptno NIL = &sentinela;
+ptno raiz;                         /* arvore vazia: raiz = NIL */
+
+/* o novo no e vermelho e tem as duas folhas NIL */
+ptno novo(ptno pai, int x) {
+    ptno p = malloc(sizeof(struct no));
+    p->info = x;
+    p->cor = VERMELHO;
+    p->esq = p->dir = NIL;
+    p->pai = pai;
+    return p;
+}
+
+ptno busca(int x) {
+    ptno a = raiz;
+    while (a != NIL && x != a->info)
+        a = x < a->info ? a->esq : a->dir;
+    return a;
+}
+```
+
+A função `troca` faz o pai de `x` apontar para `y` no lugar de `x`; se `x` é a raiz,
+`y` passa a ser a raiz. Ela é usada pelas rotações e pela remoção. Em `rodaesq(x)`, o
+filho direito `y` sobe, como na @fig-rn-rotacao: a subárvore $b$ passa para a direita
+de `x`, `y` ocupa o lugar de `x` e `x` passa a ser o filho esquerdo de `y`. Como cada
+nó conhece o seu pai, cada ligação é atualizada nos dois sentidos. A função `rodadir`
+é a simétrica:
+
+```{.c #rn-rotacoes}
+/* o pai de x passa a apontar para y no lugar de x */
+void troca(ptno x, ptno y) {
+    if (x->pai == NULL)
+        raiz = y;
+    else if (x == x->pai->esq)
+        x->pai->esq = y;
+    else
+        x->pai->dir = y;
+}
+
+/* rotacao a esquerda: o filho direito y de x sobe */
+void rodaesq(ptno x) {
+    ptno y = x->dir;
+    x->dir = y->esq;               /* a subarvore b muda de pai */
+    if (y->esq != NIL)
+        y->esq->pai = x;
+    y->pai = x->pai;
+    troca(x, y);
+    y->esq = x;
+    x->pai = y;
+}
+
+/* rotacao a direita: o filho esquerdo x de y sobe */
+void rodadir(ptno y) {
+    ptno x = y->esq;
+    y->esq = x->dir;               /* a subarvore b muda de pai */
+    if (x->dir != NIL)
+        x->dir->pai = y;
+    x->pai = y->pai;
+    troca(y, x);
+    x->dir = y;
+    y->pai = x;
+}
+```
+
+A função `insere` desce pela árvore procurando o pai do novo nó; se a chave já está na
+árvore, nada é inserido. O novo nó, vermelho, é ligado ao pai, e `corrigeinsercao`
+aplica os casos da @fig-rn-insercao-casos enquanto o pai de `z` for vermelho. A
+primeira metade da repetição trata o pai de `z` como filho esquerdo do avô, e a
+segunda, como filho direito. Os casos 2 e 3 terminam a repetição, porque depois deles
+o pai de `z` é preto, e a última linha pinta a raiz de preto, para o caso de o caso 1
+ter subido até ela. Cada caso escreve o seu número e a chave do avô de `z`:
+
+```{.c #rn-insere}
+/* z e vermelho: enquanto o pai de z tambem for vermelho, aplica
+   os casos 1, 2 e 3, escrevendo o caso e a chave do avo de z */
+void corrigeinsercao(ptno z) {
+    ptno y;
+    while (z->pai != NULL && z->pai->cor == VERMELHO) {
+        if (z->pai == z->pai->pai->esq) {
+            y = z->pai->pai->dir;          /* o tio de z */
+            if (y->cor == VERMELHO) {
+                printf("  caso 1, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                y->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                z = z->pai->pai;
             } else {
-                corrente = corrente->dir;
+                if (z == z->pai->dir) {
+                    printf("  caso 2, avo %d\n", z->pai->pai->info);
+                    z = z->pai;
+                    rodaesq(z);
+                }
+                printf("  caso 3, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                rodadir(z->pai->pai);
+            }
+        } else {                           /* o simetrico */
+            y = z->pai->pai->esq;
+            if (y->cor == VERMELHO) {
+                printf("  caso 1, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                y->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                z = z->pai->pai;
+            } else {
+                if (z == z->pai->esq) {
+                    printf("  caso 2, avo %d\n", z->pai->pai->info);
+                    z = z->pai;
+                    rodadir(z);
+                }
+                printf("  caso 3, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                rodaesq(z->pai->pai);
             }
         }
     }
-    return NULL;
+    raiz->cor = PRETO;
 }
 
-void apaga(int info) {
-    ptno x = busca(info);
-    if (x != NULL) {
-        retira(x);
+void insere(int x) {
+    ptno a = raiz, pai = NULL, z;
+    while (a != NIL) {                     /* procura o pai */
+        if (x == a->info)
+            return;                        /* x ja esta na arvore */
+        pai = a;
+        a = x < a->info ? a->esq : a->dir;
+    }
+    z = novo(pai, x);
+    if (pai == NULL)
+        raiz = z;
+    else if (x < pai->info)
+        pai->esq = z;
+    else
+        pai->dir = z;
+    corrigeinsercao(z);
+}
+```
+
+A função `retira` procura a chave e escolhe o nó `y` que sai da árvore: o próprio nó
+`z` da chave ou o seu sucessor. O filho `f` de `y`, que é o $x$ da seção anterior,
+ocupa o lugar de `y`, e, se `y` era preto, `corrigeremocao(f)` aplica os casos da
+@fig-rn-remocao-casos, escrevendo o número de cada um e a chave do pai de `x`. Repare
+na linha `f->pai = y->pai`: quando `y` não tem filhos internos, `f` é o próprio
+sentinela, e essa atribuição grava temporariamente no sentinela o pai do nó retirado.
+É isso que permite a `corrigeremocao` encontrar o pai e o irmão de `x` mesmo quando `x`
+é uma folha. No caso 4, a atribuição `x = raiz` encerra a repetição, e a última linha
+pinta `x` de preto, o que trata o $x$ vermelho e a raiz:
+
+```{.c #rn-retira}
+/* x carrega um preto extra; w e o irmao de x. Escreve o caso e
+   a chave do pai de x */
+void corrigeremocao(ptno x) {
+    ptno w;
+    while (x != raiz && x->cor == PRETO) {
+        if (x == x->pai->esq) {
+            w = x->pai->dir;
+            if (w->cor == VERMELHO) {
+                printf("  caso 1, pai %d\n", x->pai->info);
+                w->cor = PRETO;
+                x->pai->cor = VERMELHO;
+                rodaesq(x->pai);
+                w = x->pai->dir;
+            }
+            if (w->esq->cor == PRETO && w->dir->cor == PRETO) {
+                printf("  caso 2, pai %d\n", x->pai->info);
+                w->cor = VERMELHO;
+                x = x->pai;                /* o preto extra sobe */
+            } else {
+                if (w->dir->cor == PRETO) {
+                    printf("  caso 3, pai %d\n", x->pai->info);
+                    w->esq->cor = PRETO;
+                    w->cor = VERMELHO;
+                    rodadir(w);
+                    w = x->pai->dir;
+                }
+                printf("  caso 4, pai %d\n", x->pai->info);
+                w->cor = x->pai->cor;
+                x->pai->cor = PRETO;
+                w->dir->cor = PRETO;
+                rodaesq(x->pai);
+                x = raiz;                  /* termina */
+            }
+        } else {                           /* o simetrico */
+            w = x->pai->esq;
+            if (w->cor == VERMELHO) {
+                printf("  caso 1, pai %d\n", x->pai->info);
+                w->cor = PRETO;
+                x->pai->cor = VERMELHO;
+                rodadir(x->pai);
+                w = x->pai->esq;
+            }
+            if (w->dir->cor == PRETO && w->esq->cor == PRETO) {
+                printf("  caso 2, pai %d\n", x->pai->info);
+                w->cor = VERMELHO;
+                x = x->pai;
+            } else {
+                if (w->esq->cor == PRETO) {
+                    printf("  caso 3, pai %d\n", x->pai->info);
+                    w->dir->cor = PRETO;
+                    w->cor = VERMELHO;
+                    rodaesq(w);
+                    w = x->pai->esq;
+                }
+                printf("  caso 4, pai %d\n", x->pai->info);
+                w->cor = x->pai->cor;
+                x->pai->cor = PRETO;
+                w->esq->cor = PRETO;
+                rodadir(x->pai);
+                x = raiz;
+            }
+        }
+    }
+    x->cor = PRETO;
+}
+
+/* retira o no z de chave x; se z tem dois filhos, quem sai da
+   arvore e o seu sucessor y, cuja chave e copiada para z */
+void retira(int x) {
+    ptno z = busca(x), y, f;
+    if (z == NIL)
+        return;
+    y = z;
+    if (z->esq != NIL && z->dir != NIL) {
+        y = z->dir;                        /* o sucessor */
+        while (y->esq != NIL)
+            y = y->esq;
+    }
+    f = y->esq != NIL ? y->esq : y->dir;   /* o filho de y */
+    f->pai = y->pai;                       /* mesmo se f = NIL */
+    troca(y, f);
+    z->info = y->info;
+    if (y->cor == PRETO)
+        corrigeremocao(f);
+    free(y);
+}
+```
+
+A função `pretos` confere as propriedades 4 e 5: ela devolve a altura de pretos de uma
+subárvore, ou $-1$ se uma das duas propriedades não vale nela. A função `mostra`
+escreve a árvore "deitada", com a raiz à esquerda e a subárvore direita em cima, como
+no @sec-arvore-busca, com os nós pretos entre colchetes e os vermelhos entre
+parênteses:
+
+```{.c #rn-util}
+/* altura de pretos de a, contando a folha NIL; -1 se uma das
+   propriedades 4 ou 5 nao vale na subarvore */
+int pretos(ptno a) {
+    int e, d;
+    if (a == NIL)
+        return 0;
+    e = pretos(a->esq);
+    d = pretos(a->dir);
+    if (e < 0 || d < 0)
+        return -1;
+    e += a->esq->cor == PRETO;
+    d += a->dir->cor == PRETO;
+    if (e != d)                            /* propriedade 5 */
+        return -1;
+    if (a->cor == VERMELHO && (a->esq->cor == VERMELHO ||
+                               a->dir->cor == VERMELHO))
+        return -1;                         /* propriedade 4 */
+    return e;
+}
+
+/* a arvore deitada: [x] e um no preto e (x), um vermelho */
+void mostra(ptno a, int nivel) {
+    int i;
+    if (a != NIL) {
+        mostra(a->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("      ");
+        printf(a->cor == PRETO ? "[%d]\n" : "(%d)\n", a->info);
+        mostra(a->esq, nivel + 1);
     }
 }
 
-void mostraArvore(ptno T, int level) {
-    if (T != NIL) {
-        int i;
-        mostraArvore(T->dir, level + 1);
-        for (i = 0; i < level; i++) {
-            printf("   ");
-        }
-        if (T->cor == BLACK) {
-            printf("[%d]\n", T->info);
-        } else {
-            printf("(%d)\n", T->info);
-        }
-        mostraArvore(T->esq, level + 1);
+void destroi(ptno a) {
+    if (a != NIL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
     }
 }
+```
 
-void mostra(void) {
-    mostraArvore(raiz, 0);
-}
+O programa lê comandos como os do @sec-arvore-busca: depois de `i`, as chaves são
+inseridas; depois de `r`, retiradas; e depois de `b`, procuradas. A entrada a seguir
+repete as inserções da @fig-rn-insercao e as remoções da @fig-rn-remocao:
+
+```{.c .executavel inclui="rn-no rn-rotacoes rn-insere rn-retira rn-util" entrada="i 87 95 63 99 22 15 89 48 86 76\nr 15 22 48 87\nb 76 87"}
+//... incluir aqui as funcoes da arvore rubro-negra
+
+#include <ctype.h>
 
 int main(void) {
-    int num;
+    char pal[20], op = 'i';
+    int x;
     raiz = NIL;
-    printf("Arvore Rubro-Negra\n");
-    printf("------------------\n");
-    printf("OBS: (x) = vermelho, [x] = preto\n");
-    do {
-        if (scanf("%d", &num) != 1)
-            num = 0; /* fim da entrada: termina como se lesse 0 */
-        if (num != 0) {
-            if (busca(num) != NULL)
-                apaga(num);
-            else
-                insere(num);
-            mostra();
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
         }
-    } while (num != 0);
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            insere(x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            retira(x);
+        } else
+            printf("busca %d: %s\n", x,
+                   busca(x) != NIL ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(raiz, 0);
+    printf("\naltura de pretos %d, raiz %s\n", pretos(raiz),
+           raiz->cor == PRETO ? "preta" : "vermelha");
+    destroi(raiz);
     return 0;
 }
 ```
 
-O programa principal lê números inteiros até encontrar o zero (ou o fim da entrada).
-Cada número lido que ainda não está na árvore é inserido; cada número que já está na
-árvore é removido. Depois de cada operação, a árvore é impressa, o que permite
-acompanhar as rotações e as mudanças de cor. Por exemplo, a entrada `10 20 30 0` insere
-o 10 (raiz preta), o 20 (filho direito vermelho) e o 30; a inserção do 30 cria dois
-vermelhos seguidos com tio preto (o sentinela), e uma rotação à esquerda no 10 deixa o
-20 na raiz, preto, com os filhos 10 e 30 vermelhos:
-
-```text
-   (30)
-[20]
-   (10)
-```
+Os casos escritos pelo programa são os das figuras, e a árvore final é a última da
+@fig-rn-remocao, com altura de pretos 2. A versão em Java está na
+@sec-java-rubro-negra.
 
 ## Exercícios
 
 1. Verifique, para a árvore da @fig-rn-exemplo, cada uma das cinco propriedades da
-   @def-arvore-rn. Qual é a altura de pretos da raiz?
-2. Desenhe a árvore rubro-negra obtida pela inserção, nesta ordem, das chaves 41, 38,
-   31, 12, 19 e 8, indicando em cada passo o caso da reestruturação aplicado.
-3. A partir da árvore do exercício anterior, remova, nesta ordem, as chaves 8, 12, 19,
-   31, 38 e 41, indicando em cada passo o caso da reestruturação aplicado.
+   @def-arvore-rn e calcule a altura de pretos de cada nó.
+2. Insira, numa árvore rubro-negra inicialmente vazia, as chaves 41, 38, 31, 12, 19 e
+   8, nessa ordem, desenhando a árvore após cada inserção e indicando os casos da
+   correção. Confira com o programa.
+3. A partir da árvore do exercício anterior, remova as chaves 8, 12, 19, 31, 38 e 41,
+   nessa ordem, desenhando a árvore após cada remoção e indicando os casos da correção.
 4. Por que o novo nó inserido é sempre vermelho? O que aconteceria com as propriedades
    da árvore se ele fosse preto?
-5. Desenhe a árvore SBB correspondente à árvore rubro-negra da @fig-rn-exemplo.
-6. Usando o @lem-altura-rn, calcule a altura máxima de uma árvore rubro-negra com um
-   milhão de chaves e compare-a com a altura de uma árvore binária completa com o mesmo
-   número de chaves.
-7. Acrescente ao programa uma função que verifique se a árvore satisfaz as
-   propriedades 4 e 5, devolvendo a altura de pretos da raiz ou $-1$ se alguma
-   propriedade for violada.
-8. Compare as árvores AVL (@sec-avl) e rubro-negras quanto à informação de
-   balanceamento guardada em cada nó e quanto ao número máximo de rotações feitas numa
-   inserção.
+5. Desenhe a árvore 2-3-4 e a árvore SBB correspondentes à árvore final da
+   @fig-rn-insercao.
+6. Mostre que uma árvore rubro-negra em que todos os nós internos são pretos é uma
+   árvore binária completa. Quantos nós vermelhos, no máximo, pode ter uma árvore
+   rubro-negra com altura de pretos 2?
+7. Mostre, com um exemplo, que o caso 1 da inserção pode se repetir mais de uma vez
+   numa mesma inserção. Quantas vezes, no máximo, ele se repete numa árvore com altura
+   de pretos $k$?
+8. Modifique o programa para inserir as chaves de 1 a $n$ em ordem crescente, contando
+   as rotações e as trocas de cor. Compare os resultados com o número de rotações da
+   árvore AVL (@sec-avl) para $n$ = 100, 1000 e 10000.
+9. Compare as árvores AVL e rubro-negras quanto à informação de balanceamento guardada
+   em cada nó, à altura máxima da árvore e ao número máximo de rotações feitas numa
+   inserção e numa remoção.
 
 ## Atividades
 
@@ -789,9 +694,9 @@ As atividades a seguir são projetos de programação mais longos que os exercí
      filho/irmaoPai). -->
 
 **Atividade 1 — Árvore rubro-negra sem campo pai.** A implementação deste capítulo
-guarda em cada nó um ponteiro para o pai, que permite subir na árvore durante as
+guarda em cada nó um apontador para o pai, que permite subir na árvore durante as
 correções da inserção e da remoção. Reescreva a implementação usando a representação
-sem campo pai da atividade do @sec-arvore-busca, em que cada nó tem um ponteiro para o
+sem campo pai da atividade do @sec-arvore-busca, em que cada nó tem um apontador para o
 filho mais à esquerda e outro para o irmão à direita ou, se não houver irmão, para o
 pai. Primeiro, implemente as funções `pai(v)`, `esq(v)` e `dir(v)` para uma árvore
 binária de busca simples; depois, reescreva com elas as rotações e a inserção da
