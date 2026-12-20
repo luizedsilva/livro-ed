@@ -14,10 +14,11 @@
 // Modos:
 //   externo  encadeamento externo, como o programa em C do livro: chaves
 //            inteiras, h(k) = k % N, e cada encaixe é uma lista ordenada com
-//            os campos com e tamanho (inserelista);
-//   aberto   endereço aberto com tentativa linear, como a classe TabelaHash
-//            do livro: chaves String, hashCode do Java (ou a soma dos códigos,
-//            ou a soma com pesos), encaixes VAZIO e RETIRADO.
+//            os campos com e tamanho (insere, busca e retira, com ant e aux);
+//   aberto   endereço aberto com tentativa linear, como o programa em C do
+//            livro: chaves de texto, hashCode do Java em 32 bits sem sinal
+//            (ou a soma dos códigos, ou a soma com pesos), encaixes VAZIO e
+//            RETIRADO; a inserção reaproveita o primeiro RETIRADO do caminho.
 // =========================================================================
 (function () {
   "use strict";
@@ -38,10 +39,10 @@
       const c = chave.charCodeAt(i);
       if (funcao === "soma") { soma = soma + c; linhas.push(`'${chave[i]}' = ${c}  →  soma = ${soma}`); }
       else if (funcao === "pesos") { soma = soma + c * (i + 1); linhas.push(`'${chave[i]}' = ${c} × ${i + 1}  →  soma = ${soma}`); }
-      else { soma = (Math.imul(31, soma) + c) | 0; linhas.push(`'${chave[i]}' = ${c}:  31·soma + ${c} = ${soma}`); }
+      else { soma = (Math.imul(31, soma) + c) >>> 0; linhas.push(`'${chave[i]}' = ${c}:  31·soma + ${c} = ${soma}`); }
     }
-    const pos = Math.abs(soma % N);
-    linhas.push(`pos = |${soma} % ${N}| = ${pos}`);
+    const pos = soma % N;
+    linhas.push(`h = ${soma} % ${N} = ${pos}`);
     return { soma, pos, linhas };
   }
 
@@ -68,7 +69,7 @@
     h(ch) { return ((ch % this.N) + this.N) % this.N; }
     painelH(ch) { return [`h(${ch}) = ${ch} % ${this.N} = ${this.h(ch)}`]; }
 
-    // percorre a lista do encaixe como o laço de inserelista; devolve [ant, aux]
+    // percorre a lista do encaixe como o laço de insere; devolve a posição de aux
     percorre(e, ch, pinta, painel, verbo) {
       const L = this.tab[e].com, n = this.nos;
       let k = 0;
@@ -83,26 +84,31 @@
 
     inserelista(ch) {
       const e = this.h(ch), L = this.tab[e].com, n = this.nos, painel = this.painelH(ch);
-      this.tab[e].tamanho++;
-      this.quadro(`inseretabhash(${ch}): h(${ch}) = ${ch} % ${this.N} = ${e}, e a chave vai para a lista do encaixe ${e} ` +
-        `(o tamanho passa a ${this.tab[e].tamanho}). inserelista procura o lugar que mantém a lista em ordem.`,
+      this.quadro(`insere(T, ${ch}): h(${ch}) = ${ch} % ${this.N} = ${e}, e a chave vai para a lista do encaixe ${e}. ` +
+        `insere procura, com ant e aux, o lugar que mantém a lista em ordem.`,
       { enc: { [e]: "atual" }, rot: L.length ? { [L[0]]: "aux" } : {}, painel });
       const pinta = {};
       const k = this.percorre(e, ch, pinta, painel);
+      if (k < L.length && n[L[k]] === ch) {
+        this.quadro(`aux->chave = ${ch}: a chave já está na tabela, e nada é inserido.`,
+          { enc: { [e]: "achado" }, cn: Object.assign({}, pinta, { [L[k]]: "achado" }), rot: { [L[k]]: "aux" }, painel });
+        return;
+      }
+      this.tab[e].tamanho++;
       const id = this.prox++;
       n[id] = ch;
       const parou = k < L.length ? `aux->chave = ${n[L[k]]} ≥ ${ch}` : "aux é NULL";
       L.splice(k, 0, id);
       this.quadro(`${parou}: a busca para. ` + (k === 0
-        ? `Como ant é NULL, o novo nó, com ${ch}, entra no começo da lista (L->com).`
-        : `O novo nó, com ${ch}, entra depois de ant (${n[L[k - 1]]}).`) +
+        ? `Como ant é NULL, o novo nó, com ${ch}, entra no começo da lista (L->com), e o tamanho passa a ${L.length}.`
+        : `O novo nó, com ${ch}, entra depois de ant (${n[L[k - 1]]}), e o tamanho passa a ${L.length}.`) +
         (L.length > 1 ? ` ${L.length} chaves sinônimas ficam no encaixe ${e}.` : ""),
       { enc: { [e]: "mudou" }, cn: Object.assign({}, pinta, { [id]: "novo" }), rot: k ? { [L[k - 1]]: "ant" } : {}, painel });
     }
 
     buscaLista(ch, remover) {
       const e = this.h(ch), L = this.tab[e].com, n = this.nos, painel = this.painelH(ch);
-      this.quadro(`${remover ? "Remoção" : "Pesquisa"} de ${ch}: h(${ch}) = ${e}, e basta percorrer a lista do encaixe ${e}.`,
+      this.quadro(`${remover ? "retira" : "busca"}(T, ${ch}): h(${ch}) = ${e}, e basta percorrer a lista do encaixe ${e}.`,
         { enc: { [e]: "atual" }, painel });
       const pinta = {};
       const k = this.percorre(e, ch, pinta, painel);
@@ -125,7 +131,7 @@
         { enc: { [e]: "mudou" }, painel });
     }
 
-    // ------------------------------------ endereço aberto (TabelaHash)
+    // ------------------------------------ endereço aberto (em C)
     hj(chave) {
       const r = hashTexto(chave, this.N, this.funcao);
       const nome = this.funcao === "hashcode" ? "hashCode" : this.funcao === "soma" ? "soma dos códigos" : "soma com pesos";
@@ -136,13 +142,13 @@
 
     pesquisa(chave, quieto) {
       const T = this.tab, N = this.N, r = this.hj(chave), ini = r.pos, tent = {};
-      if (!quieto) this.quadro(`pesquisa("${chave}"): h calcula ${r.soma} e o encaixe inicial ${ini}.`, { enc: { [ini]: "atual" }, painel: r.painel });
+      if (!quieto) this.quadro(`busca("${chave}"): h calcula ${r.soma} e o encaixe inicial ${ini}.`, { enc: { [ini]: "atual" }, painel: r.painel });
       let i = 0;
       while (i < N && T[(ini + i) % N] !== VAZIO && T[(ini + i) % N] !== chave) {
         const p = (ini + i) % N;
         tent[p] = "caminho";
         this.quadro(`Tentativa i = ${i}: o encaixe ${p} contém ${this.estado(T[p])}` +
-          (T[p] === RETIRADO ? ", e a pesquisa continua, pois a chave pode estar adiante." : `, diferente de "${chave}": tenta o encaixe seguinte.`),
+          (T[p] === RETIRADO ? ", e a busca continua, pois a chave pode estar adiante." : `, diferente de "${chave}": tenta o encaixe seguinte.`),
         { enc: Object.assign({}, tent, { [p]: "atual" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
         i++;
       }
@@ -152,50 +158,64 @@
           { enc: Object.assign({}, tent, { [p]: "achado" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
         return { pos: p, r, tent };
       }
-      this.quadro(i < N ? `Tentativa i = ${i}: o encaixe ${p} está VAZIO; a pesquisa para: "Chave nao encontrada".`
-        : `Todos os ${N} encaixes foram examinados: "Chave nao encontrada".`,
+      this.quadro(i < N ? `Tentativa i = ${i}: o encaixe ${p} está VAZIO; a busca para: "${chave}" não está na tabela.`
+        : `Todos os ${N} encaixes foram examinados: "${chave}" não está na tabela.`,
       { enc: Object.assign({}, tent, i < N ? { [p]: "falha" } : {}), tent: i < N ? { [p]: `i = ${i}` } : {}, painel: r.painel });
       return { pos: N, r, tent };
     }
 
     insere(chave) {
       const T = this.tab, N = this.N, r = this.hj(chave), ini = r.pos, tent = {};
-      this.quadro(`insere("${chave}"): h calcula ${r.soma}; posição inicial = ${ini}.`, { enc: { [ini]: "atual" }, painel: r.painel });
-      let i = 0;
-      while (i < N && T[(ini + i) % N] !== VAZIO && T[(ini + i) % N] !== RETIRADO && T[(ini + i) % N] !== chave) {
+      this.quadro(`insere("${chave}"): h calcula ${r.soma}; posição inicial = ${ini}. O caminho é percorrido até um ` +
+        `encaixe VAZIO, para ver se a chave já está na tabela.`, { enc: { [ini]: "atual" }, painel: r.painel });
+      let i = 0, livre = -1;
+      while (i < N && T[(ini + i) % N] !== VAZIO) {
         const p = (ini + i) % N;
+        if (T[p] === chave) {
+          this.quadro(`Tentativa i = ${i}: o encaixe ${p} já contém "${chave}": nada é inserido.`,
+            { enc: Object.assign({}, tent, { [p]: "achado" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
+          return;
+        }
         tent[p] = "caminho";
-        this.quadro(`Tentativa i = ${i}: o encaixe ${p} está ocupado por "${T[p]}" (colisão): tenta o encaixe seguinte, ` +
-          `(${ini} + ${i + 1}) % ${N} = ${(ini + i + 1) % N}.`, { enc: Object.assign({}, tent, { [p]: "falha" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
+        if (T[p] === RETIRADO) {
+          const primeiro = livre < 0;
+          if (primeiro) livre = p;
+          this.quadro(`Tentativa i = ${i}: o encaixe ${p} está RETIRADO` + (primeiro
+            ? `; ele é guardado em livre, mas a busca continua, pois "${chave}" pode estar adiante.`
+            : `, e a busca continua.`), { enc: Object.assign({}, tent, { [p]: "atual" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
+        } else
+          this.quadro(`Tentativa i = ${i}: o encaixe ${p} está ocupado por "${T[p]}" (colisão): tenta o encaixe seguinte, ` +
+            `(${ini} + ${i + 1}) % ${N} = ${(ini + i + 1) % N}.`, { enc: Object.assign({}, tent, { [p]: "falha" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
         i++;
       }
-      const p = (ini + i) % N;
-      if (i >= N) {
-        this.quadro(`Todos os ${N} encaixes estão ocupados: "Tabela cheia!".`, { enc: tent, painel: r.painel });
+      let p, msg;
+      if (livre >= 0) {
+        p = livre;
+        msg = (i < N ? `O encaixe ${(ini + i) % N} está VAZIO: "${chave}" não está na tabela` : `Todos os encaixes foram examinados`) +
+          `, e ela é guardada no primeiro RETIRADO do caminho, o encaixe ${p}.`;
+      } else if (i < N) {
+        p = (ini + i) % N;
+        msg = `Tentativa i = ${i}: o encaixe ${p} está VAZIO, e "${chave}" é guardada nele` +
+          (i ? ` (${i} ${i === 1 ? "colisão" : "colisões"}).` : ".");
+      } else {
+        this.quadro(`Todos os ${N} encaixes estão ocupados: a tabela está cheia.`, { enc: tent, painel: r.painel });
         return;
       }
-      if (T[p] === chave) {
-        this.quadro(`Tentativa i = ${i}: o encaixe ${p} já contém "${chave}": "Chave ja cadastrada!".`,
-          { enc: Object.assign({}, tent, { [p]: "achado" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
-        return;
-      }
-      const era = T[p];
       T[p] = chave;
-      this.quadro(`Tentativa i = ${i}: o encaixe ${p} estava ${era === VAZIO ? "VAZIO" : "RETIRADO"}, e "${chave}" é guardada nele` +
-        (i ? ` (${i} ${i === 1 ? "colisão" : "colisões"}).` : "."), { enc: Object.assign({}, tent, { [p]: "novo" }), tent: { [p]: `i = ${i}` }, painel: r.painel });
+      this.quadro(msg, { enc: Object.assign({}, tent, { [p]: "novo" }), tent: livre >= 0 ? {} : { [p]: `i = ${i}` }, painel: r.painel });
     }
 
     retira(chave) {
-      this.quadro(`retira("${chave}"): primeiro, pesquisa("${chave}").`);
+      this.quadro(`retira("${chave}"): primeiro, busca("${chave}").`);
       const res = this.pesquisa(chave, false);
-      if (res.pos === this.N) { this.quadro(`"Chave nao encontrada!": nada é retirado.`, { painel: res.r.painel }); return; }
+      if (res.pos === this.N) { this.quadro(`"${chave}" não está na tabela: nada é retirado.`, { painel: res.r.painel }); return; }
       this.tab[res.pos] = RETIRADO;
-      this.quadro(`O encaixe ${res.pos} é marcado como RETIRADO ("."), e não como VAZIO: assim, uma pesquisa que passe por ` +
+      this.quadro(`O encaixe ${res.pos} é marcado como RETIRADO ("."), e não como VAZIO: assim, uma busca que passe por ` +
         `ele continua procurando adiante.`, { enc: { [res.pos]: "mudou" }, painel: res.r.painel });
     }
     busca(chave) {
       const res = this.pesquisa(chave, false);
-      this.quadro(res.pos < this.N ? `"Chave encontrada na posicao ${res.pos}".` : `"Chave nao encontrada".`,
+      this.quadro(res.pos < this.N ? `"${chave}" está no encaixe ${res.pos}.` : `"${chave}" não está na tabela.`,
         { enc: res.pos < this.N ? { [res.pos]: "achado" } : {}, painel: res.r.painel });
     }
   }
@@ -305,7 +325,7 @@
   // ------------------------------------------------------------- montagem
   function cria(div) {
     const modo = div.dataset.modo || "externo";
-    const N0 = Number(div.dataset.tamanho) || (modo === "externo" ? 8 : 10);
+    const N0 = Number(div.dataset.tamanho) || (modo === "externo" ? 5 : 11);
     const f0 = div.dataset.funcao || "hashcode";
     const val = (x) => (modo === "externo" ? Number(x) : String(x));
     const ops = (texto) => {

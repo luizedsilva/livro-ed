@@ -1,320 +1,348 @@
 ## Espalhamento {#sec-java-espalhamento}
 
-Implementação em Java da tabela de espalhamento com endereço aberto e do algoritmo MD5
-do @sec-espalhamento.
+Versões em Java dos programas do @sec-espalhamento. Com a mesma entrada, cada
+programa escreve exatamente as mesmas linhas que o programa em C correspondente.
 
-<!-- Revisar: no original, h calculava a soma com Math.pow(31, ...) em ponto
-flutuante, o que satura o resultado em Integer.MAX_VALUE para nomes a partir de 7
-letras (todos esses nomes caiam no mesmo encaixe) e nao reproduz o hashCode do Java.
-O calculo foi trocado pelo esquema de Horner com aritmetica int, que coincide com
-String.hashCode(), e o encaixe passou a ser Math.abs(soma % tabela.length), pois a
-soma pode ficar negativa. Nos laços de pesquisa e insere, o teste i < tabela.length
-passou para o inicio da condicao (o original o fazia por ultimo). Foi acrescentado
-import java.util.Scanner, e as duas classes publicas devem ficar em arquivos
-separados (TabelaHash.java e HashEnderecoAberto.java). -->
+### Encadeamento externo
 
-A classe `TabelaHash`, com chaves `String` e tentativa linear (arquivo `TabelaHash.java`):
+A classe `TabelaExterna` guarda o número de encaixes e dois vetores, com o começo e
+o tamanho de cada lista; o nó é a classe interna `No`. Os nós retirados não precisam
+ser liberados: o coletor de lixo cuida deles.
 
 ```java
-public class TabelaHash {
+public class TabelaExterna {
 
-    String tabela[];
-    final String VAZIO = "";
-    final String RETIRADO = ".";
+    private static class No {
+        int chave;
+        No prox;
 
-    public TabelaHash(int tamanho) {
-        tabela = new String[tamanho];
-        for (int i = 0; i < tamanho; i++) {
-            tabela[i] = VAZIO;
+        No(int chave, No prox) {
+            this.chave = chave;
+            this.prox = prox;
         }
     }
 
-    public int h(String chave) {
-        int soma = 0;
-        for (int i = 0; i < chave.length(); i++) {
-            soma = 31 * soma + chave.charAt(i);
-        }
-        int pos = Math.abs(soma % tabela.length);
-        System.out.println("HASHCODE");
-        System.out.println("Soma = " + soma + " pos = " + pos);
-        System.out.println("Hashcode java = " + chave.hashCode());
-        return pos;
+    private final int n;        /* numero de encaixes */
+    private final No[] com;     /* o comeco de cada lista */
+    private final int[] tamanho;
+
+    public TabelaExterna(int n) {
+        this.n = n;
+        com = new No[n];
+        tamanho = new int[n];
     }
 
-    public int pesquisa(String chave) {
-        int i, inicial;
-        inicial = h(chave);
-        i = 0;
-        while (i < tabela.length
-                && tabela[(inicial + i) % tabela.length].compareTo(VAZIO) != 0
-                && tabela[(inicial + i) % tabela.length].compareTo(chave) != 0) {
-            i++;
-        }
-        if (i < tabela.length
-                && tabela[(inicial + i) % tabela.length].compareTo(chave) == 0) {
-            return (inicial + i) % tabela.length;
-        } else {
-            return tabela.length;
-        }
+    /* o metodo da divisao, para chaves nao negativas */
+    public int h(int k) {
+        return k % n;
     }
 
-    public void insere(String chave) {
-        int i, inicial;
-        inicial = h(chave);
-        System.out.println("Posicao inicial = " + inicial);
-        i = 0;
-        while (i < tabela.length
-                && tabela[(inicial + i) % tabela.length].compareTo(VAZIO) != 0
-                && tabela[(inicial + i) % tabela.length].compareTo(RETIRADO) != 0
-                && tabela[(inicial + i) % tabela.length].compareTo(chave) != 0) {
-            i++;
+    /* insere k na lista do seu encaixe, em ordem crescente */
+    public void insere(int k) {
+        int e = h(k);
+        No ant = null, aux = com[e];
+        while (aux != null && aux.chave < k) {
+            ant = aux;
+            aux = aux.prox;
         }
-        if (i < tabela.length) {
-            if (tabela[(inicial + i) % tabela.length].compareTo(chave) == 0) {
-                System.out.println("Chave ja cadastrada!");
-            } else {
-                tabela[(inicial + i) % tabela.length] = chave;
-            }
-        } else {
-            System.out.println("Tabela cheia!");
-        }
-        mostra();
+        if (aux != null && aux.chave == k)
+            return;             /* k ja esta na tabela */
+        No p = new No(k, aux);
+        if (ant == null)
+            com[e] = p;         /* entra no comeco da lista */
+        else
+            ant.prox = p;       /* entra depois de ant */
+        tamanho[e]++;
     }
 
-    public void retira(String chave) {
-        int i = pesquisa(chave);
-        if (i != tabela.length) {
-            tabela[i] = RETIRADO;
-        } else {
-            System.out.println("Chave nao encontrada!");
+    public boolean busca(int k) {
+        No aux = com[h(k)];
+        while (aux != null && aux.chave < k)
+            aux = aux.prox;     /* a lista esta em ordem */
+        return aux != null && aux.chave == k;
+    }
+
+    public void retira(int k) {
+        int e = h(k);
+        No ant = null, aux = com[e];
+        while (aux != null && aux.chave < k) {
+            ant = aux;
+            aux = aux.prox;
         }
-        mostra();
+        if (aux == null || aux.chave != k)
+            return;             /* k nao esta na tabela */
+        if (ant == null)
+            com[e] = aux.prox;
+        else
+            ant.prox = aux.prox;
+        tamanho[e]--;
     }
 
     public void mostra() {
-        System.out.println("\nTABELA");
-        System.out.printf("%3s\t%-20s\n", "#", "Chave");
-        System.out.println("------------------------------");
-        for (int i = 0; i < tabela.length; i++) {
-            System.out.printf("%3d\t%-20s\n", i, tabela[i]);
+        for (int i = 0; i < n; i++) {
+            StringBuilder s = new StringBuilder();
+            s.append(String.format("%2d (%d):", i, tamanho[i]));
+            for (No aux = com[i]; aux != null; aux = aux.prox)
+                s.append(" ").append(aux.chave);
+            System.out.println(s);
         }
-        System.out.println("");
-    }
-
-    boolean valido(int i) {
-        return i >= 0 && i < tabela.length;
     }
 }
 ```
 
-O arquivo `HashEnderecoAberto.java` tem o programa principal, na classe
-`HashEnderecoAberto`:
+O programa `Inteiros` lê os comandos `i`, `b` e `r` como o programa em C, numa tabela
+com 5 encaixes:
 
 ```java
 import java.util.Scanner;
 
-public class HashEnderecoAberto {
+public class Inteiros {
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        TabelaHash tabhash = new TabelaHash(10);
-        String chave;
-        String opcao;
-
-        System.out.println("Tabela Hash com Endereco Aberto");
-        System.out.println("-------------------------------");
-        System.out.println("Opcoes: (I)nsere, (R)etira, (B)usca, (F)im!\n");
-        System.out.print("Digite a opcao:");
-        opcao = scanner.next();
-        while (opcao.compareTo("F") != 0) {
-            System.out.print("Digite um nome: ");
-            chave = scanner.next();
-            if (opcao.compareTo("I") == 0) {
-                System.out.println("INSERCAO");
-                tabhash.insere(chave);
+        TabelaExterna t = new TabelaExterna(5);
+        Scanner in = new Scanner(System.in);
+        char op = 'i';
+        while (in.hasNext()) {
+            String pal = in.next();
+            if (!Character.isDigit(pal.charAt(0))) {
+                op = pal.charAt(0);        /* i, b ou r */
+                continue;
             }
-            if (opcao.compareTo("R") == 0) {
-                System.out.println("REMOCAO");
-                tabhash.retira(chave);
-            }
-            if (opcao.compareTo("B") == 0) {
-                System.out.println("PESQUISA");
-                int i = tabhash.pesquisa(chave);
-                if (tabhash.valido(i)) {
-                    System.out.println("Chave encontrada na posicao " + i);
-                } else {
-                    System.out.println("Chave nao encontrada");
-                }
-            }
-            System.out.print("Digite a opcao:");
-            opcao = scanner.next();
+            int k = Integer.parseInt(pal), e = t.h(k);
+            if (op == 'i') {
+                System.out.printf("insere %d: encaixe %d\n", k, e);
+                t.insere(k);
+            } else if (op == 'r') {
+                System.out.printf("retira %d: encaixe %d\n", k, e);
+                t.retira(k);
+            } else
+                System.out.printf("busca %d: encaixe %d, %s\n", k, e,
+                        t.busca(k) ? "achou" : "nao achou");
         }
+        System.out.println();
+        t.mostra();
     }
 }
 ```
 
-<!-- Revisar: no original, o comentário inicial do programa continha a cópia
-integral, em inglês, do documento RFC 1321; ele foi substituído pelo resumo dos
-passos do algoritmo, no texto acima, e por uma referência à RFC no comentário. O
-código Java não foi alterado. Depois, para seguir a orientação a objetos, computeMD5
-e toHexString passaram a ser métodos de instância, a tabela T (antes TABLE_T,
-preenchida num bloco static) virou o campo tableT, preenchido no construtor, e o
-main cria um objeto MD5. -->
+### Endereço aberto
 
-A classe `MD5` (arquivo `md5/MD5.java`, compilado com `javac md5/MD5.java` e executado com `java md5.MD5`):
+Na classe `TabelaAberta`, um encaixe VAZIO é `null`, e um encaixe RETIRADO é uma
+referência ao objeto `RETIRADO`, criado com `new String(".")` para que nenhuma chave
+seja o mesmo objeto; por isso a comparação com ele usa `==`, e a comparação entre
+chaves usa `equals`. A função de espalhamento é o próprio `hashCode` da classe
+`String`. Como ele é um `int` com sinal, o resto é tomado com
+`Integer.remainderUnsigned`, que trata os 32 bits como um número sem sinal, como o
+`unsigned int` do C.
 
 ```java
-/*
-MD5 - Message Digest (Sintese de Mensagem) - versao 5
-RFC 1321 - Descreve o algoritmo (R. Rivest, abril de 1992)
-Implementacao em JAVA
-*/
+public class TabelaAberta {
+    /* um objeto proprio: nenhuma chave e o mesmo objeto */
+    private static final String RETIRADO = new String(".");
 
-package md5;
+    private final int n;        /* numero de encaixes */
+    private final String[] T;   /* null: encaixe VAZIO */
 
-class MD5
-{
-
-  private static final int INIT_A = 0x67452301;
-  private static final int INIT_B = (int)0xEFCDAB89L;
-  private static final int INIT_C = (int)0x98BADCFEL;
-  private static final int INIT_D = 0x10325476;
-
-  private static final int[] SHIFT_AMTS = {
-    7, 12, 17, 22,
-    5,  9, 14, 20,
-    4, 11, 16, 23,
-    6, 10, 15, 21
-  };
-
-  private final int[] tableT = new int[64];
-
-  public MD5()
-  {
-    for (int i = 0; i < 64; i++)
-      tableT[i] = (int)(long)((1L << 32) * Math.abs(Math.sin(i + 1)));
-  }
-
-  public byte[] computeMD5(byte[] message)
-  {
-    int messageLenBytes = message.length;
-    int numBlocks = ((messageLenBytes + 8) >>> 6) + 1;
-    int totalLen = numBlocks << 6;
-    byte[] paddingBytes = new byte[totalLen - messageLenBytes];
-    paddingBytes[0] = (byte)0x80;
-
-    long messageLenBits = (long)messageLenBytes << 3;
-    for (int i = 0; i < 8; i++)
-    {
-      paddingBytes[paddingBytes.length - 8 + i] = (byte)messageLenBits;
-      messageLenBits >>>= 8;
+    public TabelaAberta(int n) {
+        this.n = n;
+        T = new String[n];
     }
 
-    int a = INIT_A;
-    int b = INIT_B;
-    int c = INIT_C;
-    int d = INIT_D;
-    int[] buffer = new int[16];
-    for (int i = 0; i < numBlocks; i ++)
-    {
-      int index = i << 6;
-      for (int j = 0; j < 64; j++, index++)
-        buffer[j >>> 2] = ((int)((index < messageLenBytes) ? message[index] :
-        paddingBytes[index - messageLenBytes]) << 24) | (buffer[j >>> 2] >>> 8);
-      int originalA = a;
-      int originalB = b;
-      int originalC = c;
-      int originalD = d;
-      for (int j = 0; j < 64; j++)
-      {
-        int div16 = j >>> 4;
-        int f = 0;
-        int bufferIndex = j;
-        switch (div16)
-        {
-          case 0:
-            f = (b & c) | (~b & d);
-            break;
+    /* o hashCode, em 32 bits sem sinal, pelo metodo da divisao */
+    public int h(String s) {
+        return Integer.remainderUnsigned(s.hashCode(), n);
+    }
 
-          case 1:
-            f = (b & d) | (c & ~d);
-            bufferIndex = (bufferIndex * 5 + 1) & 0x0F;
-            break;
-
-          case 2:
-            f = b ^ c ^ d;
-            bufferIndex = (bufferIndex * 3 + 5) & 0x0F;
-            break;
-
-          case 3:
-            f = c ^ (b | ~d);
-            bufferIndex = (bufferIndex * 7) & 0x0F;
-            break;
+    /* devolve o encaixe de s, ou -1 se s nao esta na tabela */
+    public int busca(String s) {
+        int e = h(s);
+        for (int i = 0; i < n && T[e] != null; i++) {
+            if (T[e] != RETIRADO && T[e].equals(s))
+                return e;
+            e = (e + 1) % n;    /* tentativa linear */
         }
-        int temp = b + Integer.rotateLeft(a + f + buffer[bufferIndex] +
-                tableT[j], SHIFT_AMTS[(div16 << 2) | (j & 3)]);
-        a = d;
-        d = c;
-        c = b;
-        b = temp;
-      }
-
-      a += originalA;
-      b += originalB;
-      c += originalC;
-      d += originalD;
+        return -1;
     }
 
-    byte[] md5 = new byte[16];
-    int count = 0;
-    for (int i = 0; i < 4; i++)
-    {
-      int n = (i == 0) ? a : ((i == 1) ? b : ((i == 2) ? c : d));
-      for (int j = 0; j < 4; j++)
-      {
-        md5[count++] = (byte)n;
-        n >>>= 8;
-      }
+    /* devolve o encaixe onde s fica, ou -1 se a tabela esta cheia */
+    public int insere(String s) {
+        int i, e = h(s), livre = -1;
+        for (i = 0; i < n && T[e] != null; i++) {
+            if (T[e] == RETIRADO) {
+                if (livre < 0)
+                    livre = e;  /* o primeiro RETIRADO do caminho */
+            } else if (T[e].equals(s))
+                return e;       /* s ja esta na tabela */
+            e = (e + 1) % n;
+        }
+        if (livre < 0) {
+            if (i == n)
+                return -1;      /* nenhum encaixe livre */
+            livre = e;          /* o VAZIO onde o caminho parou */
+        }
+        T[livre] = s;
+        return livre;
     }
-    return md5;
-  }
 
-  public String toHexString(byte[] b)
-  {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < b.length; i++)
-    {
-      sb.append(String.format("%02X", b[i] & 0xFF));
+    public void retira(String s) {
+        int e = busca(s);
+        if (e >= 0)
+            T[e] = RETIRADO;    /* e nao VAZIO */
     }
-    return sb.toString();
-  }
 
-  public static void main(String[] args)
-  {
-    String[] testStrings = { "", "a", "abc", "acb", "message digest",
-        "abcdefghijklmnopqrstuvwxyz",
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        + "abcdefghijklmnopqrstuvwxyz0123456789",
-        "123456789012345678901234567890123456789012345678" };
-    MD5 m = new MD5();
-    for (String s : testStrings)
-      System.out.println("0x" + m.toHexString(m.computeMD5(s.getBytes())) + " <== \"" +
-       s + "\"");
-    return;
-  }
-
+    public void mostra() {
+        for (int i = 0; i < n; i++)
+            System.out.printf("%2d  %s\n", i,
+                              T[i] == null ? "-" : T[i]);
+    }
 }
 ```
 
-A saída do programa:
+O programa `Nomes` lê os comandos seguidos de nomes, numa tabela com 11 encaixes:
 
-```text
-0xD41D8CD98F00B204E9800998ECF8427E <== ""
-0x0CC175B9C0F1B6A831C399E269772661 <== "a"
-0x900150983CD24FB0D6963F7D28E17F72 <== "abc"
-0x5FF832D9BCA8241D653279756F3CCD11 <== "acb"
-0xF96B697D7CB7938D525A2F31AAF161D0 <== "message digest"
-0xC3FCD3D76192E4007DFB496CCA67E13B <== "abcdefghijklmnopqrstuvwxyz"
-0xD174AB98D277D9F5A5611C2C9F419D9F <== "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-0x77EBE25F33FF32C9C1886C7384E6B6AE <== "123456789012345678901234567890123456789012345678"
+```java
+import java.util.Scanner;
+
+public class Nomes {
+
+    public static void main(String[] args) {
+        TabelaAberta t = new TabelaAberta(11);
+        Scanner in = new Scanner(System.in);
+        char op = 'i';
+        while (in.hasNext()) {
+            String pal = in.next();
+            if (pal.length() == 1
+                    && "ibr".indexOf(pal.charAt(0)) >= 0) {
+                op = pal.charAt(0);        /* i, b ou r */
+                continue;
+            }
+            int h = t.h(pal), e;
+            if (op == 'i') {
+                e = t.insere(pal);
+                System.out.printf("insere %s: h = %d, ", pal, h);
+                System.out.println(e < 0 ? "tabela cheia"
+                                         : "encaixe " + e);
+            } else if (op == 'r') {
+                System.out.printf("retira %s\n", pal);
+                t.retira(pal);
+            } else {
+                e = t.busca(pal);
+                System.out.printf("busca %s: h = %d, ", pal, h);
+                System.out.println(e < 0 ? "nao achou"
+                                         : "encaixe " + e);
+            }
+        }
+        System.out.println();
+        t.mostra();
+    }
+}
 ```
+
+### MD5
+
+Em Java, o tipo `int` tem sempre 32 bits, e as somas que estouram dão a volta, como
+as do `uint32_t` do C. O deslocamento `>>>` é o deslocamento sem sinal, e a rotação
+circular é o método `Integer.rotateLeft`. Os bytes do Java têm sinal; por isso, ao
+montar as palavras, cada byte é combinado com `0xff`.
+
+```java
+import java.nio.charset.StandardCharsets;
+
+public class MD5 {
+    /* T[i] = parte inteira de 2^32 |sen(i + 1)|, como na RFC 1321 */
+    private static final int[] T = {
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+        0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+        0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+        0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+        0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+        0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
+        0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+        0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+        0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+    };
+
+    /* os deslocamentos de cada rodada */
+    private static final int[][] S = {
+        {7, 12, 17, 22}, {5, 9, 14, 20},
+        {4, 11, 16, 23}, {6, 10, 15, 21}
+    };
+
+    /* o resumo MD5 dos bytes de msg; o int do Java tem 32 bits, e as
+       somas dao a volta como no C */
+    public static byte[] md5(byte[] msg) {
+        int[] A = {0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476};
+        int[] X = new int[16];
+        int n = msg.length;
+        int tam = (n + 8) / 64 * 64 + 64;   /* multiplo de 64 */
+        byte[] m = new byte[tam];
+        System.arraycopy(msg, 0, m, 0, n);
+        m[n] = (byte) 0x80;                 /* passo 1 */
+        long bits = (long) n * 8;
+        for (int i = 0; i < 8; i++)         /* passo 2 */
+            m[tam - 8 + i] = (byte) (bits >>> (8 * i));
+        for (int bl = 0; bl < tam; bl += 64) {     /* passo 4 */
+            for (int i = 0; i < 16; i++)
+                X[i] = (m[bl + 4 * i] & 0xff)
+                     | (m[bl + 4 * i + 1] & 0xff) << 8
+                     | (m[bl + 4 * i + 2] & 0xff) << 16
+                     | (m[bl + 4 * i + 3] & 0xff) << 24;
+            int a = A[0], b = A[1], c = A[2], d = A[3];
+            for (int i = 0; i < 64; i++) {
+                int f, g;
+                switch (i / 16) {
+                case 0:
+                    f = (b & c) | (~b & d);
+                    g = i;
+                    break;
+                case 1:
+                    f = (b & d) | (c & ~d);
+                    g = (5 * i + 1) % 16;
+                    break;
+                case 2:
+                    f = b ^ c ^ d;
+                    g = (3 * i + 5) % 16;
+                    break;
+                default:
+                    f = c ^ (b | ~d);
+                    g = 7 * i % 16;
+                }
+                int t = d;
+                d = c;
+                c = b;
+                b = b + Integer.rotateLeft(a + f + X[g] + T[i],
+                                           S[i / 16][i % 4]);
+                a = t;
+            }
+            A[0] += a; A[1] += b; A[2] += c; A[3] += d;
+        }
+        byte[] r = new byte[16];
+        for (int i = 0; i < 16; i++)        /* passo 5 */
+            r[i] = (byte) (A[i / 4] >>> (8 * (i % 4)));
+        return r;
+    }
+
+    public static void main(String[] args) {
+        String[] teste = {"", "a", "abc", "acb", "message digest",
+                          "abcdefghijklmnopqrstuvwxyz",
+                          "Estruturas de Dados"};
+        for (String s : teste) {
+            byte[] r = md5(s.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte x : r)
+                hex.append(String.format("%02x", x));
+            System.out.println(hex + "  \"" + s + "\"");
+        }
+    }
+}
+```
+
+A biblioteca do Java já oferece o MD5, na classe `java.security.MessageDigest`; o
+exercício 9 do @sec-espalhamento pede para comparar os resultados.
