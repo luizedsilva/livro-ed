@@ -1,248 +1,577 @@
 # Abstração e tipos de dados {#sec-tipos-dados}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Entender o que são estruturas de dados e tipos abstratos de dados
+- Entender o que são tipos de dados, tipos abstratos de dados e estruturas de dados
 - Distinguir a abstração procedural da abstração de dados
-- Conhecer os tipos de dados primitivos das linguagens de programação
-- Usar os mecanismos de construção de tipos: vetor, registro e referência
+- Conhecer os tipos primitivos da linguagem C, seus limites e suas armadilhas
+- Usar os mecanismos de construção de tipos: vetor, registro e ponteiro
+- Implementar um tipo abstrato de dados de duas maneiras, sem mudar o programa que o usa
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados I — introducao.tex e tipodados.tex. -->
 
-Para resolver um problema com o auxílio de um computador, é preciso elaborar um
-algoritmo. Um **algoritmo** é um processo sistemático para a resolução de um problema:
-ele computa uma **saída**, o resultado do problema, a partir de uma **entrada**, as
-informações inicialmente conhecidas e que permitem encontrar a solução
-[@knuth1997; @szwarcfiter1994].
+Imagine um programa de desenho. Na tela, o usuário vê pincéis, uma paleta e uma figura
+colorida; na memória do computador, só há bytes. Entre uma coisa e outra, alguém
+precisou decidir **como representar** cada cor, cada pixel e a figura inteira, e
+**que operações** o programa pode fazer com eles: misturar duas cores, clarear um
+pixel, pintar uma região.
 
-Durante a computação, o algoritmo manipula dados gerados a partir da sua entrada. Esses
-dados são uma representação abstrata de uma parte do problema real, e a escolha dessa
-representação é uma tarefa difícil, que pode determinar a qualidade do algoritmo.
-Quando os dados são manipulados de forma homogênea, eles constituem um **tipo
-abstrato de dados** (TAD): um **modelo matemático** acompanhado de um **conjunto de
-operações** definidas sobre esse modelo.
+Todo programa passa por essa decisão. Um **algoritmo** é um processo sistemático
+que computa uma **saída**, o resultado do problema, a partir de uma **entrada**, as
+informações conhecidas inicialmente [@knuth1997]. Durante a computação, ele manipula
+dados que representam uma parte do problema real, e a escolha dessa representação
+pode determinar se o algoritmo será simples ou complicado, rápido ou lento. Este
+livro trata dessa escolha: as **estruturas de dados**, as formas de organizar dados
+na memória, e os algoritmos que as manipulam.
 
-Um algoritmo é projetado em termos de tipos abstratos de dados. Para implementá-lo
-numa linguagem de programação, é preciso encontrar uma forma de representar esses
-tipos na linguagem, usando os tipos e as operações que o computador oferece. A
-representação do modelo matemático emprega uma **estrutura de dados**, o assunto
-deste livro.
-
-Ao longo dos capítulos, apresentaremos técnicas para a implementação de estruturas de
-dados e algumas estruturas clássicas, como a pilha (@sec-pilhas), a fila
-(@sec-filas), a lista (@sec-listas) e a árvore binária (@sec-arvores), com algumas das
-suas aplicações. Neste primeiro capítulo, revemos a noção de tipo de dados e os
-mecanismos que as linguagens oferecem para construir tipos novos.
+Neste primeiro capítulo, revemos o que a linguagem C já oferece, os tipos primitivos
+e os mecanismos para construir tipos novos, e apresentamos a ideia que guia todo o
+resto do livro: separar **o que** um tipo de dados oferece de **como** ele é
+representado. A cor do programa de desenho será o nosso exemplo do começo ao fim.
 
 ## Tipos de dados
 
-A noção de **tipo de dados** está presente na maioria das linguagens de programação.
-Ao declarar o tipo de uma variável, delimitamos o **conjunto de valores** que ela pode
-assumir e o **conjunto de operações** que podemos efetuar com ela.
+Ao declarar uma variável, o programador diz ao compilador que tipo de valor ela
+guarda. Essa informação tem duas partes.
 
-A especificação de um tipo de dados deve definir os objetos que constituem o tipo e
-as operações aplicáveis a eles e, possivelmente, estabelecer uma forma de
-representação para esses objetos.
+::: {#def-tipo-dados}
+## Tipo de dados
+Um **tipo de dados** é um **conjunto de valores** acompanhado de um **conjunto de
+operações** que podem ser feitas sobre esses valores.
+:::
 
-De modo geral, uma linguagem de programação oferece alguns tipos de dados básicos
-predefinidos, que chamaremos de **primitivos**, e certos mecanismos para criar outros
-tipos, que chamaremos de **mecanismos de construção de tipos** [@veloso1986].
+O tipo `int` da linguagem C, por exemplo, tem como valores um intervalo dos números
+inteiros e como operações a soma, a subtração, a multiplicação, a divisão inteira, o
+resto e as comparações. Saber o tipo de uma variável é saber o que ela pode guardar e
+o que se pode fazer com ela: o compilador recusa `x % 2` se `x` for um `float`, porque
+o resto não é uma operação do tipo real em C.
+
+As linguagens oferecem alguns tipos prontos, que chamaremos de **primitivos**, e
+**mecanismos de construção de tipos**, que combinam tipos existentes para formar tipos
+novos [@veloso1986]. Antes de estudá-los, vejamos a ideia que dá sentido a tudo isso.
 
 ## Abstração
 
-**Abstração** é uma técnica usada para gerenciar a complexidade de um problema. Por
-meio da abstração, podemos **esconder detalhes** de um problema e, assim, lidar
-gradativamente com problemas complexos. A abstração pode ser **procedural** ou **de
-dados**.
+**Abstração** é a técnica de lidar com um problema complexo **escondendo detalhes**
+que não importam no momento. Quem dirige um carro usa o volante e os pedais sem pensar
+na injeção eletrônica; quem programa usa `printf` sem pensar em como os caracteres
+chegam à tela. Na programação, a abstração aparece de duas formas.
 
 ### Abstração procedural
 
-A abstração procedural é muito usada na programação estruturada e na orientada a
-objetos. A ideia é separar **o que** um procedimento deve fazer de **como** esse
-procedimento é implementado. Dessa forma, quem implementa e quem usa o procedimento
-podem ser pessoas diferentes.
-
-Por exemplo, podemos usar um procedimento `ordena(vetor)` sem nos preocuparmos com a
-sua implementação, isto é, com qual algoritmo é usado para ordenar o vetor passado
-como parâmetro. Basta saber que, depois da chamada, o vetor estará ordenado.
+Na **abstração procedural**, separamos **o que** uma função faz de **como** ela faz.
+Quem chama a função `sqrt` da biblioteca `math.h` sabe que ela devolve a raiz quadrada
+do seu argumento, mas não sabe, nem precisa saber, qual método numérico foi usado para
+calculá-la. A função é descrita pelo seu efeito, e quem a implementa pode trocar o
+método, por um mais rápido ou mais preciso, sem que os programas que a usam precisem
+mudar.
 
 ### Abstração de dados
 
-Na abstração de dados, a ideia é esconder os detalhes de como o dado é representado e
-armazenado na memória. Os dados de um problema são especificados por meio das
-operações que podem ser realizadas sobre eles.
+Na **abstração de dados**, escondemos **como um dado é representado** e o
+descrevemos apenas pelas **operações** que podemos fazer com ele. O exemplo mais
+conhecido em C é o tipo `FILE`, da biblioteca `stdio.h`. Um programa abre um arquivo
+com `fopen`, lê com `fgetc` ou `fscanf`, escreve com `fprintf` e fecha com `fclose`,
+tudo por meio de um ponteiro `FILE *`. O que há dentro de um `FILE` (*buffers*,
+posições, indicadores de erro) muda de um sistema para outro, e o programa não
+depende disso: ele só usa as operações.
 
-Por exemplo, na linguagem C, usamos normalmente dados do tipo literal (*string*) e
-real (`float`) sem nos preocuparmos com a sua representação na memória do computador.
-Sabemos somar dois valores `float` ou copiar uma *string*, mas não precisamos saber
-como os bits de cada um estão organizados.
+Essa ideia tem nome.
 
-As estruturas de dados dos próximos capítulos seguem essa mesma ideia: uma pilha, por
-exemplo, é definida pelas suas operações (empilhar, desempilhar, consultar o topo), e
-o programa que a usa não precisa saber se ela foi implementada com um vetor ou com
-alocação dinâmica.
+::: {#def-tad}
+## Tipo abstrato de dados
+Um **tipo abstrato de dados** (TAD) é um **modelo matemático** acompanhado de um
+**conjunto de operações** definidas sobre esse modelo, especificado sem referência à
+forma como os valores são guardados na memória.
+:::
 
-## Tipos de dados primitivos
+Uma **estrutura de dados** é uma forma de representar na memória os valores de um
+tipo abstrato, usando os tipos e os mecanismos que a linguagem oferece. O TAD diz
+**o que** se pode fazer; a estrutura de dados diz **como** isso é feito. Um mesmo TAD
+pode ter várias estruturas de dados, e escolher entre elas é, em grande parte, o
+assunto deste livro: a pilha (@sec-pilhas), por exemplo, é um TAD com as operações
+empilhar, desempilhar e consultar o topo, e pode ser representada com um vetor ou com
+uma lista encadeada sem que o programa que a usa perceba a diferença.
 
-São basicamente cinco os tipos primitivos encontrados nas principais linguagens de
-programação: inteiro, real, lógico, caractere e literal.
+No fim do capítulo, faremos isso com as cores: um TAD `cor` com duas representações
+diferentes, usadas pelo mesmo programa. Antes, precisamos conhecer as peças com que as
+representações são montadas.
 
-### Tipo inteiro
+## Tipos primitivos da linguagem C
 
-Os valores possíveis para uma variável do tipo inteiro são os números inteiros
-(negativos, zero ou positivos). As operações permitidas com variáveis desse tipo são:
-soma, subtração, multiplicação, divisão inteira e resto da divisão.
+As linguagens de programação oferecem, quase sempre, cinco tipos básicos: inteiro,
+real, caractere, lógico e literal (cadeia de caracteres). Em C, eles têm uma
+particularidade que vamos encontrar o tempo todo: cada tipo ocupa um **número fixo de
+bytes**, e esse número limita os valores que ele pode guardar.
 
-### Tipo real
+### Inteiros
 
-Os valores das variáveis reais são os números racionais, isto é, números normalmente
-representados por uma parte inteira e uma parte fracionária. As operações possíveis
-com variáveis desse tipo são: soma, subtração, multiplicação e divisão.
+Os valores de um tipo inteiro são um **intervalo** dos números inteiros, e não todos
+eles: com $n$ bits, um inteiro com sinal vai de $-2^{n-1}$ a $2^{n-1}-1$, e um
+inteiro sem sinal (`unsigned`), de 0 a $2^n-1$. C oferece vários tamanhos, `char`,
+`short`, `int`, `long` e `long long`, e o padrão da linguagem fixa apenas tamanhos
+mínimos; os tamanhos reais dependem do compilador e da máquina. O programa a seguir
+mostra os tamanhos e os limites onde ele for executado. Na versão online do livro,
+ele roda no seu navegador, num ambiente de 32 bits; compare com a saída num
+computador de 64 bits, em que `long` costuma ter 8 bytes:
 
-### Tipo lógico
+```{.c .executavel}
+#include <stdio.h>
+#include <limits.h>
+#include <float.h>
 
-O tipo lógico tem exatamente dois valores: **verdadeiro** e **falso**. As operações
-sobre valores lógicos são: **e** (conjunção), **ou** (disjunção) e **não** (negação).
+int main(void) {
+    printf("char:   %d byte,   de %d a %d\n",
+           (int) sizeof(char), CHAR_MIN, CHAR_MAX);
+    printf("short:  %d bytes,  de %d a %d\n",
+           (int) sizeof(short), SHRT_MIN, SHRT_MAX);
+    printf("int:    %d bytes,  de %d a %d\n",
+           (int) sizeof(int), (int) INT_MIN, (int) INT_MAX);
+    printf("long:   %d bytes,  de %ld a %ld\n",
+           (int) sizeof(long), (long) LONG_MIN, (long) LONG_MAX);
+    printf("float:  %d bytes,  %d digitos significativos\n",
+           (int) sizeof(float), FLT_DIG);
+    printf("double: %d bytes,  %d digitos significativos\n",
+           (int) sizeof(double), DBL_DIG);
+    return 0;
+}
+```
 
-### Tipo caractere
+As operações sobre inteiros são a soma, a subtração, a multiplicação, a **divisão
+inteira** (`/`), que despreza a parte fracionária, e o **resto** (`%`). Como o
+intervalo é limitado, uma operação pode produzir um resultado que não cabe no tipo.
+Nos tipos sem sinal, o resultado é tomado **módulo** $2^n$: num `unsigned char`, de 8
+bits, $250 + 10$ dá $260 \bmod 256 = 4$. Nos tipos com sinal, o estouro
+(*overflow*) é um erro cujo efeito o padrão não define, e o programa deve evitá-lo.
 
-As variáveis do tipo caractere armazenam os chamados **caracteres alfanuméricos**: os
-dígitos (0–9), as letras (A–Z) e alguns sinais especiais (espaço em branco, sinais de
-pontuação etc.). Não há operações aritméticas sobre o tipo caractere: são permitidas
-apenas as comparações de igualdade e de diferença.
+### Reais
 
-### Tipo literal
+Os tipos reais, `float` e `double`, guardam números com parte fracionária na forma de
+**ponto flutuante**: um sinal, uma mantissa e um expoente, em base 2, como na notação
+científica. Na maioria das máquinas, eles seguem o padrão IEEE 754, com 4 e 8 bytes.
+As operações são a soma, a subtração, a multiplicação, a divisão e as comparações.
 
-O tipo literal é considerado primitivo em algumas linguagens; em outras, ele é
-construído como uma sequência (cadeia) de caracteres. É o caso da linguagem C, em que
-um literal é um vetor de caracteres terminado pelo caractere nulo, `'\0'`.
+Como a quantidade de bits é finita, a maior parte dos números reais **não tem
+representação exata**. O número 0,1, por exemplo, é uma dízima periódica em base 2,
+assim como 1/3 é em base 10, e fica guardado de forma aproximada. Por isso, cálculos
+com reais acumulam pequenos erros, e dois reais raramente devem ser comparados com
+`==`: compara-se a diferença entre eles com uma tolerância.
+
+### Caracteres
+
+Em C, o tipo `char` é um **inteiro pequeno**, de um byte, que guarda o **código** de
+um caractere, normalmente na tabela ASCII: o código de `'a'` é 97, o de `'b'` é 98, o
+do dígito `'0'` é 48. Como os códigos de letras e dígitos são consecutivos, a
+aritmética com caracteres é comum e útil: `c + 1` é o caractere seguinte e `c - '0'`
+converte um dígito no seu valor numérico. Em Pascal, por exemplo, o caractere é um
+tipo separado dos inteiros, e essas contas exigem as funções de conversão `ord` e
+`chr`.
+
+O programa a seguir reúne as surpresas desta seção e das anteriores. Execute-o e
+explique cada linha da saída:
+
+```{.c .executavel}
+#include <stdio.h>
+
+int main(void) {
+    unsigned char brilho = 250;
+    float x = 0.1f;
+    char c = 'a';
+
+    brilho = brilho + 10;     /* 260 nao cabe em 8 bits */
+    printf("250 + 10 = %d\n", brilho);
+    printf("7 / 2 = %d   7 %% 2 = %d   -7 / 2 = %d\n",
+           7 / 2, 7 % 2, -7 / 2);
+    printf("7.0 / 2 = %.1f\n", 7.0 / 2);
+    printf("0.1 + 0.2 = %.17f\n", 0.1 + 0.2);
+    printf("0.1 + 0.2 == 0.3? %s\n",
+           0.1 + 0.2 == 0.3 ? "sim" : "nao");
+    printf("0.1f = %.10f\n", x);
+    printf("'%c' + 1 = '%c' (codigo %d)\n", c, c + 1, c + 1);
+    printf("'7' - '0' = %d\n", '7' - '0');
+    return 0;
+}
+```
+
+### Lógico
+
+O tipo lógico tem dois valores, **verdadeiro** e **falso**, e as operações **e**
+(conjunção), **ou** (disjunção) e **não** (negação), escritas em C como `&&`, `||` e
+`!`. Durante muito tempo, C não teve um tipo lógico: uma condição é um inteiro, e
+qualquer valor diferente de zero é verdadeiro. Desde o padrão C99, o cabeçalho
+`stdbool.h` define o tipo `bool` e as constantes `true` e `false`, que deixam o
+código mais claro, mas continuam sendo, por baixo, os inteiros 1 e 0.
+
+### Literais (cadeias de caracteres)
+
+O tipo literal, ou **cadeia de caracteres** (*string*), é primitivo em algumas
+linguagens. Em C, ele é **construído**: uma cadeia é um vetor de `char` terminado pelo
+caractere nulo, `'\0'`, de código 0. A cadeia `"lilas"` ocupa seis bytes, cinco letras
+e o terminador, e as funções de `string.h`, como `strlen`, `strcpy` e `strcmp`,
+percorrem o vetor até encontrar o `'\0'`:
+
+```{.c .executavel}
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    char nome[20] = "lilas";
+    int i;
+
+    printf("\"%s\" tem %d letras e ocupa %d bytes\n",
+           nome, (int) strlen(nome), (int) sizeof(nome));
+    for (i = 0; i <= (int) strlen(nome); i++)
+        printf("nome[%d] = %3d '%c'\n", i, nome[i],
+               nome[i] ? nome[i] : ' ');
+    return 0;
+}
+```
+
+O vetor `nome` tem 20 bytes, mas a cadeia ocupa só os seis primeiros; o resto fica
+disponível para uma cadeia maior. Esquecer o terminador, ou guardar uma cadeia maior
+que o vetor, é uma das fontes de erro mais comuns em C. A @tbl-primitivos resume os
+tipos primitivos.
+
+| Tipo     | Em C                          | Tamanho típico | Operações                         |
+|:---------|:------------------------------|:--------------:|:----------------------------------|
+| inteiro  | `short`, `int`, `long`        | 2, 4, 4 ou 8   | `+ - * / %`, comparações          |
+| real     | `float`, `double`             | 4, 8           | `+ - * /`, comparações            |
+| caractere| `char`                        | 1              | as dos inteiros (é um inteiro)    |
+| lógico   | `int` ou `bool` (`stdbool.h`) | 4 ou 1         | e (`&&`), ou (&#124;&#124;), não (`!`) |
+| literal  | vetor de `char` com `'\0'`    | $n + 1$        | funções de `string.h`             |
+
+: Os tipos primitivos e sua forma em C. Os tamanhos, em bytes, dependem do compilador. {#tbl-primitivos}
 
 ## Mecanismos de construção de tipos
 
-Além dos tipos básicos, as linguagens oferecem mecanismos para construir novos tipos.
-Os principais mecanismos são o **vetor**, o **registro** e a **referência**.
+Com os tipos primitivos, guardamos um número ou um caractere de cada vez. Para
+representar uma figura com milhares de pixels, precisamos **compor** tipos. As
+linguagens oferecem três mecanismos principais: o **vetor**, o **registro** e a
+**referência**, ou ponteiro.
 
 ### Vetor
 
-O construtor de tipo **vetor** compõe numa mesma estrutura elementos **do mesmo
-tipo**, referenciados individualmente por meio de um **índice**. Para acessar um
-elemento particular do vetor, é preciso informar o nome do vetor e o índice em que o
-elemento se encontra. A declaração a seguir cria um vetor de 8 elementos do tipo
-`float`, ilustrado na @fig-vetor:
+O **vetor** reúne numa mesma estrutura uma quantidade fixa de elementos **do mesmo
+tipo**, identificados por um **índice**. A declaração a seguir cria um vetor com as
+temperaturas máximas dos sete dias de uma semana:
 
 ```c
-float vetor[8];
+float temp[7];
 ```
 
-![Um vetor de 8 elementos.](images/vetor.png){#fig-vetor width=50%}
-
-A figura numera as posições de 1 a 8, mas, na linguagem C, os índices começam em 0: os
-elementos do vetor são `vetor[0]`, `vetor[1]`, …, `vetor[7]`. Assim, para atribuir
-(guardar) o valor 23,5 no **terceiro** elemento do vetor, usamos o índice 2:
+Em C, os índices vão de 0 a $n-1$: os elementos são `temp[0]`, `temp[1]`, …,
+`temp[6]`. Para guardar 19,5 no **terceiro** dia, usamos o índice 2:
 
 ```c
-vetor[2] = 23.5;
+temp[2] = 19.5;
 ```
 
-De forma geral, a atribuição a um elemento de um vetor tem a forma:
+O que faz do vetor uma estrutura eficiente é a forma como ele fica na memória: os
+elementos ocupam **posições consecutivas**, como mostra a @fig-vetor. Se o vetor
+começa no endereço $b$ e cada elemento ocupa $t$ bytes, o elemento de índice $i$ está
+no endereço
 
-```text
-<nome-vetor>[<indice>] = <valor>;
-```
+$$\text{end}(\texttt{temp[i]}) = b + i \cdot t.$$
+
+Com essa conta, o acesso a qualquer elemento leva o mesmo tempo, seja ele o primeiro
+ou o último. É também por ela que os índices começam em 0: o primeiro elemento está
+no próprio endereço $b$. O @sec-matrizes estende a fórmula para matrizes.
+
+![O vetor `temp`, com 7 elementos do tipo `float` (4 bytes cada), a partir do endereço 1000.](images/vetor.png){#fig-vetor width=80% fig-alt="Sete caixas consecutivas com os valores 21.5, 23.0, 19.5, 18.0, 22.5, 25.0 e 24.5. Acima delas, os índices de 0 a 6; abaixo, os endereços 1000, 1004, 1008, 1012, 1016, 1020 e 1024."}
+
+A linguagem C **não confere** se o índice está dentro dos limites do vetor:
+`temp[7]` e `temp[-1]` compilam e acessam a memória vizinha, com resultados
+imprevisíveis. Manter os índices no intervalo certo é responsabilidade do programa.
 
 ### Registro
 
-O construtor de tipo **registro** compõe numa mesma estrutura elementos de **tipos
-diferentes**, chamados **campos**. Um campo particular do registro é determinado pelo
-nome do registro, seguido do operador ponto (`.`) e do nome do campo. A @fig-registro
-ilustra um registro com dois campos, `nro` e `salario`, declarado em C da seguinte
-forma:
+O **registro** reúne numa mesma estrutura elementos que podem ser de **tipos
+diferentes**, chamados **campos**, cada um com um nome. Em C, o registro é declarado
+com `struct`. Uma cor, no modelo usado pelas telas, é a combinação de três
+intensidades de luz, vermelho (*red*), verde (*green*) e azul (*blue*), cada uma de 0
+a 255; um registro com três campos `unsigned char` a representa bem:
 
 ```c
-struct {
-    int nro;
-    float salario;
-} registro;
+struct cor {
+    unsigned char r, g, b;
+};
+
+struct cor fundo;
 ```
 
-![Um registro com os campos `nro` e `salario`.](images/registro.png){#fig-registro width=30%}
-
-Para atribuir o valor 13 ao campo `nro` desse registro, usamos a seguinte expressão de
-acesso:
+Um campo é acessado com o nome do registro, o operador ponto (`.`) e o nome do campo.
+As atribuições a seguir fazem de `fundo` um verde-floresta, como na @fig-registro:
 
 ```c
-registro.nro = 13;
+fundo.r = 34;
+fundo.g = 139;
+fundo.b = 34;
 ```
 
-De forma geral:
+![O registro `fundo`, com os campos `r`, `g` e `b`.](images/registro.png){#fig-registro width=40% fig-alt="Uma caixa rotulada fundo com três campos lado a lado: r com o valor 34, g com 139 e b com 34."}
 
-```text
-<nome-registro>.<nome-campo> = <valor>;
+Para não repetir a palavra `struct` em cada declaração, é comum dar um nome ao tipo
+com `typedef`, como faremos daqui em diante:
+
+```c
+typedef struct {
+    unsigned char r, g, b;
+} cor;
 ```
 
-Os dois construtores podem ser combinados: um vetor de registros, por exemplo, guarda
-os dados de vários funcionários, e `func[3].salario` é o salário do quarto deles.
+Os construtores se combinam livremente. Uma paleta de 16 cores é um vetor de
+registros, `cor paleta[16];`, e `paleta[3].g` é a intensidade de verde da quarta
+cor. Um registro também pode ter um vetor como campo, ou outro registro: um pixel
+pode ser um registro com a sua posição e a sua cor.
 
 ### Referência (ponteiro)
 
-Com o construtor **referência**, também chamado **ponteiro**, uma estrutura pode ser
-criada **durante a execução** do programa. É o que chamamos de **alocação dinâmica
-de memória**. Quando declaramos uma referência a uma estrutura, a estrutura ainda não
-existe: ela só passa a existir quando usamos a operação primitiva de **alocação** de
-memória (`malloc` em C, `new` em Pascal). O espaço de memória alocado deixa de existir
-quando usamos a operação primitiva de **liberação** de memória (`free` em C, `dispose`
-em Pascal).
+Os vetores e os registros declarados até aqui têm tamanho fixo, decidido quando o
+programa é escrito. Mas o programa de desenho só sabe o tamanho da figura quando o
+usuário a abre. O terceiro mecanismo resolve esse problema: a **referência**, que em
+C se chama **ponteiro**, é uma variável que guarda o **endereço** de outra.
 
-A declaração a seguir cria uma referência `ref` para um registro com os campos
-`letra` e `numero`:
+Um ponteiro para `cor` é declarado com `*`, e o operador `&` dá o endereço de uma
+variável:
 
 ```c
-struct info {
-    char letra;
-    int numero;
-} *ref;
+cor fundo, *p;
+p = &fundo;           /* p aponta para fundo */
+(*p).r = 0;           /* o mesmo que fundo.r = 0 */
+p->r = 0;             /* forma abreviada de (*p).r */
 ```
 
-Para usar a variável `ref`, é preciso alocar espaço de memória para a estrutura
-apontada por ela. Na linguagem C, essa operação é feita com a função de biblioteca
-`malloc`, declarada em `stdlib.h`, que recebe o número de bytes a alocar (obtido com
-`sizeof`) e devolve o endereço da área alocada:
+A expressão `*p` é a variável apontada por `p`, e `p->r` é o campo `r` do registro
+apontado por `p`. O uso mais importante dos ponteiros, porém, é a **alocação
+dinâmica de memória**: criar estruturas **durante a execução** do programa. A função
+`malloc`, de `stdlib.h`, recebe um número de bytes, reserva uma área desse tamanho e
+devolve o seu endereço, ou `NULL`, se não houver memória disponível. A função `free`
+devolve a área quando ela não é mais necessária.
 
-```c
-ref = malloc(sizeof(struct info));
+O programa a seguir lê a largura e a altura de uma figura, aloca exatamente o espaço
+necessário para os seus pixels, pinta um degradê e escreve a cor de cada pixel em
+hexadecimal, como nas páginas web. A figura, uma matriz de pixels, é guardada linha
+após linha numa única área, e o pixel da linha $i$, coluna $j$, fica na posição
+$i \cdot \text{larg} + j$, como mostra a @fig-ponteiro para uma figura de 4 × 3:
+
+```{.c .executavel entrada="4 3"}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct {
+    unsigned char r, g, b;
+} cor;
+
+int main(void) {
+    int larg, alt, i, j;
+    cor *img, *p;
+
+    scanf("%d %d", &larg, &alt);
+    img = malloc(larg * alt * sizeof(cor));
+    if (img == NULL) {
+        printf("Memoria insuficiente\n");
+        return 1;
+    }
+    for (i = 0; i < alt; i++)
+        for (j = 0; j < larg; j++) {
+            p = &img[i * larg + j];    /* linha i, coluna j */
+            p->r = 255 * j / larg;
+            p->g = 255 * i / alt;
+            p->b = 128;
+        }
+    for (i = 0; i < alt; i++) {
+        for (j = 0; j < larg; j++) {
+            p = &img[i * larg + j];
+            printf(" #%02X%02X%02X", p->r, p->g, p->b);
+        }
+        printf("\n");
+    }
+    printf("%d pixels, %d bytes alocados\n",
+           larg * alt, (int) (larg * alt * sizeof(cor)));
+    free(img);
+    return 0;
+}
 ```
 
-Podemos atribuir o valor `'a'` ao campo `letra` da estrutura apontada por `ref` com o
-operador seta (`->`):
+![O ponteiro `img` guarda o endereço da área alocada por `malloc` para os 12 pixels de uma figura de 4 × 3, guardada linha após linha.](images/ponteiro.png){#fig-ponteiro width=85% fig-alt="A variável img, uma caixa pequena, tem uma seta para uma fileira de 12 caixas, numeradas de 0 a 11, dentro de uma área tracejada com o rótulo área alocada por malloc. As caixas 0 a 3 formam a linha 0, as caixas 4 a 7 a linha 1 e as caixas 8 a 11 a linha 2."}
 
-```c
-ref->letra = 'a';
+Repare em três detalhes. O tamanho pedido a `malloc` é calculado com `sizeof(cor)`,
+e não escrito à mão: o compilador sabe quantos bytes um registro ocupa. Um ponteiro
+para o início de uma área pode ser usado como vetor, com `img[k]`, porque `img[k]` é
+o mesmo que `*(img + k)`, e a soma de um inteiro a um ponteiro avança `k` elementos,
+e não `k` bytes. E toda área alocada deve ser liberada com `free` uma única vez,
+quando não for mais usada; depois disso, o ponteiro não deve mais ser seguido.
+
+A alocação dinâmica é a base das listas encadeadas (@sec-listas) e das árvores
+(@sec-arvores), estruturas que crescem e diminuem um elemento de cada vez durante a
+execução do programa.
+
+## Um tipo abstrato de dados: cor
+
+Com as peças em mãos, voltemos à abstração de dados. O programa de desenho precisa de
+cores, mas não deveria depender de **como** elas estão guardadas. Vamos definir um TAD
+`cor` pelas suas operações:
+
+- `cor criaCor(int r, int g, int b)` devolve a cor com as intensidades dadas, de 0 a
+  255;
+- `int vermelho(cor c)`, `int verde(cor c)` e `int azul(cor c)` devolvem as
+  intensidades de uma cor.
+
+A primeira representação é o registro da seção anterior:
+
+```{.c #cor-registro}
+typedef struct {
+    unsigned char r, g, b;
+} cor;
+
+cor criaCor(int r, int g, int b) {
+    cor c;
+    c.r = r;
+    c.g = g;
+    c.b = b;
+    return c;
+}
+
+int vermelho(cor c) { return c.r; }
+int verde(cor c)    { return c.g; }
+int azul(cor c)     { return c.b; }
 ```
 
-A expressão `ref->letra` é uma forma abreviada de `(*ref).letra`: o campo `letra` do
-registro apontado por `ref`. Quando a estrutura não for mais necessária, o espaço é
-devolvido com `free(ref)`. A alocação dinâmica é a base das listas encadeadas do
-@sec-listas e das árvores do @sec-arvores.
+Sobre essas quatro operações, escrevemos outras, que **não sabem** como a cor é
+representada: `mistura` faz a média de duas cores, componente a componente; `cinza`
+calcula o brilho percebido de uma cor, que pesa mais o verde, ao qual o olho humano é
+mais sensível; e `escreveCor` mostra a cor no formato hexadecimal `#RRGGBB`:
 
-As versões em Java destes trechos de código estão na @sec-java-tipos-dados.
+```{.c #cor-uso}
+#include <stdio.h>
+
+cor mistura(cor a, cor b) {
+    return criaCor((vermelho(a) + vermelho(b)) / 2,
+                   (verde(a) + verde(b)) / 2,
+                   (azul(a) + azul(b)) / 2);
+}
+
+int cinza(cor c) {          /* brilho percebido, de 0 a 255 */
+    return (299 * vermelho(c) + 587 * verde(c)
+            + 114 * azul(c)) / 1000;
+}
+
+void escreveCor(cor c) {
+    printf("#%02X%02X%02X", vermelho(c), verde(c), azul(c));
+}
+```
+
+O programa principal lê duas cores e mostra a mistura delas. As declarações e funções
+acima devem ser incluídas antes dele:
+
+```{.c .executavel inclui="cor-registro cor-uso" entrada="255 140 0\n0 70 160"}
+//... incluir aqui a representacao e as funcoes de cor
+int main(void) {
+    int r, g, b;
+    cor a, c, m;
+
+    scanf("%d %d %d", &r, &g, &b);
+    a = criaCor(r, g, b);
+    scanf("%d %d %d", &r, &g, &b);
+    c = criaCor(r, g, b);
+    m = mistura(a, c);
+    escreveCor(a);
+    printf(" + ");
+    escreveCor(c);
+    printf(" = ");
+    escreveCor(m);
+    printf("\nbrilho da mistura: %d\n", cinza(m));
+    printf("bytes por cor: %d\n", (int) sizeof(cor));
+    return 0;
+}
+```
+
+Agora, uma representação completamente diferente. Como cada componente cabe em 8
+bits, as três cabem num único inteiro sem sinal de 32 bits: o vermelho nos bits 16 a
+23, o verde nos bits 8 a 15 e o azul nos bits 0 a 7. É exatamente o número que se
+escreve em hexadecimal como `0xRRGGBB`. As operações usam os operadores de bits da
+linguagem: `<<` e `>>` deslocam os bits para a esquerda e para a direita, `|` junta
+os bits de dois valores e `& 0xFF` isola os 8 bits mais à direita:
+
+```{.c #cor-inteiro}
+typedef unsigned int cor;          /* 0xRRGGBB */
+
+cor criaCor(int r, int g, int b) {
+    return (r << 16) | (g << 8) | b;
+}
+
+int vermelho(cor c) { return (c >> 16) & 0xFF; }
+int verde(cor c)    { return (c >> 8) & 0xFF; }
+int azul(cor c)     { return c & 0xFF; }
+```
+
+O mesmo programa principal, com as mesmas funções `mistura`, `cinza` e `escreveCor`,
+funciona com a nova representação **sem nenhuma alteração**:
+
+```{.c .executavel inclui="cor-inteiro cor-uso" entrada="255 140 0\n0 70 160"}
+//... incluir aqui a representacao e as funcoes de cor
+int main(void) {
+    int r, g, b;
+    cor a, c, m;
+
+    scanf("%d %d %d", &r, &g, &b);
+    a = criaCor(r, g, b);
+    scanf("%d %d %d", &r, &g, &b);
+    c = criaCor(r, g, b);
+    m = mistura(a, c);
+    escreveCor(a);
+    printf(" + ");
+    escreveCor(c);
+    printf(" = ");
+    escreveCor(m);
+    printf("\nbrilho da mistura: %d\n", cinza(m));
+    printf("bytes por cor: %d\n", (int) sizeof(cor));
+    return 0;
+}
+```
+
+A única diferença na saída é a última linha: o registro ocupa 3 bytes, e o inteiro, 4.
+Qual representação é melhor? Depende do uso. O registro é mais econômico e dá acesso
+direto a cada componente; o inteiro pode ser copiado, comparado com `==` e usado como
+índice de uma tabela de uma só vez, e é o formato que muitas bibliotecas gráficas
+esperam. O ponto importante é que a escolha pode ser feita, e refeita, **sem mexer no
+resto do programa**, desde que ele use apenas as operações do TAD.
+
+Esse é o padrão que seguiremos em todo o livro. Cada estrutura será apresentada
+primeiro como um tipo abstrato, pelas suas operações, e depois por uma ou mais
+representações, comparadas quanto ao espaço que ocupam e ao tempo que suas operações
+levam. As versões em Java dos trechos de código deste capítulo, em que o TAD se torna
+uma classe, estão na @sec-java-tipos-dados.
 
 ## Exercícios
 
 1. Explique a diferença entre um tipo abstrato de dados e uma estrutura de dados. Dê um
-   exemplo de um tipo abstrato de dados e de duas estruturas de dados diferentes que
-   poderiam representá-lo.
-2. Dê um exemplo de abstração procedural e um de abstração de dados, diferentes dos
-   apresentados no capítulo.
-3. Para cada um dos tipos primitivos (inteiro, real, lógico, caractere e literal),
-   indique o tipo correspondente na linguagem C e as operações que a linguagem oferece
-   sobre ele.
-4. Declare em C um registro para guardar os dados de um aluno (matrícula, nome e três
-   notas, estas num vetor) e um vetor de 40 desses registros. Escreva a expressão que
-   dá acesso à segunda nota do décimo aluno.
-5. Escreva um programa em C que aloque dinamicamente um registro `struct info`, leia
-   valores para os seus campos, mostre-os na tela e libere a memória alocada.
-6. Na declaração `float vetor[8];`, quantos bytes são reservados na memória, supondo que
-   um `float` ocupa 4 bytes? Confira a sua resposta com `sizeof(vetor)`.
+   exemplo de um tipo abstrato de dados, diferente dos apresentados no capítulo, e de
+   duas estruturas de dados que poderiam representá-lo.
+2. Dê um exemplo de abstração procedural e um de abstração de dados da biblioteca
+   padrão da linguagem C, diferentes de `sqrt` e de `FILE`.
+3. Execute o programa de tamanhos e limites num computador de 64 bits e compare a
+   saída com a da versão online. Quais tipos mudaram de tamanho? O que o padrão da
+   linguagem garante sobre a relação entre `short`, `int` e `long`?
+4. Explique cada linha da saída do programa de surpresas da seção de caracteres. Por
+   que `-7 / 2` dá `-3`, e não `-4`? Quanto dá `-7 % 2`?
+5. Escreva uma função `int iguais(double a, double b)` que diga se dois reais são
+   iguais a menos de uma tolerância relativa de $10^{-9}$, e use-a para comparar
+   `0.1 + 0.2` com `0.3`.
+6. Na declaração `float temp[7];`, quantos bytes são reservados, supondo que um `float`
+   ocupa 4 bytes? Se `temp` começa no endereço 2000, em que endereço está `temp[5]`?
+   Confira o tamanho com `sizeof(temp)`.
+7. Declare um registro para guardar os dados de um aluno (matrícula, nome e três notas,
+   estas num vetor) e um vetor de 40 desses registros. Escreva a expressão que dá acesso
+   à segunda nota do décimo aluno e à primeira letra do seu nome.
+8. Acrescente ao TAD `cor` as operações `cor clareia(cor c, int k)`, que soma `k` a
+   cada componente sem passar de 255, e `cor negativo(cor c)`, que troca cada componente
+   $x$ por $255 - x$. Escreva-as usando apenas `criaCor`, `vermelho`, `verde` e `azul`,
+   e confira que elas funcionam com as duas representações.
+9. Altere o programa da figura em degradê para guardar os pixels numa matriz de
+   ponteiros: um vetor de `alt` ponteiros, cada um para uma linha de `larg` pixels
+   alocada separadamente. Quantas chamadas a `malloc` e a `free` o programa passa a
+   fazer?
 
 ## Atividades
 
@@ -263,11 +592,12 @@ de dados `tempo` com as operações:
    positivo, conforme `a` seja anterior, igual ou posterior a `b`;
 4. `tempo somaTempo(tempo a, tempo b)` e `tempo subtraiTempo(tempo a, tempo b)`.
 
-Implemente o tipo de duas maneiras: primeiro como um registro com os quatro campos e
-depois como um único inteiro com o total de milissegundos. Escreva um programa de
-teste que use apenas as operações e confira que ele funciona, sem nenhuma alteração,
-com as duas representações. Em qual delas a soma e a comparação ficam mais simples? O
-tipo será usado no editor de legendas proposto nas atividades do @sec-listas.
+Implemente o tipo de duas maneiras, como foi feito com o TAD `cor`: primeiro como um
+registro com os quatro campos e depois como um único inteiro com o total de
+milissegundos. Escreva um programa de teste que use apenas as operações e confira que
+ele funciona, sem nenhuma alteração, com as duas representações. Em qual delas a soma
+e a comparação ficam mais simples? O tipo será usado no editor de legendas proposto
+nas atividades do @sec-listas.
 
 **Atividade 2 — O tipo abstrato data.** Defina um tipo `data` (dia, mês e ano) com
 operações para ler uma data no formato `AAAA-MM-DD`, verificar se ela é válida

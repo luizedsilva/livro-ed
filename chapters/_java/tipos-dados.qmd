@@ -1,74 +1,283 @@
 ## Abstração e tipos de dados {#sec-java-tipos-dados}
 
-Versões em Java dos trechos de código do @sec-tipos-dados. São fragmentos, como no
-capítulo: as declarações de variáveis e as atribuições devem ficar dentro de um método, e
-as classes, dentro de um arquivo `.java`.
+Versões em Java dos programas e trechos de código do @sec-tipos-dados. Cada programa
+completo é uma classe `public` com o método `main`, num arquivo com o nome da classe; os
+fragmentos, como no capítulo, devem ficar dentro de um método. Java usa o separador
+decimal do sistema ao formatar reais: num computador configurado para o português, os
+programas escrevem `3,5` onde os programas em C escrevem `3.5`.
+
+### Tipos primitivos
+
+Ao contrário de C, Java **fixa** o tamanho de cada tipo primitivo, em qualquer máquina:
+`byte` tem 1 byte, `short` 2, `int` 4, `long` 8, `float` 4 e `double` 8. O `char` tem 2
+bytes, porque guarda um caractere Unicode (UTF-16), e não um código ASCII. Os limites
+são constantes das classes `Byte`, `Short`, `Integer` etc.:
+
+```java
+public class Limites {
+    public static void main(String[] args) {
+        System.out.printf("byte:   %d byte,   de %d a %d\n",
+                Byte.BYTES, Byte.MIN_VALUE, Byte.MAX_VALUE);
+        System.out.printf("short:  %d bytes,  de %d a %d\n",
+                Short.BYTES, Short.MIN_VALUE, Short.MAX_VALUE);
+        System.out.printf("int:    %d bytes,  de %d a %d\n",
+                Integer.BYTES, Integer.MIN_VALUE, Integer.MAX_VALUE);
+        System.out.printf("long:   %d bytes,  de %d a %d\n",
+                Long.BYTES, Long.MIN_VALUE, Long.MAX_VALUE);
+        System.out.printf("float:  %d bytes,  maior valor %g\n",
+                Float.BYTES, Float.MAX_VALUE);
+        System.out.printf("double: %d bytes,  maior valor %g\n",
+                Double.BYTES, Double.MAX_VALUE);
+        System.out.printf("char:   %d bytes,  de %d a %d\n",
+                Character.BYTES, (int) Character.MIN_VALUE,
+                (int) Character.MAX_VALUE);
+    }
+}
+```
+
+As surpresas do capítulo, em Java. Java não tem tipos inteiros sem sinal: o `unsigned
+char` do C é simulado com um `int` e a máscara `& 0xFF`, que guarda só os 8 bits de
+baixo. O estouro dos inteiros com sinal, que em C tem efeito indefinido, em Java é
+definido: `Integer.MAX_VALUE + 1` dá `Integer.MIN_VALUE`. A divisão e o resto truncam em
+direção a zero, como em C, e os reais seguem o mesmo padrão IEEE 754. Um `char` também
+entra em contas, mas o resultado é `int`, e voltar a `char` exige uma conversão
+explícita, `(char) (c + 1)`:
+
+```java
+public class Surpresas {
+    public static void main(String[] args) {
+        int brilho = 250;
+        float x = 0.1f;
+        char c = 'a';
+
+        brilho = (brilho + 10) & 0xFF;    /* so os 8 bits de baixo */
+        System.out.printf("250 + 10 = %d\n", brilho);
+        System.out.printf("7 / 2 = %d   7 %% 2 = %d   -7 / 2 = %d\n",
+                7 / 2, 7 % 2, -7 / 2);
+        System.out.printf("7.0 / 2 = %.1f\n", 7.0 / 2);
+        System.out.printf("0.1 + 0.2 = %.17f\n", 0.1 + 0.2);
+        System.out.printf("0.1 + 0.2 == 0.3? %s\n",
+                0.1 + 0.2 == 0.3 ? "sim" : "nao");
+        System.out.printf("0.1f = %.10f\n", x);
+        System.out.printf("'%c' + 1 = '%c' (codigo %d)\n",
+                c, (char) (c + 1), c + 1);
+        System.out.printf("'7' - '0' = %d\n", '7' - '0');
+    }
+}
+```
+
+O tipo lógico de Java é `boolean`, com os valores `true` e `false`, e não se mistura com
+os inteiros: `while (n)`, com `n` inteiro, não compila, e escreve-se `while (n != 0)`.
+
+As cadeias são objetos da classe `String`, e não vetores de `char` terminados por
+`'\0'`: o tamanho é guardado no objeto e consultado com `length()`, e o caractere de
+índice `i` é obtido com `charAt(i)`. Uma `String` é imutável; para montar uma cadeia
+aos poucos, usa-se `StringBuilder`:
+
+```java
+public class Cadeia {
+    public static void main(String[] args) {
+        String nome = "lilas";
+        System.out.printf("\"%s\" tem %d letras\n",
+                nome, nome.length());
+        for (int i = 0; i < nome.length(); i++)
+            System.out.printf("nome.charAt(%d) = %3d '%c'\n", i,
+                    (int) nome.charAt(i), nome.charAt(i));
+    }
+}
+```
 
 ### Vetor
 
-Declaração de um vetor de 8 elementos do tipo `float`, como em `float vetor[8];`. Em Java,
-o vetor é um objeto, criado com `new`, e a variável `vetor` guarda uma referência a ele;
-os índices também começam em 0:
+Em Java, o vetor é um objeto, criado com `new`, e a variável `temp` guarda uma
+referência a ele; os índices também começam em 0. Em Java, a constante `19.5` é do tipo
+`double`, e o sufixo `f` faz dela um `float`:
 
 ```java
-float[] vetor = new float[8];
+float[] temp = new float[7];
+temp[2] = 19.5f;
 ```
 
-Atribuição do valor 23,5 ao terceiro elemento do vetor. Em Java, a constante `23.5` é do
-tipo `double`, e o sufixo `f` faz dela um `float`:
-
-```java
-vetor[2] = 23.5f;
-```
+Ao contrário de C, Java **confere** cada índice: `temp[7]` interrompe o programa com a
+exceção `ArrayIndexOutOfBoundsException`. O tamanho do vetor fica guardado nele, em
+`temp.length`.
 
 ### Registro
 
-Java não tem registros anônimos, como o `struct` do capítulo: o registro com os campos
-`nro` e `salario` é uma classe, e a variável `registro` recebe um objeto dessa classe,
-criado com `new`:
+Java não tem `struct`: o registro é uma classe com os campos, e cada variável do tipo
+recebe um objeto criado com `new`. Os campos são acessados com o mesmo operador ponto
+do C:
 
 ```java
-class Registro {
-    int nro;
-    float salario;
+class Rgb {
+    int r, g, b;
 }
 
-Registro registro = new Registro();
+Rgb fundo = new Rgb();
+fundo.r = 34;
+fundo.g = 139;
+fundo.b = 34;
 ```
 
-Atribuição do valor 13 ao campo `nro`, com o mesmo operador ponto do C:
+### Referência
+
+Em Java, toda variável de um tipo classe é uma **referência**, como um ponteiro do C,
+mas sem os operadores `&` e `*` nem aritmética de ponteiros. A atribuição copia a
+referência, e não o objeto:
 
 ```java
-registro.nro = 13;
+Rgb p = fundo;     /* p e fundo apontam para o mesmo objeto */
+p.r = 0;           /* muda fundo.r */
 ```
 
-### Referência (ponteiro)
+Não há operador seta: o acesso a um campo por meio de uma referência também usa o ponto.
+O `new` faz o papel do `malloc` e calcula sozinho o tamanho do objeto, sem `sizeof`, e
+não há `free`: um objeto que não é mais referenciado por nenhuma variável é devolvido
+automaticamente pelo coletor de lixo (*garbage collector*) da máquina virtual.
 
-Em Java, toda variável de um tipo classe é uma referência: a declaração de `ref` não cria
-o registro, assim como a declaração `struct info *ref;` do capítulo:
+O programa da figura em degradê. Há uma diferença importante em relação ao C: um vetor
+de objetos é um vetor de **referências**, todas nulas no início, e cada pixel precisa
+ser criado com o seu próprio `new`:
 
 ```java
-class Info {
-    char letra;
-    int numero;
+import java.util.Scanner;
+
+class Rgb {
+    int r, g, b;
 }
 
-Info ref;
+public class Imagem {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int larg = sc.nextInt(), alt = sc.nextInt();
+        Rgb[] img = new Rgb[larg * alt];   /* so referencias */
+        for (int i = 0; i < alt; i++)
+            for (int j = 0; j < larg; j++) {
+                Rgb p = new Rgb();          /* um objeto por pixel */
+                p.r = 255 * j / larg;
+                p.g = 255 * i / alt;
+                p.b = 128;
+                img[i * larg + j] = p;
+            }
+        for (int i = 0; i < alt; i++) {
+            for (int j = 0; j < larg; j++) {
+                Rgb p = img[i * larg + j];
+                System.out.printf(" #%02X%02X%02X", p.r, p.g, p.b);
+            }
+            System.out.printf("\n");
+        }
+        System.out.printf("%d pixels\n", larg * alt);
+    }
+}
 ```
 
-Alocação da estrutura apontada por `ref`. O operador `new` faz o papel do `malloc` e
-calcula sozinho o tamanho do objeto, sem `sizeof`:
+### O tipo abstrato de dados cor
+
+Em Java, o TAD é uma **interface**: ela declara as operações, e cada representação é uma
+classe que a implementa. As operações que só usam as outras, como `mistura`, `cinza` e
+`hex` (que faz o papel de `escreveCor`), são métodos `default` da própria interface,
+escritos uma única vez. O método `criaCor` é chamado sobre uma cor e devolve uma nova
+cor com a mesma representação, o que permite a `mistura` criar o seu resultado sem saber
+qual é a classe:
 
 ```java
-ref = new Info();
+interface Cor {
+    int vermelho();
+    int verde();
+    int azul();
+
+    /* nova cor, com a mesma representacao desta */
+    Cor criaCor(int r, int g, int b);
+
+    default Cor mistura(Cor b) {
+        return criaCor((vermelho() + b.vermelho()) / 2,
+                       (verde() + b.verde()) / 2,
+                       (azul() + b.azul()) / 2);
+    }
+
+    default int cinza() {     /* brilho percebido, de 0 a 255 */
+        return (299 * vermelho() + 587 * verde()
+                + 114 * azul()) / 1000;
+    }
+
+    default String hex() {
+        return String.format("#%02X%02X%02X",
+                vermelho(), verde(), azul());
+    }
+}
 ```
 
-Atribuição do valor `'a'` ao campo `letra` da estrutura apontada por `ref`. Java não tem
-o operador seta (`->`): o acesso a um campo por meio de uma referência também usa o
-ponto. Também não há `free`: o espaço de um objeto que não é mais referenciado por
-nenhuma variável é devolvido automaticamente pelo coletor de lixo (*garbage collector*)
-da máquina virtual Java.
+A primeira representação guarda as três componentes em campos privados, como o registro
+do capítulo:
 
 ```java
-ref.letra = 'a';
+class CorRegistro implements Cor {
+    private final int r, g, b;
+
+    CorRegistro(int r, int g, int b) {
+        this.r = r;
+        this.g = g;
+        this.b = b;
+    }
+
+    public Cor criaCor(int r, int g, int b) {
+        return new CorRegistro(r, g, b);
+    }
+
+    public int vermelho() { return r; }
+    public int verde()    { return g; }
+    public int azul()     { return b; }
+}
+```
+
+A segunda guarda a cor num único `int`, com os mesmos operadores de bits do C. Em Java,
+`>>` repete o bit de sinal à esquerda, mas a máscara `& 0xFF` torna isso irrelevante
+aqui:
+
+```java
+class CorInteiro implements Cor {
+    private final int rgb;          /* 0xRRGGBB */
+
+    CorInteiro(int r, int g, int b) {
+        rgb = (r << 16) | (g << 8) | b;
+    }
+
+    public Cor criaCor(int r, int g, int b) {
+        return new CorInteiro(r, g, b);
+    }
+
+    public int vermelho() { return (rgb >> 16) & 0xFF; }
+    public int verde()    { return (rgb >> 8) & 0xFF; }
+    public int azul()     { return rgb & 0xFF; }
+}
+```
+
+O programa principal lê duas cores e mostra a mistura delas com as duas representações.
+O método `mostra` recebe parâmetros do tipo `Cor`, a interface, e funciona com qualquer
+classe que a implemente; a saída é a mesma nos dois casos:
+
+```java
+import java.util.Scanner;
+
+public class Misturas {
+
+    private void mostra(Cor a, Cor c) {
+        Cor m = a.mistura(c);
+        System.out.printf("%s + %s = %s\n",
+                a.hex(), c.hex(), m.hex());
+        System.out.printf("brilho da mistura: %d\n", m.cinza());
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int[] v = new int[6];
+        for (int i = 0; i < 6; i++)
+            v[i] = sc.nextInt();
+        Misturas prog = new Misturas();
+        prog.mostra(new CorRegistro(v[0], v[1], v[2]),
+                    new CorRegistro(v[3], v[4], v[5]));
+        prog.mostra(new CorInteiro(v[0], v[1], v[2]),
+                    new CorInteiro(v[3], v[4], v[5]));
+    }
+}
 ```
