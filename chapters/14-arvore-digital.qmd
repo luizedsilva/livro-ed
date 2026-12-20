@@ -2,33 +2,36 @@
 
 ::: {.callout-note title="Objetivos do capítulo"}
 - Entender a ideia da árvore digital, em que a chave é decomposta em dígitos
-- Construir e pesquisar uma árvore digital binária (*trie*)
-- Conhecer a árvore PATRICIA e a sua vantagem sobre a *trie*
+- Pesquisar, inserir e retirar chaves numa árvore digital
+- Representar os filhos de cada nó por uma lista de irmãos
+- Conhecer a árvore digital binária (*trie*) e a árvore PATRICIA
 - Estudar implementações em C da árvore digital e da árvore PATRICIA
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados II — arvoredigital.tex. -->
 
 Em todas as árvores de pesquisa estudadas até aqui (as árvores binárias de busca do
-@sec-arvore-busca e as árvores balanceadas dos capítulos seguintes), cada passo da pesquisa
-compara a chave procurada, **inteira**, com a chave guardada num nó. A **árvore
-digital** é diferente: nela, a chave é dividida nas suas partes constituintes, e são
-essas partes que determinam a localização da chave na árvore.
+@sec-arvore-busca e as árvores balanceadas dos capítulos seguintes), cada passo da
+pesquisa compara a chave procurada, **inteira**, com a chave guardada num nó. A
+**árvore digital** é diferente: nela, a chave é dividida nas suas partes, os
+**dígitos**, e cada dígito escolhe um ramo da árvore. É o que fazemos ao procurar uma
+palavra num dicionário: olhamos a primeira letra, depois a segunda, e assim por diante.
 
-Cada chave é dividida em caracteres ou **dígitos**, definidos a partir de um alfabeto.
-A pesquisa de uma chave é feita percorrendo a árvore digital de acordo com os dígitos
-que compõem a chave: cada dígito determina um ramo da árvore. É exatamente o que
-fazemos ao procurar uma palavra num dicionário, olhando primeiro a primeira letra,
-depois a segunda, e assim por diante.
+Isso muda o custo da pesquisa. Numa árvore binária de busca balanceada com $n$
+chaves, a pesquisa faz $O(\log n)$ comparações, e cada comparação de duas cadeias pode
+percorrer muitos caracteres. Numa árvore digital, a pesquisa de uma chave de $k$
+dígitos dá $k$ passos, um por dígito, **qualquer que seja o número de chaves**
+guardadas. Além disso, as chaves com o mesmo começo compartilham o mesmo caminho, o
+que permite, por exemplo, listar rapidamente todas as palavras que começam com um
+dado prefixo.
 
 ## Árvore digital {#sec-arvore-digital-definicao}
 
-Considere $S = \{s_1, s_2, \ldots, s_n\}$ um conjunto de $n$ chaves, em que cada $s_i$
-é formada por uma sequência de elementos $d_j$, denominados **dígitos**. Existe em
-$S$ um total de $m$ dígitos distintos, que formam o **alfabeto** de $S$. Os dígitos do
-alfabeto podem ser ordenados, de tal forma que $d_1 < d_2 < \cdots < d_m$. A sequência
-formada pelos $p$ primeiros dígitos de uma chave $s_i$ é denominada **prefixo** de
-$s_i$. As definições seguem @szwarcfiter1994.
+Seja $S = \{s_1, s_2, \ldots, s_n\}$ um conjunto de $n$ chaves, em que cada $s_i$ é
+uma sequência de **dígitos**. Os dígitos distintos que aparecem nas chaves formam o
+**alfabeto** de $S$, com $m$ dígitos, que podem ser ordenados:
+$d_1 < d_2 < \cdots < d_m$. A sequência formada pelos $p$ primeiros dígitos de uma
+chave é um **prefixo** dela. As definições seguem @szwarcfiter1994.
 
 ::: {#def-arvore-digital}
 ## Árvore digital
@@ -36,18 +39,19 @@ $s_i$. As definições seguem @szwarcfiter1994.
 Uma **árvore digital** para o conjunto de chaves $S$ é uma árvore $m$-ária, não vazia,
 que satisfaz as seguintes restrições:
 
-1. o $j$-ésimo filho de um nó corresponde ao dígito $d_j$ do alfabeto;
-2. para cada nó $v$, a sequência de dígitos formada no caminho da raiz até $v$
-   corresponde a um prefixo de alguma chave de $S$.
+1. se um nó $v$ é o $j$-ésimo filho do seu pai, então $v$ corresponde ao dígito
+   $d_j$ do alfabeto;
+2. para cada nó $v$, a sequência de dígitos formada no caminho da raiz até $v$ é um
+   prefixo de alguma chave de $S$.
 :::
 
-A condição 1 implica que, se o $j$-ésimo filho de um nó existir, ele corresponde ao
-dígito $d_j$; portanto, o próprio dígito não precisa ser guardado na árvore, pois ele
-é dado pela posição do filho.
+Pela condição 1, o dígito de um nó é dado pela sua posição entre os filhos do pai e,
+num vetor de $m$ filhos, nem precisa ser guardado. Pela condição 2, todo nó está no
+caminho de alguma chave: a árvore não tem ramos inúteis. Cada nó corresponde,
+portanto, a um prefixo, e a raiz, ao prefixo vazio.
 
-Como exemplo, seja o alfabeto de $S$ formado pelos dígitos $\{a, o, r\}$; logo,
-$m = 3$, e a ordem alfabética dos dígitos é $a < o < r$. Considere o conjunto de
-palavras
+Como exemplo, seja o alfabeto formado pelos dígitos $\{a, o, r\}$, com $m = 3$ e a
+ordem $a < o < r$, e o conjunto de palavras
 
 $$
 S = \{\mathit{a}, \mathit{ar}, \mathit{ara}, \mathit{arar}, \mathit{arara},
@@ -55,609 +59,610 @@ S = \{\mathit{a}, \mathit{ar}, \mathit{ara}, \mathit{arar}, \mathit{arara},
 \mathit{raro}\}.
 $$
 
-A árvore digital definida por esse conjunto de chaves está na @fig-arvoredigital.
+A árvore digital desse conjunto está na @fig-digital-exemplo. Os nós em verde
+correspondem a chaves de $S$: são os **nós terminais**, que, numa aplicação, guardariam
+um ponteiro para o registro da chave. Como uma chave pode ser prefixo de outra (*ar* é
+prefixo de *arara*), um nó terminal pode ter filhos. E nem todo nó é terminal: o nó de
+*or*, por exemplo, está ali só porque *or* é prefixo de *ora*, *orar* e *oro*.
 
-![Árvore digital do conjunto de chaves $S$, com o alfabeto $\{a, o, r\}$. Os nós marcados com `*` correspondem a chaves de $S$.](images/arvoredigital.png){#fig-arvoredigital width=55% fig-alt="Árvore ternária cuja raiz tem três ramos, rotulados a, o e r. Cada caminho da raiz até um nó soletra um prefixo de alguma chave, e os nós em que termina uma chave estão marcados com asterisco; por exemplo, o caminho a, r, a, r, a, o mais longo, termina num nó marcado, que corresponde à chave arara, e passa pelos nós marcados de a, ar, ara e arar. Já os nós de o, or, ra e rar não são marcados."}
+![A árvore digital do conjunto $S$, com o alfabeto $\{a, o, r\}$. Cada ramo é rotulado
+com o seu dígito, e os nós terminais, em verde, trazem ao lado a chave que
+representam.](images/digital-exemplo.png){#fig-digital-exemplo width=70% fig-alt="Árvore cuja raiz tem três ramos, a, o e r. Pelo ramo a: o nó a, terminal, tem o filho ar, terminal, que tem os filhos ara e aro, terminais; ara tem o filho arar, terminal, que tem o filho arara, terminal. Pelo ramo o: o nó o, não terminal, tem o filho or, não terminal, que tem os filhos ora, terminal, com o filho orar, terminal, e oro, terminal. Pelo ramo r: os nós r, ra e rar, não terminais, e os filhos de rar, rara e raro, terminais."}
 
-Alguns nós da árvore contêm a informação de uma chave reconhecida (neste exemplo,
-marcados com `*`). Esses nós, chamados de **nós terminais**, podem, por exemplo, conter
-um ponteiro para o registro da chave. Note que uma chave pode ser prefixo de outra,
-como *ar* e *arara*: por isso um nó terminal pode ter filhos. A árvore digital é,
-portanto, uma árvore de ponteiros.
+### Pesquisa, inserção e remoção
 
-### Pesquisa
+A **pesquisa** de uma chave segue, a partir da raiz, o ramo de cada um dos seus
+dígitos. Se falta o ramo de algum dígito, a chave não está na árvore. Se o caminho
+termina num nó terminal, a chave está; se termina num nó que não é terminal, a chave é
+apenas prefixo de outras. Na @fig-digital-exemplo, a pesquisa de *orar* segue os ramos
+$o$, $r$, $a$ e $r$ e chega a um nó terminal: a chave está em $S$. A de *rar* chega
+a um nó que não é terminal, e a de *orro* para no nó de *or*, que não tem o ramo $r$.
 
-A pesquisa numa árvore digital é simples. Basta decompor a chave procurada nos seus
-dígitos e, a partir deles, percorrer um caminho na árvore, começando na raiz e
-seguindo, a cada passo, o ramo do próximo dígito. Se ao final desse caminho
-encontra-se um nó terminal, a chave é reconhecida. Se o caminho não existe (falta o
-ramo de algum dígito) ou termina num nó que não é terminal, a chave não é reconhecida.
+A **inserção** de uma chave faz a mesma descida. Enquanto os ramos existem, a descida
+continua; quando falta o ramo de um dígito, ele é criado, assim como os dos dígitos
+seguintes. No fim, o nó do último dígito é marcado como terminal. Se a chave já era
+prefixo de outras, nenhum nó é criado: basta marcar o nó.
 
-Por exemplo, para pesquisar *orar* na @fig-arvoredigital, seguimos os ramos $o$, $r$,
-$a$ e $r$ e chegamos a um nó marcado: a chave está em $S$. Já a pesquisa de *rar*
-segue os ramos $r$, $a$ e $r$ e termina num nó não marcado: *rar* é apenas prefixo de
-chaves de $S$, e não uma chave. Observe que o número de passos da pesquisa depende apenas do
-número de dígitos da chave procurada, e não do número de chaves guardadas na árvore.
+A **remoção** desmarca o nó terminal da chave e, depois, apaga os nós que ficaram
+inúteis: um nó que não é terminal e não tem filhos não é prefixo de nenhuma chave e
+viola a condição 2. A limpeza sobe pelo caminho e para no primeiro nó que é terminal
+ou que ainda tem outro filho. Na @fig-digital-exemplo, retirar *arara* apaga só o
+último nó do caminho; retirar *ar* não apaga nada, porque o nó de *ar* continua sendo
+prefixo de outras chaves; e retirar *rara* apaga apenas o nó de *rara*, pois o nó de
+*rar* ainda tem o filho *raro*.
 
-### Inclusão
-
-Para incluir uma nova chave $x = d(1) \ldots d(k)$ numa árvore digital $m$-ária,
-utiliza-se o seguinte algoritmo. Efetua-se a pesquisa da chave $x$ na árvore. Se um nó
-terminal é encontrado, a chave já existe, e a inclusão é inválida. Caso contrário, a
-pesquisa termina em algum nó $w$. O caminho da raiz até $w$ corresponde ao maior
-prefixo da chave $x$ contido na árvore. Seja $p$ a posição do último dígito do prefixo
-encontrado na árvore. O processo de inclusão deve então acrescentar, abaixo de $w$, os
-nós correspondentes aos $k - p$ dígitos restantes, $d(p+1), \ldots, d(k)$, e marcar o
-último deles como terminal. Se a chave inteira já existe como prefixo ($p = k$), basta
-marcar o nó $w$ como terminal.
+Em todas as operações, o número de passos é proporcional ao número de dígitos da
+chave, e não ao número de chaves da árvore. Além disso, a forma da árvore não depende
+da ordem em que as chaves foram inseridas: ela é determinada pelo conjunto de chaves.
 
 ::: {.simulador tipo="digital" modo="palavras" valores="arar aro ora oro rara raro" roteiro="inserir ar arara; buscar ora rar"}
-**Inclusão e pesquisa.** A chave *ar* já existe como prefixo de *arar*: basta marcar o
-nó como terminal. A chave *arara* acrescenta um só nó, abaixo de *arar*. Depois, a
+**Inserção e pesquisa.** A chave *ar* já existe como prefixo de *arar*: basta marcar
+o nó como terminal. A chave *arara* acrescenta um só nó, abaixo de *arar*. Depois, a
 pesquisa de *ora* termina num nó terminal, e a de *rar*, num nó que não é terminal.
-Os filhos de cada nó aparecem na ordem do alfabeto, e os terminais, marcados com `*`.
+Os terminais aparecem marcados com `*`.
+:::
+
+## Implementação da árvore digital {#sec-arvore-digital-implementacao}
+
+A forma mais direta de guardar os filhos de um nó é um vetor de $m$ ponteiros, um
+para cada dígito do alfabeto. Com ele, cada passo da descida é um acesso ao vetor.
+Mas, quando o alfabeto é grande, como o das letras, a maioria dessas posições fica
+vazia: na @fig-digital-exemplo, com só três dígitos, os 17 nós (contando a raiz) já
+teriam 51 ponteiros, dos quais apenas 16 são usados. Com as 26 letras, seriam 442
+ponteiros.
+
+Por isso, a implementação a seguir guarda os filhos de cada nó numa **lista
+encadeada** de irmãos, a representação filho–irmão das árvores gerais do
+@sec-arvores. Cada nó tem a letra do seu ramo, a marca de terminal (`fim`), um
+ponteiro para o primeiro filho e outro para o próximo irmão. A lista de irmãos é
+mantida em **ordem alfabética**, o que permite parar a procura de uma letra assim que
+aparece uma letra maior e listar as chaves em ordem sem nenhuma ordenação extra. A
+@fig-digital-filho-irmao mostra a árvore do exemplo nessa representação.
+
+![A árvore digital da @fig-digital-exemplo na representação filho–irmão. As setas
+pretas apontam para o primeiro filho e as azuis, para o próximo irmão; `*` marca os
+nós terminais.](images/digital-filho-irmao.png){#fig-digital-filho-irmao width=70% fig-alt="O ponteiro T aponta para a lista dos filhos da raiz: a*, o e r, ligados por setas azuis. Abaixo de a*, a cadeia de primeiros filhos r*, a*, r*, a*; o a* do terceiro nível tem o irmão o*. Abaixo de o, os nós r e a*, que tem o irmão o* e o filho r*. Abaixo de r, os nós a, r e a*, que tem o irmão o*."}
+
+A raiz, que corresponde ao prefixo vazio, não é representada: a árvore é dada pela
+lista dos filhos da raiz, e uma árvore vazia é uma lista vazia. Com isso, a chave
+vazia não pode ser guardada, o que não é problema na prática.
+
+```{.c #dig-no}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct no *ptno;
+struct no {
+    char c;             /* o digito (letra) do ramo */
+    int fim;            /* 1 se uma chave termina aqui */
+    ptno filho;         /* o primeiro filho */
+    ptno irmao;         /* o proximo irmao, em ordem */
+};
+
+ptno novo(char c) {
+    ptno p = malloc(sizeof(struct no));
+    p->c = c;
+    p->fim = 0;
+    p->filho = p->irmao = NULL;
+    return p;
+}
+```
+
+As três operações são recursivas e recebem uma lista de irmãos `l` e o resto `s` da
+chave, a partir do dígito atual. Cada uma anda pela lista até a letra `s[0]` e, se
+ainda há dígitos, continua na lista dos filhos com `s + 1`, o endereço do próximo
+caractere. A inserção e a retirada devolvem a lista, que pode ter mudado de começo,
+como nas funções de listas encadeadas do @sec-listas.
+
+```{.c #dig-op}
+/* l: lista de irmaos; s: o resto da chave, nao vazio */
+ptno insere(ptno l, char *s) {
+    ptno n;
+    if (l == NULL || s[0] < l->c) {    /* falta o ramo s[0] */
+        n = novo(s[0]);
+        n->irmao = l;
+        l = n;
+    } else if (s[0] > l->c) {
+        l->irmao = insere(l->irmao, s);
+        return l;
+    }
+    if (s[1] == '\0')                  /* l->c == s[0] */
+        l->fim = 1;
+    else
+        l->filho = insere(l->filho, s + 1);
+    return l;
+}
+
+int busca(ptno l, char *s) {
+    while (l != NULL && l->c < s[0])
+        l = l->irmao;
+    if (l == NULL || l->c != s[0])
+        return 0;                      /* falta o ramo s[0] */
+    if (s[1] == '\0')
+        return l->fim;
+    return busca(l->filho, s + 1);
+}
+
+ptno retira(ptno l, char *s) {
+    ptno p;
+    if (l == NULL || s[0] < l->c)
+        return l;                      /* s nao esta na arvore */
+    if (s[0] > l->c) {
+        l->irmao = retira(l->irmao, s);
+        return l;
+    }
+    if (s[1] == '\0')
+        l->fim = 0;
+    else
+        l->filho = retira(l->filho, s + 1);
+    if (!l->fim && l->filho == NULL) { /* o no ficou inutil */
+        p = l->irmao;
+        free(l);
+        return p;
+    }
+    return l;
+}
+```
+
+Em `insere`, o primeiro teste cobre os dois casos em que o ramo `s[0]` não existe: a
+lista acabou ou a letra da cabeça já é maior que `s[0]`. Nos dois, o novo nó entra na
+frente, e a ordem alfabética se mantém. Se a letra da cabeça é menor, a inserção
+continua no resto da lista. Chegando ao nó da letra `s[0]`, que existia ou acabou de
+ser criado, a função marca o nó como terminal, se `s[0]` é o último dígito, ou
+continua na lista dos filhos.
+
+A `busca` faz a mesma descida, sem criar nada. A `retira` desce como a inserção,
+desmarca o nó do último dígito e, na volta da recursão, apaga cada nó que não é
+terminal e ficou sem filhos, devolvendo o seu irmão no lugar dele. A limpeza para
+sozinha no primeiro nó que ainda é útil, porque, a partir dele, nenhum nó acima fica
+sem filhos.
+
+As funções auxiliares percorrem a árvore inteira. A função `lista` escreve as chaves
+em ordem alfabética: ela guarda no vetor `pal` as letras do caminho desde a raiz (`n`
+é o número de letras já guardadas) e escreve a palavra formada sempre que passa por um
+nó terminal. Como cada lista de irmãos está em ordem, as chaves saem em ordem. A
+função `mostra` escreve um nó por linha, com a indentação do seu nível e `*` nos
+terminais, e `conta` conta os nós.
+
+```{.c #dig-util}
+/* as chaves em ordem; pal guarda as letras do caminho */
+void lista(ptno l, char *pal, int n) {
+    for (; l != NULL; l = l->irmao) {
+        pal[n] = l->c;
+        pal[n + 1] = '\0';
+        if (l->fim)
+            printf(" %s", pal);
+        lista(l->filho, pal, n + 1);
+    }
+}
+
+/* um no por linha, com * nos terminais */
+void mostra(ptno l, int nivel) {
+    int i;
+    for (; l != NULL; l = l->irmao) {
+        for (i = 0; i < nivel; i++)
+            printf("  ");
+        printf("%c%s\n", l->c, l->fim ? "*" : "");
+        mostra(l->filho, nivel + 1);
+    }
+}
+
+int conta(ptno l) {
+    int n = 0;
+    for (; l != NULL; l = l->irmao)
+        n += 1 + conta(l->filho);
+    return n;
+}
+
+void destroi(ptno l) {
+    ptno p;
+    while (l != NULL) {
+        destroi(l->filho);
+        p = l->irmao;
+        free(l);
+        l = p;
+    }
+}
+```
+
+O programa principal lê linhas de comandos: a primeira palavra da linha é o comando,
+`i` para inserir, `b` para buscar ou `r` para retirar, e as demais são as chaves. Como
+uma chave pode ter uma única letra (como *a*), o comando não pode ser reconhecido pelo
+tamanho da palavra; por isso, cada linha é lida com `fgets` e separada em palavras com
+`strtok`, da biblioteca `string.h`. A entrada monta a árvore da
+@fig-digital-exemplo, faz as pesquisas do texto e retira *arara*, *ar* e *oro*: a
+árvore passa de 16 para 14 nós (a raiz, que não é representada, não é contada).
+
+```{.c .executavel inclui="dig-no dig-op dig-util" entrada="i a ar ara arar arara aro ora orar oro rara raro\nb arara ora rar orro\nr arara ar oro"}
+//... incluir aqui as funcoes da arvore digital
+
+#define MAXPAL 50
+
+int main(void) {
+    ptno T = NULL;
+    char lin[200], pal[MAXPAL + 1], *s, op;
+    while (fgets(lin, sizeof lin, stdin) != NULL) {
+        s = strtok(lin, " \n");
+        if (s == NULL)
+            continue;
+        op = s[0];                 /* i, b ou r */
+        while ((s = strtok(NULL, " \n")) != NULL) {
+            if (strlen(s) > MAXPAL)
+                continue;
+            if (op == 'i')
+                T = insere(T, s);
+            else if (op == 'r')
+                T = retira(T, s);
+            else
+                printf("busca %s: %s\n", s,
+                       busca(T, s) ? "achou" : "nao achou");
+        }
+    }
+    mostra(T, 0);
+    printf("chaves:");
+    lista(T, pal, 0);
+    printf("\n%d nos\n", conta(T));
+    destroi(T);
+    return 0;
+}
+```
+
+A versão em Java está na @sec-java-digital.
+
+::: {.simulador tipo="digital" modo="palavras" valores="a ar ara arar arara aro ora orar oro rara raro" roteiro="remover arara ar oro"}
+**As remoções do programa.** A retirada de *arara* apaga um nó. A de *ar* só desmarca
+o nó, que tem filhos. A de *oro* apaga o nó de *oro*, e a limpeza para no nó de *or*,
+que ainda tem o filho *ora*.
+:::
+
+::: {.content-visible when-format="html"}
+No simulador a seguir, insira, pesquise e retire as palavras que quiser e use Listar
+para escrevê-las em ordem alfabética. Ele também serve para conferir o Exercício 1.
+:::
+
+::: {.simulador tipo="digital" modo="palavras" controles="completo"}
+**Experimente.** Digite uma ou mais palavras e use Inserir (ou Enter), Buscar,
+Remover e Listar. Limpar esvazia a árvore.
 :::
 
 ## Árvore digital binária (*trie*)
 
-Se consideramos a chave como uma sequência de bits ($m = 2$), temos um caso particular
-de árvore digital, denominado **árvore digital binária**, ou ***trie*** (do inglês
-*retrieval*, recuperação). A pesquisa de uma chave na árvore digital binária é
-parecida com a pesquisa numa árvore binária de busca comum; a diferença está na forma
-como é escolhido o caminho. Na árvore digital binária, a pesquisa considera os bits
-que compõem a chave: se o bit é 0, a pesquisa segue pela subárvore esquerda; se é 1,
-pela subárvore direita [@ziviani1999].
+Quando a chave é vista como uma sequência de bits, o alfabeto tem só os dígitos 0 e 1,
+e a árvore digital é binária: é a **árvore digital binária**, ou ***trie*** (do inglês
+*retrieval*, recuperação). A pesquisa parece a de uma árvore binária de busca, mas o
+caminho não depende de comparações entre chaves: se o próximo bit da chave é 0, a
+pesquisa segue pela esquerda; se é 1, pela direita [@ziviani1999].
 
-Na *trie*, as chaves ficam guardadas apenas nos **nós externos** (as folhas); os nós
-internos servem apenas para dirigir a pesquisa. Considere as chaves de 6 bits da
-@tbl-chaves-trie.
+Na versão mais usada da *trie*, as chaves ficam nos **nós externos** (as folhas), e os
+nós internos servem apenas para dirigir a pesquisa. Um nó externo é criado assim que o
+prefixo de uma chave já a distingue de todas as outras: não é preciso descer até o
+último bit. Considere as chaves de 6 bits da @tbl-chaves-trie.
 
-| Chave | Bits   |
-|:-----:|:------:|
-| B     | 010010 |
-| C     | 010011 |
-| H     | 011000 |
-| J     | 100001 |
-| Q     | 101000 |
+| Chave | B      | C      | H      | J      | Q      | K      | W      |
+|:------|:------:|:------:|:------:|:------:|:------:|:------:|:------:|
+| Bits  | 010010 | 010011 | 011000 | 100001 | 101000 | 100010 | 110110 |
 
 : Chaves de 6 bits usadas nos exemplos da *trie* e da árvore PATRICIA. {#tbl-chaves-trie}
 
-Para construir uma *trie*, é necessário primeiro fazer uma pesquisa na árvore com a
-chave a ser inserida. Se a pesquisa termina num nó externo vazio, cria-se nele um novo
-nó com a chave que está sendo inserida. Se a pesquisa termina num nó externo não
-vazio, que contém outra chave, criam-se um ou mais nós internos, até o primeiro bit em
-que as duas chaves diferem, e as duas chaves ficam como descendentes desses nós. A
-@fig-trie1 mostra a árvore construída após a inserção das chaves de 6 bits B, C, H, J
-e Q.
+Para inserir uma chave, faz-se primeiro a pesquisa. Se ela termina num ramo vazio, o
+nó externo da chave é criado ali. Se termina no nó externo de outra chave, esse nó é
+substituído por nós internos, um para cada bit em que as duas chaves são iguais, até o
+primeiro bit em que diferem, e as duas chaves ficam abaixo do último deles. A
+@fig-trie-exemplo mostra, à esquerda, a *trie* das chaves B, C, H, J e Q.
 
-![*Trie* construída com as chaves B, C, H, J e Q. Os ramos rotulados com 0 vão para a esquerda e os rotulados com 1, para a direita; as chaves ficam nos nós externos, desenhados como quadrados.](images/trie1.png){#fig-trie1 width=55%}
+![*Tries* com as chaves da @tbl-chaves-trie. Os ramos 0 vão para a esquerda e os
+ramos 1, para a direita; os nós externos, quadrados, guardam as chaves. À direita,
+em verde, os nós criados pelas inserções de W e K.](images/trie-exemplo.png){#fig-trie-exemplo width=85% fig-alt="Duas árvores binárias. À esquerda, com as chaves B, C, H, J e Q: da raiz, o ramo 0 leva a um nó cujo ramo 1 leva a outro nó, que tem H no ramo 1 e, no ramo 0, uma cadeia de dois nós com um filho só, pelos ramos 0 e 1, até o nó que separa B (ramo 0) e C (ramo 1); o ramo 1 da raiz leva a um nó cujo ramo 0 leva ao nó que separa J (ramo 0) e Q (ramo 1). À direita, depois de inserir W e K: W ocupa o ramo 1 do nó que antes só tinha o ramo 0, e, no lugar de J, há dois nós novos, pelo ramo 0, até o nó que separa J (ramo 0) e K (ramo 1)."}
 
-Acompanhe, na @fig-trie1, a pesquisa da chave H = 011000: o primeiro bit, 0, leva à
-esquerda; o segundo, 1, leva à direita; o terceiro, 1, leva à direita, onde está o nó
-externo com H. Note que bastaram três bits para encontrar H, pois nenhuma outra chave
-começa com 011.
+A pesquisa da chave H = 011000 testa três bits: 0 leva à esquerda; 1, à direita; e 1,
+de novo à direita, onde está o nó externo de H. Nenhuma outra chave começa com 011, e
+os três últimos bits de H não precisam ser testados. Por isso, ao chegar a um nó
+externo, a pesquisa ainda precisa comparar a chave guardada com a procurada: a chave
+011111 também chegaria ao nó de H.
 
-A árvore da @fig-trie2 apresenta o resultado da inserção das chaves W = 110110 e
-K = 100010. Observe que a inserção da chave W determina a criação de um novo nó
-externo, visto que a pesquisa termina num nó externo vazio (nenhuma chave começa com
-11). Já a inserção da chave K termina num nó externo não vazio, o da chave J; como J =
-100001 e K = 100010 só diferem no quinto bit, novos nós internos, que testam o quarto e
-o quinto bits, são incluídos na árvore no lugar de J.
-
-![*Trie* após a inserção das chaves W = 110110 e K = 100010.](images/trie2.png){#fig-trie2 width=55%}
+À direita da figura estão as inserções de W = 110110 e K = 100010. A pesquisa de W
+segue o ramo 1 e depois o ramo 1, que está vazio: nenhuma chave começa com 11, e o nó
+externo de W é criado nesse ramo. A pesquisa de K chega ao nó externo de J = 100001.
+As duas chaves são iguais nos quatro primeiros bits e diferem no quinto; por isso, J é
+substituído por dois nós internos, que testam os bits 4 e 5, e J e K ficam abaixo do
+segundo.
 
 ::: {.simulador tipo="digital" modo="trie" valores="B C H J Q" roteiro="buscar H; inserir W K"}
-**A *trie* das figuras.** A árvore começa com as chaves B, C, H, J e Q. A pesquisa de
+**A *trie* da figura.** A árvore começa com as chaves B, C, H, J e Q. A pesquisa de
 H testa três bits. Na inserção de W, o ramo 1 do segundo bit está vazio; na de K, a
 pesquisa chega a J, e são criados nós internos até o quinto bit, o primeiro em que
 J e K diferem. No alto, os bits da chave em uso, numerados de 1 a 6.
 :::
 
-## Implementação da árvore digital
+Como na árvore digital, a forma da *trie* depende só do conjunto de chaves, e não da
+ordem de inserção, e a altura nunca passa do número de bits das chaves. O defeito da
+*trie* está nas cadeias de nós internos com um só filho, como as que levam a B e C, ou
+as criadas para separar J e K: chaves parecidas, que só diferem nos últimos bits,
+custam um nó interno por bit em comum.
 
-A implementação a seguir, em C, é uma árvore digital cujo alfabeto são os
-caracteres: cada nó guarda os seus filhos numa lista encadeada (`filhos`), ligados
-pelo campo `prox`, e cada filho guarda o caractere do seu ramo. Assim, só ocupam
-memória os ramos que realmente existem. Além da lista, cada nó guarda o caractere que
-o rotula (`caracter`), uma indicação de que possui filhos (`temFilho`) e uma marca de
-fim de palavra (`fimPalavra`), que corresponde à marca `*` da @fig-arvoredigital. A
-função `criaNo` aloca um nó vazio, e a função `filho` procura, na lista de filhos de
-um nó, o filho rotulado com um caractere, devolvendo `NULL` se ele não existe.
+## Árvore PATRICIA {#sec-patricia}
 
-```{.c #dig-no}
-#define TAMPALAVRA 100
-#define MAXPALAVRAS 100
+A **árvore PATRICIA**, cujo nome é a sigla de *Practical Algorithm To Retrieve
+Information Coded In Alphanumeric* (algoritmo prático para recuperar informação
+codificada em alfanumérico) [@morrison1968; @ziviani1999], elimina essas cadeias.
+Cada nó interno guarda o **índice do bit** que deve testar, e os bits em que todas as
+chaves de uma subárvore são iguais simplesmente não são testados. Uma cadeia de nós
+com um só filho é trocada por um único nó, que testa diretamente o bit em que as
+chaves daquela subárvore diferem.
 
-typedef struct no *ptno;
+Assim, todo nó interno tem exatamente dois filhos, e uma árvore PATRICIA com $n$
+chaves tem exatamente $n - 1$ nós internos, qualquer que seja o tamanho das chaves.
+Os índices dos bits crescem ao longo de qualquer caminho da raiz para baixo. O preço é
+que a pesquisa pula bits e, ao chegar a um nó externo, precisa comparar a chave
+guardada com a procurada, como na *trie*.
 
-struct no {
-    bool fimPalavra;
-    bool temFilho;
-    char caracter;
-    ptno filhos;               /* lista dos filhos */
-    ptno prox;                 /* proximo irmao na lista */
-};
+A @fig-patricia-exemplo mostra, à esquerda, a árvore PATRICIA das chaves B, C, H, J e
+Q. Compare-a com a *trie* da @fig-trie-exemplo: a cadeia de três nós que levava a B e
+C virou um único nó, que testa o bit 6, e os dois nós acima de J e Q viraram um único
+nó, que testa o bit 3.
 
-ptno criaNo(void) {
-    ptno p = (ptno) malloc(sizeof(struct no));
-    p->temFilho = false;
-    p->fimPalavra = false;
-    p->caracter = '\0';
-    p->filhos = p->prox = NULL;
-    return p;
-}
+![Árvores PATRICIA com as chaves da @tbl-chaves-trie. Cada nó interno mostra o índice
+do bit que testa; em verde, os nós criados por cada inserção.](images/patricia-exemplo.png){#fig-patricia-exemplo width=100% fig-alt="Três árvores. Na primeira, com B, C, H, J e Q, a raiz testa o bit 1; à esquerda, um nó que testa o bit 3, com o nó do bit 6 (B e C) à esquerda e H à direita; à direita, um nó que testa o bit 3, com J e Q. Na segunda, depois de inserir K, J é substituído por um nó novo, que testa o bit 5, com J e K. Na terceira, depois de inserir W, um nó novo, que testa o bit 2, fica entre a raiz e o nó do bit 3 da direita; o nó do bit 3 fica à esquerda dele, e W, à direita."}
 
-/* Devolve o filho de no rotulado com c, ou NULL */
-ptno filho(ptno no, char c) {
-    ptno p = no->filhos;
-    while (p && p->caracter != c)
-        p = p->prox;
-    return p;
-}
+A inserção usa duas descidas. A primeira é a pesquisa da nova chave, que termina num
+nó externo; a chave guardada nele é comparada com a nova, bit a bit, para achar o
+índice $i$ do primeiro bit em que diferem. A segunda desce de novo, a partir da raiz,
+até encontrar um nó externo ou um nó que teste um bit de índice maior que $i$: é ali
+que entra o novo nó interno, que testa o bit $i$, com a nova chave de um lado e o que
+estava ali do outro, conforme o bit $i$ da nova chave seja 1 ou 0.
 
-/*
- * Adiciona nos recursivamente na arvore. Cada no contem uma lista de
- * filhos. Se a proxima letra da palavra nao esta na lista, ela eh
- * adicionada.
- */
-void adicionaPalavra(ptno no, char *palavra) {
-    char primeiro = palavra[0];
-    ptno tn;
+- **Inserção de K = 100010.** O bit 1 de K é 1, e a pesquisa vai para a direita; o
+  nó seguinte testa o bit 3, que é 0, e a pesquisa chega a J = 100001. As chaves J e
+  K diferem primeiro no bit 5. A segunda descida passa pelos nós dos bits 1 e 3,
+  menores que 5, e chega ao nó externo de J, que é trocado por um nó que testa o
+  bit 5. Como o bit 5 de K é 1, K fica à direita, e J, à esquerda.
+- **Inserção de W = 110110.** A pesquisa testa os bits 1 (1, direita), 3 (0,
+  esquerda) e 5 (1, direita) e chega a K. As chaves K e W diferem primeiro no bit 2.
+  Agora a segunda descida para antes: o nó da direita da raiz testa o bit 3, maior
+  que 2, e o novo nó, que testa o bit 2, entra no lugar dele. O bit 2 de W é 1: W
+  fica à direita, e a subárvore antiga, cujas chaves têm todas o bit 2 igual a 0, à
+  esquerda.
 
-    /* Se o no corrente nao contem a letra, adiciona */
-    if (filho(no, primeiro) == NULL) {
-        no->temFilho = true;
-        tn = criaNo();
-        tn->prox = no->filhos;
-        no->filhos = tn;
-        /* Se a palavra tem mais letras, adiciona essas letras */
-        if (palavra[1] != '\0')
-            adicionaPalavra(tn, palavra + 1);
-        /* Se eh o ultimo caracter marca como fim de uma palavra */
-        else
-            tn->fimPalavra = true;
-        /* Para o no adicionado, guarda a letra */
-        tn->caracter = primeiro;
-    }
-    /* Se o no corrente ja contem a letra, adiciona o restante */
-    else if (palavra[1] != '\0')
-        adicionaPalavra(filho(no, primeiro), palavra + 1);
-    else
-        filho(no, primeiro)->fimPalavra = true;
-}
-```
+Note que a chave encontrada pela pesquisa não precisa ser a mais parecida com a nova:
+na inserção de W, a pesquisa chegou a K, mas o primeiro bit diferente é o mesmo para
+J, K e Q, porque todas as chaves de uma subárvore são iguais nos bits que nenhum nó
+acima testou.
 
-A função `adicionaPalavra` implementa a inclusão descrita na
-@sec-arvore-digital-definicao, de forma recursiva. Ela examina o primeiro caractere
-da palavra: se o nó corrente ainda não tem um filho para esse caractere, o filho é
-criado e posto no começo da lista de filhos; se a palavra tem mais caracteres, o
-restante (`palavra + 1`, o endereço do segundo caractere) é adicionado a partir do
-filho; caso contrário, o filho é marcado como fim de palavra. Se o filho já existe, a
-função simplesmente continua a partir dele com o restante da palavra, ou marca o
-filho como fim de palavra, se não houver mais caracteres.
+A **remoção** é mais simples. A pesquisa chega ao nó externo da chave, que é
+retirado. O nó interno acima dele fica com um só filho, o que não pode acontecer numa
+árvore PATRICIA, e também é retirado: o outro filho sobe para o seu lugar. Retirando Q
+da última árvore da figura, o nó do bit 3 desaparece, e o nó do bit 5, com J e K,
+passa a ser o filho esquerdo do nó do bit 2.
 
-```{.c #dig-busca}
-/* Lista de palavras, preenchida por obtemPalavras */
-char *listaPalavras[MAXPALAVRAS];
-int nPalavras = 0;
+::: {.simulador tipo="digital" modo="patricia" valores="B C H J Q" roteiro="inserir K W; remover Q"}
+**As inserções de K e W e a remoção de Q, passo a passo.** Cada nó interno mostra o
+índice do bit que testa. Em cada inserção, a descida chega a um nó externo, as duas
+chaves são comparadas bit a bit, e a segunda descida encontra o lugar do novo nó
+interno.
+:::
 
-int comparaPalavras(const void *a, const void *b) {
-    return strcmp(*(char * const *) a, *(char * const *) b);
-}
+## Implementação da árvore PATRICIA {#sec-patricia-implementacao}
 
-/* Preenche a lista de palavras da arvore. Chamada com a raiz,
-   o vetor car (para as letras do caminho) e tam = 0 */
-void obtemPalavras(ptno no, char *car, int tam) {
-    ptno f;
-    if (no->caracter != '\0')  /* a raiz nao tem caracter */
-        car[tam++] = no->caracter;
-    car[tam] = '\0';
-    /* Se o no marca o fim de uma palavra, guarda a palavra */
-    if (no->fimPalavra && nPalavras < MAXPALAVRAS) {
-        listaPalavras[nPalavras] = (char *) malloc(strlen(car) + 1);
-        strcpy(listaPalavras[nPalavras], car);
-        nPalavras++;
-    }
-    /* Se ainda restam letras, continua percorrendo a arvore */
-    if (no->temFilho)
-        for (f = no->filhos; f; f = f->prox)
-            obtemPalavras(f, car, tam);
-    /* Ordena a lista de palavras */
-    qsort(listaPalavras, nPalavras, sizeof(char *), comparaPalavras);
-}
+A implementação a seguir guarda chaves de `NBITS` bits, escritas como cadeias de
+caracteres `0` e `1`, cada uma com um nome de uma letra, como na @tbl-chaves-trie.
+Os dois tipos de nó usam a mesma estrutura: no nó interno, o campo `bit` tem o índice
+do bit testado, de 1 a `NBITS`, e `esq` e `dir` são os filhos; no nó externo, `bit`
+vale 0, e os campos `nome` e `k` guardam a chave. A função `bit(k, i)` devolve o
+$i$-ésimo bit da chave `k`, contado da esquerda para a direita.
 
-bool contemPalavra(ptno no, char *palavra) {
-    ptno f = filho(no, palavra[0]);
-    /* Se o no corrente nao contem a proxima letra, a palavra nao
-       esta na arvore */
-    if (f == NULL)
-        return false;
-    /* Se eh a ultima letra, verifica se o no marca fim de palavra */
-    else if (palavra[1] == '\0')
-        return f->fimPalavra;
-    /* Se tem mais letras, procura recursivamente as proximas */
-    else
-        return contemPalavra(f, palavra + 1);
-}
-```
-
-A função `obtemPalavras` percorre a árvore inteira, acumulando no vetor `car` os
-caracteres do caminho desde a raiz (`tam` é o número de caracteres já acumulados); ao
-passar por um nó marcado como fim de palavra, acrescenta uma cópia da palavra formada
-à lista. A raiz não tem caractere (o seu campo `caracter` vale o caractere nulo, que
-não é acrescentado). Como os filhos não estão em ordem alfabética na lista de cada
-nó, a lista de palavras é ordenada com a função `qsort` da biblioteca padrão, que
-recebe a função de comparação `comparaPalavras` (baseada em `strcmp`). Observe que a
-lista é uma variável global (`listaPalavras`, com `nPalavras` palavras): se a função
-for chamada duas vezes, as palavras serão acrescentadas de novo à mesma lista.
-
-A função `contemPalavra` é a pesquisa: ela segue, a partir da raiz, o ramo de cada
-caractere da palavra; se algum ramo não existe, a palavra não está na árvore; ao
-chegar ao último caractere, a resposta é a marca de fim de palavra do nó alcançado. A
-resposta é devolvida diretamente pelas chamadas recursivas, sem variável auxiliar.
-
-A estrutura `trie` apenas guarda a raiz, e as funções com o prefixo `trie` oferecem
-uma interface mais simples, que converte as palavras para minúsculas (função
-`minusculas`) antes de chamar as funções da árvore. O prefixo é necessário porque, em
-C, duas funções não podem ter o mesmo nome. O programa principal insere oito nomes,
-imprime a lista de palavras em ordem alfabética e verifica se a palavra "pedro" está
-na árvore (o programa escreve `true` ou `false`).
-
-```{.c .executavel inclui="dig-no dig-busca"}
+```{.c #pat-no}
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
-#include <stdbool.h>
 
-/*... incluir aqui as funcoes da arvore digital ...*/
+#define NBITS 6                 /* bits de cada chave */
 
-/* A trie guarda a raiz e converte as palavras para minusculas */
-struct trie {
-    ptno raiz;
+typedef struct pat *ptpat;
+struct pat {
+    int bit;                    /* interno: bit testado; externo: 0 */
+    ptpat esq, dir;             /* interno: os filhos */
+    char nome;                  /* externo: o nome da chave */
+    char k[NBITS + 1];          /* externo: os bits da chave */
 };
 
-void minusculas(char *dest, char *orig) {
-    int i;
-    for (i = 0; orig[i] && i < TAMPALAVRA - 1; i++)
-        dest[i] = tolower((unsigned char) orig[i]);
-    dest[i] = '\0';
+/* o bit i (de 1 a NBITS, da esquerda para a direita) de k */
+int bit(char *k, int i) {
+    return k[i - 1] - '0';
 }
 
-void trieInicia(struct trie *t) {
-    t->raiz = criaNo();
+ptpat externo(char nome, char *k) {
+    ptpat p = malloc(sizeof(struct pat));
+    p->bit = 0;
+    p->esq = p->dir = NULL;
+    p->nome = nome;
+    strcpy(p->k, k);
+    return p;
 }
 
-void trieAdicionaPalavra(struct trie *t, char *palavra) {
-    char p[TAMPALAVRA];
-    minusculas(p, palavra);
-    adicionaPalavra(t->raiz, p);
-}
-
-void trieObtemPalavras(struct trie *t) {
-    char car[TAMPALAVRA];
-    obtemPalavras(t->raiz, car, 0);
-}
-
-bool trieContemPalavra(struct trie *t, char *palavra) {
-    char p[TAMPALAVRA];
-    minusculas(p, palavra);
-    return contemPalavra(t->raiz, p);
-}
-
-int main(void) {
-    struct trie t;
-    int i;
-    trieInicia(&t);
-    trieAdicionaPalavra(&t, "luiz");
-    trieAdicionaPalavra(&t, "lucas");
-    trieAdicionaPalavra(&t, "eduardo");
-    trieAdicionaPalavra(&t, "pedro");
-    trieAdicionaPalavra(&t, "antonio");
-    trieAdicionaPalavra(&t, "carlos");
-    trieAdicionaPalavra(&t, "joao");
-    trieAdicionaPalavra(&t, "jose");
-
-    trieObtemPalavras(&t);
-    for (i = 0; i < nPalavras; i++)
-        printf("%s\n", listaPalavras[i]);
-    printf("%s\n", trieContemPalavra(&t, "pedro") ? "true" : "false");
-    return 0;
-}
-```
-
-Na árvore construída por esse programa, as palavras "luiz" e "lucas" compartilham os
-nós do prefixo "lu", e "joao" e "jose", os do prefixo "jo"; as demais palavras começam
-por letras diferentes e ocupam, cada uma, um ramo próprio a partir da raiz. A versão
-original desta implementação, em Java, está na @sec-java-digital.
-
-::: {.simulador tipo="digital" modo="palavras" valores="luiz lucas eduardo pedro antonio carlos joao jose" roteiro="listar; buscar pedro"}
-**A árvore do programa principal.** As oito palavras já foram inseridas; o roteiro
-faz `obtemPalavras`, que percorre a árvore e acrescenta à lista cada palavra
-terminada num nó marcado, e `contemPalavra("pedro")`.
-:::
-
-::: {.content-visible when-format="html"}
-No simulador a seguir, insira e pesquise as palavras que quiser e use Listar para
-obter a lista em ordem alfabética. Ele também serve para conferir o exercício 1.
-:::
-
-::: {.simulador tipo="digital" modo="palavras" controles="completo"}
-**Experimente.** Digite uma ou mais palavras e use Inserir (ou Enter), Buscar e
-Listar. Limpar esvazia a árvore.
-:::
-
-## Árvore PATRICIA
-
-Uma variação da árvore digital binária é a **árvore PATRICIA**, cujo nome é a sigla de
-*Practical Algorithm To Retrieve Information Coded In Alphanumeric* (algoritmo prático
-para recuperar informação codificada em alfanumérico) [@morrison1968; @ziviani1999]. Ela foi criada
-para resolver um inconveniente da *trie*: a inserção de uma nova chave que difere de
-uma chave existente apenas nos últimos bits exige a inclusão de uma longa sequência de
-nós internos com um único filho cada (veja a inserção da chave K na @fig-trie2).
-
-O problema é resolvido da seguinte forma: em vez de representar o caminho bit a bit,
-cada nó interno guarda apenas a **indicação de qual bit** deve ser testado para
-determinar o caminho a seguir na árvore. Os bits em que todas as chaves de uma
-subárvore são iguais simplesmente não são testados. A @fig-patricia1 apresenta a
-árvore PATRICIA construída a partir das chaves B, C, H, J e Q do exemplo anterior.
-
-![Árvore PATRICIA com as chaves B, C, H, J e Q. Cada nó interno (círculo) indica o bit a ser testado.](images/patricia1.png){#fig-patricia1 width=40%}
-
-Compare a @fig-patricia1 com a @fig-trie1: as chaves J = 100001 e Q = 101000, que na
-*trie* precisavam de três nós internos, agora são separadas por um único nó, que testa
-o terceiro bit, o primeiro em que elas diferem. Uma consequência é que, como alguns
-bits não são testados, a pesquisa termina sempre num nó externo, mas a chave
-encontrada nele precisa ser comparada com a chave procurada, para confirmar se são
-iguais.
-
-Para inserir a chave K = 100010 nessa árvore, o processo começa na raiz, que testa o
-primeiro bit. O primeiro bit da chave K é 1, logo a pesquisa prossegue pela direita.
-O nó seguinte testa o terceiro bit, que, na chave K, é 0; a pesquisa segue pela
-esquerda e chega ao nó externo da chave J. Ou seja, as chaves J e K têm o mesmo
-padrão de bits nas posições testadas, 1x0xxx. O novo nó interno é determinado pelo
-primeiro bit diferente entre as duas chaves (J = 100001 e K = 100010), que, neste
-caso, é o quinto bit. O quinto bit da chave J é 0, e ela fica à esquerda; o quinto bit
-de K é 1, e ela fica à direita. A árvore resultante está na @fig-patricia2.
-
-![Árvore PATRICIA após a inserção da chave K = 100010.](images/patricia2.png){#fig-patricia2 width=40%}
-
-A inserção da chave W = 110110 ilustra outra situação. A pesquisa é feita da mesma
-forma que no exemplo anterior: o primeiro bit de W é 1 (direita), o terceiro é 0
-(esquerda) e o quinto é 1 (direita); a pesquisa termina na chave K. As chaves K e W
-são então comparadas, para determinar o primeiro bit em que elas diferem, que, neste
-caso, é o segundo bit. Como o segundo bit vem antes do terceiro, o novo nó interno,
-que testa o bit 2, deve ser inserido entre os nós de índice 1 e 3, conforme a
-@fig-patricia3. O segundo bit de W é 1; por isso, W fica à direita do novo nó, e a
-subárvore que já existia, cujas chaves têm todas o segundo bit 0, fica à esquerda.
-
-![Árvore PATRICIA após a inserção da chave W = 110110.](images/patricia3.png){#fig-patricia3 width=40%}
-
-::: {.simulador tipo="digital" modo="patricia" valores="B C H J Q" roteiro="inserir K W"}
-**As inserções de K e W, passo a passo.** Cada nó interno mostra o índice do bit que
-testa. Em cada inserção, a descida chega a um nó externo, as duas chaves são
-comparadas bit a bit, e `insereEntre` desce de novo até o lugar do novo nó interno.
-:::
-
-Numa árvore PATRICIA, todo nó interno tem exatamente dois filhos. Por isso, uma árvore
-PATRICIA com $n$ chaves tem exatamente $n - 1$ nós internos, qualquer que seja o
-tamanho das chaves.
-
-## Implementação da árvore PATRICIA
-
-A implementação a seguir, em C, guarda chaves do tipo `char` [@ziviani1999]. Ela usa
-dois tipos de nó, representados pela mesma estrutura `patno`: o campo `externo` indica
-o tipo do nó. O nó interno usa os campos `index`, o índice do bit a testar, e `esq` e
-`dir`, os dois filhos; o nó externo usa apenas o campo `chave`. A raiz da árvore e o
-número de bits das chaves (`nbitsChave`) ficam em variáveis globais.
-
-```{.c #pat-no}
-typedef struct patno *ptpat;
-
-struct patno {
-    bool externo;              /* true: no externo; false: interno */
-    int index;                 /* no interno: bit a testar */
-    ptpat esq, dir;            /* no interno: filhos */
-    char chave;                /* no externo: chave */
-};
-
-ptpat raiz = NULL;
-int nbitsChave;
-
-int bit(int i, char k) {
-    int c, j;
-    if (i == 0)
-        return 0;
-    c = (unsigned char) k;
-    for (j = 1; j <= nbitsChave - i; j++)
-        c = c / 2;
-    return c % 2;
-}
-
-bool eExterno(ptpat p) {
-    return p->externo;
-}
-
-ptpat criaNoInt(int i, ptpat esq, ptpat dir) {
-    ptpat p = (ptpat) malloc(sizeof(struct patno));
-    p->externo = false;
-    p->index = i;
+ptpat interno(int i, ptpat esq, ptpat dir) {
+    ptpat p = malloc(sizeof(struct pat));
+    p->bit = i;
     p->esq = esq;
     p->dir = dir;
     return p;
 }
-
-ptpat criaNoExt(char k) {
-    ptpat p = (ptpat) malloc(sizeof(struct patno));
-    p->externo = true;
-    p->chave = k;
-    p->esq = p->dir = NULL;
-    return p;
-}
 ```
 
-A função `bit(i, k)` devolve o $i$-ésimo bit da chave `k`, contando da esquerda para a
-direita entre os `nbitsChave` bits menos significativos do código do caractere: ela
-divide o código por 2 tantas vezes quantas forem as posições à direita do bit desejado
-e devolve o resto da divisão por 2. A função `eExterno` verifica se um nó é externo,
-consultando o campo `externo`; as funções `criaNoInt` e `criaNoExt` criam os nós.
+Numa aplicação real, as chaves seriam números ou cadeias de caracteres, e a função
+`bit` extrairia o bit pedido com as operações de deslocamento e de "e" bit a bit
+(veja o Exercício 9). Só essa função mudaria.
 
-```{.c #pat-insere}
-void pesquisa(char k, ptpat t) {
+A função `desce` faz a pesquisa propriamente dita: segue os bits indicados pelos nós
+internos até um nó externo, que devolve. A `busca` compara a chave desse nó com a
+procurada. A `insere` usa `desce` para a primeira descida, acha o primeiro bit
+diferente e chama `insereentre` para a segunda descida. Como nas outras árvores do
+livro, as funções que mudam a árvore devolvem a nova raiz da subárvore.
+
+```{.c #pat-op}
+/* desce testando os bits de k e devolve o no externo alcancado */
+ptpat desce(ptpat t, char *k) {
     if (t == NULL)
-        printf("Elemento nao encontrado\n");
-    else if (eExterno(t)) {
-        if (t->chave == k)
-            printf("Elemento encontrado\n");
-        else
-            printf("Elemento nao encontrado\n");
-    } else if (bit(t->index, k) == 0)
-        pesquisa(k, t->esq);
+        return NULL;
+    while (t->bit != 0)
+        t = bit(k, t->bit) ? t->dir : t->esq;
+    return t;
+}
+
+int busca(ptpat t, char *k) {
+    ptpat p = desce(t, k);
+    return p != NULL && strcmp(p->k, k) == 0;
+}
+
+/* poe o novo no interno, que testa o bit i, no lugar certo */
+ptpat insereentre(ptpat t, char nome, char *k, int i) {
+    ptpat n;
+    if (t->bit == 0 || i < t->bit) {
+        n = externo(nome, k);
+        return bit(k, i) ? interno(i, t, n) : interno(i, n, t);
+    }
+    if (bit(k, t->bit))
+        t->dir = insereentre(t->dir, nome, k, i);
     else
-        pesquisa(k, t->dir);
+        t->esq = insereentre(t->esq, nome, k, i);
+    return t;
 }
 
-ptpat insereEntre(char k, ptpat t, int i) {
+ptpat insere(ptpat t, char nome, char *k) {
     ptpat p;
-    if (eExterno(t) || i < t->index) {
-        p = criaNoExt(k);
-        if (bit(i, k) == 1)
-            return criaNoInt(i, t, p);
-        else
-            return criaNoInt(i, p, t);
-    } else {
-        if (bit(t->index, k) == 1)
-            t->dir = insereEntre(k, t->dir, i);
-        else
-            t->esq = insereEntre(k, t->esq, i);
-        return t;
+    int i = 1;
+    if (t == NULL)
+        return externo(nome, k);
+    p = desce(t, k);
+    while (i <= NBITS && bit(k, i) == bit(p->k, i))
+        i++;                           /* primeiro bit diferente */
+    if (i > NBITS)
+        return t;                      /* k ja esta na arvore */
+    printf("  %c chega a %c, diferem no bit %d\n", nome, p->nome, i);
+    return insereentre(t, nome, k, i);
+}
+
+ptpat retira(ptpat t, char *k) {
+    ptpat f, o;
+    if (t == NULL)
+        return NULL;
+    if (t->bit == 0) {                 /* no externo */
+        if (strcmp(t->k, k) != 0)
+            return t;                  /* k nao esta na arvore */
+        free(t);
+        return NULL;
     }
+    if (bit(k, t->bit)) {
+        t->dir = retira(t->dir, k);
+        f = t->dir;
+        o = t->esq;
+    } else {
+        t->esq = retira(t->esq, k);
+        f = t->esq;
+        o = t->dir;
+    }
+    if (f == NULL) {                   /* t ficou com um so filho */
+        free(t);
+        return o;
+    }
+    return t;
 }
+```
 
-ptpat insere(char k, ptpat t) {
-    ptpat p;
+Em `insereentre`, o teste `i < t->bit` é o que encontra o lugar do novo nó: os índices
+crescem ao descer, e o novo nó, que testa o bit `i`, tem de ficar acima de qualquer nó
+que teste um bit maior. Em `retira`, a recursão desce pelo lado indicado pelo bit da
+chave; se o filho desse lado volta vazio, é porque era o nó externo retirado, e então
+o próprio nó interno `t` é liberado e substituído pelo outro filho, `o`. A mensagem
+impressa em `insere` serve apenas para acompanhar a execução.
+
+A função `mostra` escreve a árvore deitada, com a raiz à esquerda: os nós internos
+aparecem com o índice do bit entre parênteses, e os externos, com o nome e os bits da
+chave.
+
+```{.c #pat-util}
+/* a arvore deitada: internos com o bit testado, externos
+   com o nome e os bits da chave */
+void mostra(ptpat t, int nivel) {
     int i;
     if (t == NULL)
-        return criaNoExt(k);
-    else {
-        p = t;
-        while (!eExterno(p)) {
-            if (bit(p->index, k) == 1)
-                p = p->dir;
-            else
-                p = p->esq;
-        }
-        i = 1;
-        while (i <= nbitsChave && bit(i, k) == bit(i, p->chave))
-            i++;
-        if (i > nbitsChave) {
-            printf("Erro: chave ja esta na arvore\n");
-            return t;
-        } else
-            return insereEntre(k, t, i);
+        return;
+    mostra(t->dir, nivel + 1);
+    for (i = 0; i < nivel; i++)
+        printf("      ");
+    if (t->bit != 0)
+        printf("(%d)\n", t->bit);
+    else
+        printf("%c %s\n", t->nome, t->k);
+    mostra(t->esq, nivel + 1);
+}
+
+void destroi(ptpat t) {
+    if (t != NULL) {
+        destroi(t->esq);
+        destroi(t->dir);
+        free(t);
     }
 }
 ```
 
-A pesquisa desce pela árvore testando, em cada nó interno, o bit indicado; ao chegar a
-um nó externo, compara a chave guardada com a procurada.
+O programa principal lê os comandos `i`, `b` e `r` seguidos das chaves, no formato
+`B=010010`. A entrada repete os exemplos do texto: monta a primeira árvore da
+@fig-patricia-exemplo, insere K e W, pesquisa H e a chave 011111, que chega ao nó de
+H mas não é igual a ele, e retira Q. A versão em Java está na @sec-java-digital.
 
-A inserção segue os passos dos exemplos da seção anterior. A função `insere` primeiro
-desce pela árvore, como na pesquisa, até um nó externo; depois, compara a chave
-encontrada com a nova chave, bit a bit, para achar o índice `i` do primeiro bit em que
-elas diferem. Se não há diferença, a chave já está na árvore. Caso contrário, a
-função `insereEntre` desce de novo a partir da raiz, até encontrar um nó externo ou um
-nó interno que teste um bit de índice maior que `i`; é nesse ponto que entra o novo nó
-interno, que testa o bit `i`, com a nova chave de um lado e a subárvore antiga do
-outro, conforme o bit `i` da nova chave seja 1 ou 0. As duas funções devolvem a raiz
-da (sub)árvore depois da inserção, que é atribuída de volta ao ponteiro de onde a
-descida partiu, como em `raiz = insere('B', raiz)`.
+```{.c .executavel inclui="pat-no pat-op pat-util" entrada="i B=010010 C=010011 H=011000 J=100001 Q=101000\ni K=100010 W=110110\nb H=011000 X=011111\nr Q=101000"}
+//... incluir aqui as funcoes da arvore PATRICIA
 
-```{.c .executavel inclui="pat-no pat-insere"}
-#include <stdio.h>
-#include <stdlib.h>
-#include <stdbool.h>
-
-/*... incluir aqui as funcoes da arvore PATRICIA ...*/
-
-void escreveBinario(char k) {
-    int mask = 0x80;
-    int chave = (unsigned char) k;
+/* uma chave e escrita como B=010010 */
+int valida(char *s) {
     int i;
-    printf("[");
-    for (i = 0; i < 8; i++) {
-        if ((mask & chave) == mask)
-            printf("1");
-        else
-            printf("0");
-        mask = mask >> 1;
-    }
-    printf("]\n");
-}
-
-void inOrder(ptpat raiz, int nivel) {
-    int i;
-    if (raiz != NULL) {
-        if (!eExterno(raiz)) {
-            inOrder(raiz->dir, nivel + 1);
-            for (i = 0; i < nivel; i++)
-                printf("    ");
-            printf("%d\n", raiz->index);
-            inOrder(raiz->esq, nivel + 1);
-        } else {
-            for (i = 0; i < nivel; i++)
-                printf("    ");
-            printf("%c", raiz->chave);
-            escreveBinario(raiz->chave);
-        }
-    }
+    if (strlen(s) != NBITS + 2 || s[1] != '=')
+        return 0;
+    for (i = 2; s[i] != '\0'; i++)
+        if (s[i] != '0' && s[i] != '1')
+            return 0;
+    return 1;
 }
 
 int main(void) {
-    nbitsChave = 6;
-    raiz = insere('B', raiz);
-    raiz = insere('C', raiz);
-    raiz = insere('H', raiz);
-    raiz = insere('J', raiz);
-    raiz = insere('Q', raiz);
-    inOrder(raiz, 0);
+    ptpat T = NULL;
+    char pal[20], op = 'i';
+    while (scanf("%19s", pal) == 1) {
+        if (strlen(pal) == 1) {
+            op = pal[0];               /* i, b ou r */
+            continue;
+        }
+        if (!valida(pal))
+            continue;
+        if (op == 'i') {
+            printf("insere %s\n", pal);
+            T = insere(T, pal[0], pal + 2);
+        } else if (op == 'r') {
+            printf("retira %s\n", pal);
+            T = retira(T, pal + 2);
+        } else
+            printf("busca %s: %s\n", pal,
+                   busca(T, pal + 2) ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(T, 0);
+    destroi(T);
     return 0;
 }
 ```
 
-A função `inOrder` imprime a árvore deitada: os nós internos aparecem com o índice do
-bit testado, e os externos, com a chave e os 8 bits do seu código, escritos pela
-função `escreveBinario`. O programa principal prepara uma árvore para chaves de 6 bits
-e insere as chaves B, C, H, J e Q. A versão original desta implementação, em Java,
-está na @sec-java-digital.
-
-Atenção: o programa usa os 6 bits menos significativos do **código ASCII** de cada
-letra (por exemplo, B tem código 66, cujos 6 últimos bits são 000010), e não os
-códigos da @tbl-chaves-trie. Por isso, a árvore impressa pelo programa não é a da
-@fig-patricia1, embora seja construída pelo mesmo algoritmo:
-
-```text
-    Q[01010001]
-2
-            J[01001010]
-        5
-            H[01001000]
-    3
-            C[01000011]
-        6
-            B[01000010]
-```
-
-Com os códigos ASCII, Q é a única chave com o segundo bit igual a 1; por isso, a raiz
-testa o bit 2. Entre as demais, o bit 3 separa B e C (bit 0) de H e J (bit 1); o bit 5
-separa H de J; e o bit 6 separa B de C.
+As mensagens das inserções de K e W repetem o que foi feito à mão: K chega a J, e as
+duas diferem no bit 5; W chega a K, e as duas diferem no bit 2. Na árvore final,
+deitada, o nó do bit 5 aparece logo abaixo do nó do bit 2, no lugar do nó do bit 3,
+que saiu com Q.
 
 ::: {.content-visible when-format="html"}
-Nos simuladores a seguir, insira e pesquise chaves de 6 bits numa *trie* e numa árvore
-PATRICIA. Uma chave pode ser uma letra da @tbl-chaves-trie (ou A = 010001 e
+Nos simuladores a seguir, insira e pesquise chaves de 6 bits numa *trie* e numa
+árvore PATRICIA. Uma chave pode ser uma letra da @tbl-chaves-trie (ou A = 010001 e
 S = 101011, dos exercícios), uma sequência de 6 bits ou um nome seguido dos bits, como
 `K=100010`. Insira as mesmas chaves nos dois e compare o número de nós internos;
-use-os também para conferir os exercícios 4, 5 e 8.
+use-os também para conferir os exercícios.
 :::
 
 ::: {.simulador tipo="digital" modo="trie" controles="completo"}
@@ -667,56 +672,61 @@ Buscar. Limpar esvazia a árvore.
 
 ::: {.simulador tipo="digital" modo="patricia" controles="completo"}
 **Experimente com a árvore PATRICIA.** Digite uma ou mais chaves e use Inserir (ou
-Enter) e Buscar. Limpar esvazia a árvore.
+Enter), Buscar e Remover. Limpar esvazia a árvore.
 :::
 
 ## Exercícios
 
-1. Desenhe a árvore digital para o conjunto de chaves
-   $\{\mathit{sereia}, \mathit{serra}, \mathit{serie}, \mathit{seta}, \mathit{sol}\}$ e
-   indique os nós terminais.
-2. Implemente uma estrutura de dados e a rotina para buscar uma chave numa árvore
-   digital $m$-ária já construída, em que cada nó tem um vetor de $m$ ponteiros, um
-   para cada dígito do alfabeto.
-3. Na @fig-arvoredigital, quantos nós são visitados na pesquisa da chave *arara*? E na
-   pesquisa de *orro*, que não pertence a $S$?
-4. Insira, na *trie* da @fig-trie2, as chaves A = 010001 e S = 101011, desenhando a
-   árvore após cada inserção.
-5. Insira as mesmas chaves do exercício anterior na árvore PATRICIA da @fig-patricia3.
-   Compare o número de nós internos das duas árvores.
-6. Modifique a implementação da árvore digital para que a função `obtemPalavras` possa
-   ser chamada várias vezes sem repetir palavras na lista, e acrescente uma função que
-   remova uma palavra da árvore.
-7. Altere o programa principal da árvore PATRICIA para pesquisar as chaves B, Q e Z e
-   para inserir de novo a chave C. Explique as mensagens impressas.
-8. Por que, na árvore PATRICIA, a chave encontrada no nó externo precisa ser comparada
-   com a chave procurada? Isso também é necessário na *trie* da @fig-trie1? Justifique
-   com a pesquisa da chave 011111.
+1. Desenhe a árvore digital do conjunto de chaves
+   $\{\mathit{sereia}, \mathit{serra}, \mathit{serie}, \mathit{seta}, \mathit{sol}\}$,
+   indicando os nós terminais, e depois a sua representação filho–irmão. Quantos nós
+   tem a árvore?
+2. Na @fig-digital-exemplo, quantos nós são visitados na pesquisa da chave *arara*? E
+   na pesquisa de *orro*, que não pertence a $S$? Na representação filho–irmão,
+   quantas letras são comparadas em cada uma dessas pesquisas?
+3. Implemente a árvore digital com um vetor de 26 ponteiros em cada nó, um para cada
+   letra minúscula, com as funções de inserção, pesquisa e listagem. Compare o espaço
+   ocupado pelas duas representações para a árvore da @fig-digital-exemplo.
+4. Escreva a função `prefixo(T, p)`, que escreve, em ordem alfabética, todas as chaves
+   da árvore digital que começam com o prefixo `p`. Ela é a base do recurso de
+   completar palavras dos editores de texto.
+5. Insira, na *trie* da direita da @fig-trie-exemplo, as chaves A = 010001 e
+   S = 101011, desenhando a árvore após cada inserção.
+6. Insira as mesmas chaves do exercício anterior na última árvore da @fig-patricia-exemplo
+   e compare o número de nós internos da árvore PATRICIA e da *trie*.
+7. Na última árvore PATRICIA da @fig-patricia-exemplo, retire as chaves J e H, nessa
+   ordem, desenhando a árvore após cada remoção.
+8. Mostre que, na árvore PATRICIA, a chave encontrada no nó externo precisa ser
+   comparada com a chave procurada, usando a pesquisa da chave 011111 na primeira
+   árvore da @fig-patricia-exemplo. Por que a mesma comparação é necessária na *trie*
+   da @fig-trie-exemplo?
+9. Reescreva a implementação da árvore PATRICIA para chaves inteiras sem sinal de 16
+   bits, em que `bit(k, i)` é calculado com os operadores `>>` e `&` da linguagem C.
+10. Explique por que a forma da árvore digital, da *trie* e da árvore PATRICIA não
+    depende da ordem de inserção das chaves, ao contrário da árvore binária de busca.
 
 ## Atividades
 
-As atividades a seguir são projetos de programação mais longos que os exercícios, baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede um programa completo, que deve ser testado com entradas variadas.
+As atividades a seguir são projetos de programação mais longos que os exercícios,
+baseados nos trabalhos propostos nas disciplinas de Estrutura de Dados. Cada uma pede
+um programa completo, que deve ser testado com entradas variadas.
 
 <!-- Atividade: ED II, Atividade 11 (verificação ortográfica com árvore TRIE). -->
 
-**Atividade 1 — Um verificador ortográfico.** A árvore digital deste capítulo guarda
-cada nó com o caractere, a marca de fim de palavra e os ponteiros para o primeiro
-filho e para o próximo irmão, uma representação que economiza espaço em relação a um
-vetor de filhos com uma posição para cada letra do alfabeto. Use essa estrutura para
-construir um verificador ortográfico com as operações:
+**Atividade 1 — Um verificador ortográfico.** Use a árvore digital deste capítulo, na
+representação filho–irmão, para construir um verificador ortográfico com as operações:
 
-1. `carregaDicionario(nomeArquivo)`, que lê um arquivo com uma palavra por linha e
-   insere todas na árvore; use uma lista de palavras do português, como as que
-   acompanham os corretores ortográficos livres;
-2. `adicionaPalavra(palavra)` e `contemPalavra(palavra)`;
-3. `obtemPalavras(prefixo)`, que devolve, em ordem alfabética, todas as palavras do
-   dicionário que começam pelo prefixo, para sugerir palavras enquanto o usuário
-   digita;
-4. `geraDot1(nomeArquivo)` e `geraDot2(nomeArquivo)`, que desenham a árvore no
+1. `carrega(nomeArquivo)`, que lê um arquivo com uma palavra por linha e insere todas
+   na árvore; use uma lista de palavras do português, como as que acompanham os
+   corretores ortográficos livres;
+2. `insere(palavra)`, `busca(palavra)` e `retira(palavra)`;
+3. `prefixo(p)`, que escreve, em ordem alfabética, todas as palavras do dicionário
+   que começam pelo prefixo `p`, para sugerir palavras enquanto o usuário digita;
+4. `geradot1(nomeArquivo)` e `geradot2(nomeArquivo)`, que desenham a árvore no
    formato DOT do Graphviz (veja a atividade do @sec-arvores): a primeira como uma
    árvore com um filho para cada letra, com as arestas rotuladas pelas letras e os
-   nós de fim de palavra marcados com `*`, e a segunda com a representação real, com
-   os ponteiros para o filho e para o irmão.
+   nós terminais marcados com `*`, e a segunda com a representação real, com os
+   ponteiros para o filho e para o irmão.
 
 Teste os desenhos com um dicionário pequeno, como `casa`, `casado`, `cais`, `caco`,
 `bola`, `bobo`, `cai`, `boa`, `dado`, `dedo`, `dia` e `dias`. Depois, escreva um

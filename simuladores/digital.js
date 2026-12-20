@@ -11,12 +11,12 @@
 //      data-controles="roteiro|completo">
 //
 // Modos:
-//   palavras  árvore digital de caracteres, como as classes TrieNo e Trie do
-//             livro (adicionaPalavra, contemPalavra e obtemPalavras);
+//   palavras  árvore digital de caracteres, como a do livro (insere, busca,
+//             retira e lista);
 //   trie      árvore digital binária, com as chaves nos nós externos, como
 //             descrita no texto;
-//   patricia  árvore PATRICIA, como a classe Patricia do livro (insere,
-//             insereEntre e pesquisa).
+//   patricia  árvore PATRICIA, como a do livro (insere, insereentre, busca e
+//             retira).
 // Nos modos binários, uma chave é uma letra (código da tabela do livro, ou os
 // bits menos significativos do código ASCII, com data-codigo="ascii"), uma
 // sequência de bits ou nome=bits, por exemplo K=100010.
@@ -59,10 +59,10 @@
       this.quadro("Árvore vazia.");
     }
 
-    // ------------------------------------------------ palavras (TrieNo)
-    adicionaPalavra(w) {
+    // --------------------------------------------- palavras (árvore m-ária)
+    inserePalavra(w) {
       const n = this.nos, cam = { [this.raiz]: "caminho" };
-      this.quadro(`adicionaPalavra("${w}"): começa na raiz, com a primeira letra, '${w[0]}'.`,
+      this.quadro(`insere("${w}"): começa na raiz, com a primeira letra, '${w[0]}'.`,
         { [this.raiz]: "atual" }, {}, [linha("palavra", w, 0)]);
       let no = this.raiz;
       for (let i = 0; i < w.length; i++) {
@@ -91,22 +91,22 @@
       }
     }
 
-    contemPalavra(w) {
+    buscaPalavra(w) {
       const n = this.nos, cam = { [this.raiz]: "caminho" };
-      this.quadro(`contemPalavra("${w}"): segue, a partir da raiz, o ramo de cada letra.`,
+      this.quadro(`busca("${w}"): segue, a partir da raiz, o ramo de cada letra.`,
         { [this.raiz]: "atual" }, {}, [linha("palavra", w, 0)]);
       let no = this.raiz;
       for (let i = 0; i < w.length; i++) {
         const c = w[i], f = n[no].f[c];
         if (f == null) {
-          this.quadro(`O nó não tem o filho '${c}': "${w}" não está na árvore (false).`,
+          this.quadro(`O nó não tem o filho '${c}': "${w}" não está na árvore.`,
             Object.assign({}, cam, { [no]: "remover" }), {}, [linha("palavra", w, i)]);
           return;
         }
         if (i === w.length - 1) {
           this.quadro(n[f].fim
-            ? `'${c}' é a última letra, e o nó está marcado como fim de palavra: "${w}" está na árvore (true).`
-            : `'${c}' é a última letra, mas o nó não está marcado como fim de palavra: "${w}" é só prefixo de outras palavras (false).`,
+            ? `'${c}' é a última letra, e o nó está marcado como fim de palavra: "${w}" está na árvore.`
+            : `'${c}' é a última letra, mas o nó não está marcado como fim de palavra: "${w}" é só prefixo de outras palavras.`,
           Object.assign({}, cam, { [f]: n[f].fim ? "achado" : "remover" }), {}, [linha("palavra", w, i)]);
           return;
         }
@@ -117,20 +117,57 @@
       }
     }
 
-    obtemPalavras() {
+    listaPalavras() {
       const n = this.nos, lista = [], vis = {};
-      this.quadro("obtemPalavras: percorre a árvore inteira, acumulando as letras do caminho; " +
-        "cada nó marcado como fim de palavra acrescenta uma palavra à lista.", {});
+      this.quadro("lista: percorre a árvore, com os filhos de cada nó em ordem alfabética, acumulando as " +
+        "letras do caminho; cada nó marcado como fim de palavra escreve uma palavra.", {});
       const vai = (no, s) => {
         vis[no] = "visitado";
         if (n[no].fim) {
           lista.push(s);
-          this.quadro(`Fim de palavra: "${s}" entra na lista.`, Object.assign({}, vis, { [no]: "achado" }));
+          this.quadro(`Fim de palavra: escreve "${s}".`, Object.assign({}, vis, { [no]: "achado" }));
         }
         Object.keys(n[no].f).sort().forEach((c) => vai(n[no].f[c], s + c));
       };
       vai(this.raiz, "");
-      this.quadro(lista.length ? `A lista, em ordem alfabética: ${lista.join(", ")}.` : "A árvore não tem palavras.", {});
+      this.quadro(lista.length ? `As palavras, em ordem alfabética: ${lista.join(", ")}.` : "A árvore não tem palavras.", {});
+    }
+
+    retiraPalavra(w) {
+      const n = this.nos, cam = { [this.raiz]: "caminho" }, pais = [this.raiz];
+      this.quadro(`retira("${w}"): segue, a partir da raiz, o ramo de cada letra.`,
+        { [this.raiz]: "atual" }, {}, [linha("palavra", w, 0)]);
+      let no = this.raiz;
+      for (let i = 0; i < w.length; i++) {
+        const f = n[no].f[w[i]];
+        if (f == null) {
+          this.quadro(`O nó não tem o filho '${w[i]}': "${w}" não está na árvore, e nada muda.`,
+            Object.assign({}, cam, { [no]: "remover" }), {}, [linha("palavra", w, i)]);
+          return;
+        }
+        cam[f] = "caminho"; pais.push(f); no = f;
+      }
+      if (!n[no].fim) {
+        this.quadro(`O nó de "${w}" não está marcado como fim de palavra: "${w}" não está na árvore, e nada muda.`,
+          Object.assign({}, cam, { [no]: "remover" }), {}, [linha("palavra", w, w.length - 1)]);
+        return;
+      }
+      n[no].fim = false;
+      this.quadro(`O nó de "${w}" deixa de ser fim de palavra.`, Object.assign({}, cam, { [no]: "mudou" }), {},
+        [linha("palavra", w, w.length - 1)]);
+      for (let i = w.length; i >= 1; i--) {
+        const f = pais[i], pai = pais[i - 1];
+        if (n[f].fim || Object.keys(n[f].f).length) {
+          this.quadro(`Na volta da recursão, o nó '${n[f].c}' ` + (n[f].fim ? "é fim de outra palavra" : "ainda tem filhos") +
+            ` e fica na árvore; os nós acima dele também ficam.`, { [f]: "atual" });
+          return;
+        }
+        this.quadro(`Na volta da recursão, o nó '${n[f].c}' não é fim de palavra e não tem filhos: ele é liberado.`,
+          { [f]: "remover" });
+        delete n[pai].f[n[f].c];
+        delete n[f];
+      }
+      this.quadro(`"${w}" foi retirada.`, {});
     }
 
     // ------------------------------------------- trie (árvore digital binária)
@@ -211,14 +248,14 @@
       [linha(k.nome, k.b, -1), linha(x.nome, x.b, -1)]);
     }
 
-    // --------------------------------------------------- PATRICIA (Java)
+    // ------------------------------------------------------------ PATRICIA
     bit(i, k) { return i === 0 ? "0" : k.b[i - 1]; }
 
     insere(k) {
       const n = this.nos, L = (i) => [linha(k.nome, k.b, -1, i > 0 ? { [i - 1]: "atual" } : {})];
       if (this.raiz == null) {
         this.raiz = this.novo({ x: true, nome: k.nome, b: k.b });
-        this.quadro(`insere(${k.nome}): a árvore está vazia, e criaNoExt(${k.nome}) é a raiz.`, { [this.raiz]: "novo" }, {}, L(0));
+        this.quadro(`insere(${k.nome}): a árvore está vazia, e o nó externo de ${k.nome} é a raiz.`, { [this.raiz]: "novo" }, {}, L(0));
         return;
       }
       this.quadro(`insere(${k.nome}): primeiro, desce pela árvore como na pesquisa, até um nó externo.`, {}, {}, L(0));
@@ -235,13 +272,13 @@
       let i = 1;
       while (i <= this.nbits && this.bit(i, k) === this.bit(i, x)) i++;
       if (i > this.nbits) {
-        this.quadro(`${k.nome} e ${x.nome} são iguais em todos os bits: "Erro: chave ja esta na arvore".`,
+        this.quadro(`${k.nome} e ${x.nome} são iguais em todos os bits: a chave já está na árvore, e nada muda.`,
           Object.assign({}, cam, { [p]: "achado" }), {}, [linha(k.nome, k.b, -1), linha(x.nome, x.b, -1)]);
         return;
       }
       const comp = [linha(k.nome, k.b, -1, { [i - 1]: "difere" }), linha(x.nome, x.b, -1, { [i - 1]: "difere" })];
       this.quadro(`Chegou ao nó externo de ${x.nome}. Comparando ${k.nome} e ${x.nome} bit a bit, o primeiro bit ` +
-        `diferente é o ${i}. insereEntre(${k.nome}, raiz, ${i}) desce de novo, a partir da raiz, para achar o lugar ` +
+        `diferente é o ${i}. insereentre(raiz, ${k.nome}, ${i}) desce de novo, a partir da raiz, para achar o lugar ` +
         `do novo nó interno.`, Object.assign({}, cam, { [p]: "remover" }), {}, comp);
       this.insereEntre(k, this.raiz, i, null, null, {}, comp);
     }
@@ -268,7 +305,7 @@
 
     pesquisa(k) {
       const n = this.nos, L = (i) => [linha(k.nome, k.b, -1, i > 0 ? { [i - 1]: "atual" } : {})];
-      if (this.raiz == null) { this.quadro(`pesquisa(${k.nome}): a árvore está vazia, "Elemento nao encontrado".`, {}, {}, L(0)); return; }
+      if (this.raiz == null) { this.quadro(`busca(${k.nome}): a árvore está vazia, e ${k.nome} não está nela.`, {}, {}, L(0)); return; }
       let t = this.raiz;
       const cam = {};
       while (!n[t].x) {
@@ -280,8 +317,43 @@
       }
       const x = n[t], ok = x.b === k.b;
       this.quadro(`Chegou ao nó externo de ${x.nome}, e a chave guardada é comparada com ${k.nome}: ` +
-        (ok ? `são iguais, "Elemento encontrado".` : `são diferentes, "Elemento nao encontrado".`),
+        (ok ? `são iguais: ${k.nome} está na árvore.` : `são diferentes: ${k.nome} não está na árvore.`),
       Object.assign({}, cam, { [t]: ok ? "achado" : "remover" }), {}, [linha(k.nome, k.b, -1), linha(x.nome, x.b, -1)]);
+    }
+
+    retira(k) {
+      const n = this.nos, L = (i) => [linha(k.nome, k.b, -1, i > 0 ? { [i - 1]: "atual" } : {})];
+      if (this.raiz == null) { this.quadro(`retira(${k.nome}): a árvore está vazia.`, {}, {}, L(0)); return; }
+      this.quadro(`retira(${k.nome}): desce pela árvore como na busca, até um nó externo.`, {}, {}, L(0));
+      let t = this.raiz, pai = null, avo = null;
+      const cam = {};
+      while (!n[t].x) {
+        const b = this.bit(n[t].index, k), f = b === "1" ? n[t].d : n[t].e;
+        cam[t] = "caminho";
+        this.quadro(`O nó testa o bit ${n[t].index}; o bit ${n[t].index} de ${k.nome} é ${b}: segue pela ${lado(b)}.`,
+          Object.assign({}, cam, { [f]: "atual" }), {}, L(n[t].index));
+        avo = pai; pai = t; t = f;
+      }
+      const x = n[t];
+      if (x.b !== k.b) {
+        this.quadro(`Chegou ao nó externo de ${x.nome}, que tem outra chave: ${k.nome} não está na árvore, e nada muda.`,
+          Object.assign({}, cam, { [t]: "remover" }), {}, [linha(k.nome, k.b, -1), linha(x.nome, x.b, -1)]);
+        return;
+      }
+      if (pai == null) {
+        this.quadro(`O nó externo de ${x.nome} é a raiz: ele é liberado, e a árvore fica vazia.`, { [t]: "remover" });
+        delete n[t]; this.raiz = null;
+        this.quadro(`${k.nome} foi retirada.`, {});
+        return;
+      }
+      const irmao = n[pai].e === t ? n[pai].d : n[pai].e;
+      this.quadro(`Chegou ao nó externo de ${x.nome}, que é liberado. O nó interno acima dele, que testa o bit ` +
+        `${n[pai].index}, fica com um só filho e também é liberado: o outro filho sobe para o seu lugar.`,
+      Object.assign({}, cam, { [t]: "remover", [pai]: "remover", [irmao]: "atual" }));
+      if (avo == null) this.raiz = irmao;
+      else if (n[avo].e === pai) n[avo].e = irmao; else n[avo].d = irmao;
+      delete n[t]; delete n[pai];
+      this.quadro(`${k.nome} foi retirada.`, { [irmao]: "mudou" });
     }
   }
 
@@ -450,16 +522,18 @@
     const aplica = (g, lista) => {
       for (const [op, x] of lista) {
         if (op === "limpar") { g.limpar(); continue; }
-        if (op === "listar") { if (modo === "palavras") g.obtemPalavras(); continue; }
+        if (op === "listar") { if (modo === "palavras") g.listaPalavras(); continue; }
         if (modo === "palavras") {
           const w = String(x).toLowerCase();
-          if (op === "inserir") g.adicionaPalavra(w); else if (op === "buscar") g.contemPalavra(w);
+          if (op === "inserir") g.inserePalavra(w); else if (op === "buscar") g.buscaPalavra(w);
+          else if (op === "remover") g.retiraPalavra(w);
           continue;
         }
         const k = chave(String(x));
         if (k.erro) { g.quadro(k.erro); continue; }
         if (modo === "trie") { if (op === "inserir") g.insereTrie(k); else if (op === "buscar") g.pesquisaTrie(k); }
         else if (op === "inserir") g.insere(k); else if (op === "buscar") g.pesquisa(k);
+        else if (op === "remover") g.retira(k);
       }
     };
 
@@ -494,6 +568,7 @@
         };
         botao(f, "Inserir", faz("inserir"), "sim-principal");
         botao(f, "Buscar", faz("buscar"));
+        if (modo !== "trie") botao(f, "Remover", faz("remover"));
         if (modo === "palavras") botao(f, "Listar", () => executa([["listar"]], true));
         el("span", "sim-sep", "|", f);
         botao(f, "Limpar", () => executa([["limpar"]], true));

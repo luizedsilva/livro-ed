@@ -1,352 +1,327 @@
 ## Árvores digitais {#sec-java-digital}
 
-Implementação em Java da árvore digital e da árvore PATRICIA do @sec-arvore-digital.
+Versões em Java da árvore digital e da árvore PATRICIA do @sec-arvore-digital. Com a
+mesma entrada, cada programa escreve exatamente as mesmas linhas que o programa
+correspondente em C.
 
-<!-- Revisar: foram feitas pequenas alterações no código original: new ArrayList()
-virou new ArrayList<>() (tipo genérico), os métodos estáticos de TrieNo passaram a
-ser chamados pelo nome da classe, e contemPalavra, na classe Trie, passou a converter
-a palavra para minúsculas, como já fazia adicionaPalavra; sem isso, contemPalavra
-("Pedro") daria falso para uma palavra inserida como "Pedro". Depois, para seguir a
-orientação a objetos, obtemPalavras e contemPalavra deixaram de ser estáticos (são
-chamados no nó: raiz.obtemPalavras(...)), e os campos estáticos listaPalavras e
-temPalavra foram retirados: a lista é criada em Trie.obtemPalavras e passada como
-parâmetro, e contemPalavra devolve o resultado da chamada recursiva. -->
+### A árvore digital
 
-A classe `TrieNo`, com os atributos do nó e o método `adicionaPalavra`:
-
-```java
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-class TrieNo {
-
-    // Variaveis usadas no metodo adicionaPalavra
-    private boolean fimPalavra;
-    private boolean temFilho;
-    private char caracter;
-    private Map<Character, TrieNo> filhos = new HashMap<>();
-
-    public TrieNo() {
-        temFilho = false;
-        fimPalavra = false;
-    }
-
-    public TrieNo(String word) {
-        this();
-        adicionaPalavra(word);
-    }
-
-    /*
-     * Adiciona Nos recursivamente na arvore. Cada No contem um mapa de
-     * letras. Se a proxima letra da palavra nao esta no mapa, ela eh
-     * adicionada.
-     */
-    public void adicionaPalavra(String palavra) {
-
-        char primeiro = palavra.charAt(0);
-
-        // Se o no corrente nao contem a letra, adiciona.
-        if (filhos.get(primeiro) == null) {
-            this.temFilho = true;
-            TrieNo tn = new TrieNo();
-            filhos.put(primeiro, tn);
-            // Se a palavra tem mais letras, adiciona essas letras
-            if (palavra.length() > 1) {
-                tn.adicionaPalavra(palavra.substring(1));
-            } // Se eh o ultimo caracter marca como fim de uma palavra
-            else {
-                tn.fimPalavra = true;
-            }
-            // Para o no adicionado, guarda a letra para futuras referencias.
-            tn.caracter = primeiro;
-        } // Se o no corrente ja contem a letra, adiciona o restante da palavra
-        else if (palavra.length() > 1) {
-            filhos.get(primeiro).adicionaPalavra(palavra.substring(1));
-        } else {
-            filhos.get(primeiro).fimPalavra = true;
-        }
-    }
-```
-
-<!-- Revisar: no original, quando o filho já existia e a palavra tinha só uma
-letra, adicionaPalavra era chamado com a string vazia, e charAt(0) lançava
-StringIndexOutOfBoundsException (por exemplo, ao inserir "es" depois de "esse").
-Foi acrescentado o caso else que apenas marca o filho como fim de palavra. -->
-
-Os métodos `obtemPalavras` e `contemPalavra` da classe `TrieNo`:
+A classe `ArvoreDigital` guarda a lista dos filhos da raiz. O nó, a classe interna
+`No`, tem a letra, a marca de fim de chave e os ponteiros para o primeiro filho e
+para o próximo irmão, como a `struct no` em C. Os métodos recursivos são estáticos e
+privados, e recebem a chave inteira e a posição `i` do dígito atual, no lugar do
+ponteiro `s + 1` usado em C. A retirada não precisa liberar os nós: o coletor de lixo
+faz isso.
 
 ```java
-    // Adiciona a lista as palavras da Trie a partir deste no.
-    // Chamado na raiz com valores em branco
-    public void obtemPalavras(String car, List<String> listaPalavras) {
+public class ArvoreDigital {
 
-        car += caracter;
-        // Percorre a Trie adicionando caracteres ao string ate que uma
-        // palavra eh encontrada.
-        if (fimPalavra) {
-            listaPalavras.add(car.trim());
-        }
-        // Se ainda restam letras, continua percorrendo a Trie.
-        if (temFilho) {
-            for (Character c : filhos.keySet()) {
-                filhos.get(c).obtemPalavras(car, listaPalavras);
-            }
+    private static class No {
+        char c;                    /* o digito (letra) do ramo */
+        boolean fim;               /* uma chave termina aqui */
+        No filho;                  /* o primeiro filho */
+        No irmao;                  /* o proximo irmao, em ordem */
+
+        No(char c) {
+            this.c = c;
         }
     }
 
-    public boolean contemPalavra(String palavra) {
+    private No raiz = null;        /* a lista dos filhos da raiz */
 
-        char letter = palavra.charAt(0);
-        TrieNo filho = filhos.get(letter);
-        // Se o no corrente nao contem a proxima letra, a palavra nao esta
-        // na lista.
-        if (filho == null) {
-            return false;
-        } // Se eh ultima letra da palavra, verifica se o no esta marcado
-          // com fimPalavra.
-        else if (palavra.length() == 1) {
-            return filho.fimPalavra;
-        } // Se tem mais letras, procura recursivamente as proximas letras
-        else {
-            return filho.contemPalavra(palavra.substring(1));
+    /* l: lista de irmaos; s: a chave; i: o digito atual */
+    private static No insere(No l, String s, int i) {
+        char c = s.charAt(i);
+        if (l == null || c < l.c) {        /* falta o ramo c */
+            No n = new No(c);
+            n.irmao = l;
+            l = n;
+        } else if (c > l.c) {
+            l.irmao = insere(l.irmao, s, i);
+            return l;
         }
+        if (i == s.length() - 1)           /* l.c == c */
+            l.fim = true;
+        else
+            l.filho = insere(l.filho, s, i + 1);
+        return l;
+    }
+
+    private static boolean busca(No l, String s, int i) {
+        char c = s.charAt(i);
+        while (l != null && l.c < c)
+            l = l.irmao;
+        if (l == null || l.c != c)
+            return false;                  /* falta o ramo c */
+        if (i == s.length() - 1)
+            return l.fim;
+        return busca(l.filho, s, i + 1);
+    }
+
+    private static No retira(No l, String s, int i) {
+        char c = s.charAt(i);
+        if (l == null || c < l.c)
+            return l;                      /* s nao esta na arvore */
+        if (c > l.c) {
+            l.irmao = retira(l.irmao, s, i);
+            return l;
+        }
+        if (i == s.length() - 1)
+            l.fim = false;
+        else
+            l.filho = retira(l.filho, s, i + 1);
+        if (!l.fim && l.filho == null)     /* o no ficou inutil */
+            return l.irmao;
+        return l;
+    }
+
+    public void insere(String s) {
+        raiz = insere(raiz, s, 0);
+    }
+
+    public boolean busca(String s) {
+        return busca(raiz, s, 0);
+    }
+
+    public void retira(String s) {
+        raiz = retira(raiz, s, 0);
+    }
+
+    /* as chaves em ordem; pal guarda as letras do caminho */
+    private static void lista(No l, StringBuilder pal) {
+        for (; l != null; l = l.irmao) {
+            pal.append(l.c);
+            if (l.fim)
+                System.out.print(" " + pal);
+            lista(l.filho, pal);
+            pal.setLength(pal.length() - 1);
+        }
+    }
+
+    public void lista() {
+        lista(raiz, new StringBuilder());
+    }
+
+    /* um no por linha, com * nos terminais */
+    private static void mostra(No l, int nivel) {
+        for (; l != null; l = l.irmao) {
+            for (int i = 0; i < nivel; i++)
+                System.out.print("  ");
+            System.out.println(l.c + (l.fim ? "*" : ""));
+            mostra(l.filho, nivel + 1);
+        }
+    }
+
+    public void mostra() {
+        mostra(raiz, 0);
+    }
+
+    private static int conta(No l) {
+        int n = 0;
+        for (; l != null; l = l.irmao)
+            n += 1 + conta(l.filho);
+        return n;
+    }
+
+    public int conta() {
+        return conta(raiz);
     }
 }
 ```
 
-A classe `Trie` e o programa principal (classe `TrieTexto`):
+O programa `Palavras` lê as linhas de comandos como o programa em C:
 
 ```java
-class Trie {
-    private TrieNo raiz;
-    private List<String> listaPalavras;
+import java.util.Scanner;
 
-    public Trie() {
-        raiz = new TrieNo();
-    }
-
-    public Trie(String palavra) {
-        this();
-        this.adicionaPalavra(palavra);
-    }
-
-    public void adicionaPalavra(String palavra) {
-        raiz.adicionaPalavra(palavra.toLowerCase());
-    }
-
-    // Retorna a lista ordenada de palavras da Trie
-    public List<String> obtemPalavras() {
-        listaPalavras = new ArrayList<>();
-        raiz.obtemPalavras("", listaPalavras);
-        Collections.sort(listaPalavras);
-        return listaPalavras;
-    }
-
-    public boolean contemPalavra(String word) {
-        return raiz.contemPalavra(word.toLowerCase());
-    }
-}
-
-public class TrieTexto {
+public class Palavras {
+    static final int MAXPAL = 50;
 
     public static void main(String[] args) {
-        Trie t = new Trie();
-        t.adicionaPalavra("luiz");
-        t.adicionaPalavra("lucas");
-        t.adicionaPalavra("eduardo");
-        t.adicionaPalavra("pedro");
-        t.adicionaPalavra("antonio");
-        t.adicionaPalavra("carlos");
-        t.adicionaPalavra("joao");
-        t.adicionaPalavra("jose");
-
-        for (String s : t.obtemPalavras()) {
-            System.out.println(s);
+        ArvoreDigital arv = new ArvoreDigital();
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextLine()) {
+            String[] pal = in.nextLine().trim().split("\\s+");
+            if (pal[0].isEmpty())
+                continue;
+            char op = pal[0].charAt(0);    /* i, b ou r */
+            for (int j = 1; j < pal.length; j++) {
+                String s = pal[j];
+                if (s.length() > MAXPAL)
+                    continue;
+                if (op == 'i')
+                    arv.insere(s);
+                else if (op == 'r')
+                    arv.retira(s);
+                else
+                    System.out.printf("busca %s: %s\n", s,
+                            arv.busca(s) ? "achou" : "nao achou");
+            }
         }
-        System.out.println(t.contemPalavra("pedro"));
+        arv.mostra();
+        System.out.print("chaves:");
+        arv.lista();
+        System.out.printf("\n%d nos\n", arv.conta());
     }
 }
 ```
 
-<!-- Revisar: no método pesquisa, foi acrescentado o teste (t == null) para a árvore
-vazia, que antes gerava NullPointerException. -->
+### A árvore PATRICIA
 
-A classe `Patricia`, com os tipos de nó e os métodos `bit`, `eExterno`, `criaNoInt` e `criaNoExt`:
+A classe `ArvorePatricia` tem dois construtores para o nó, um para o nó externo e
+outro para o interno. As chaves são cadeias de `NBITS` caracteres `0` e `1`.
 
 ```java
-public class Patricia {
+public class ArvorePatricia {
+    static final int NBITS = 6;            /* bits de cada chave */
 
-    private static abstract class PatNo { }
+    private static class No {
+        int bit;              /* interno: bit testado; externo: 0 */
+        No esq, dir;               /* interno: os filhos */
+        char nome;                 /* externo: o nome da chave */
+        String k;                  /* externo: os bits da chave */
 
-    private static class PatNoInt extends PatNo {
-        int index;
-        PatNo esq, dir;
+        No(char nome, String k) {          /* no externo */
+            this.nome = nome;
+            this.k = k;
+        }
+
+        No(int i, No esq, No dir) {        /* no interno */
+            bit = i;
+            this.esq = esq;
+            this.dir = dir;
+        }
     }
 
-    private static class PatNoExt extends PatNo {
-        char chave;
+    private No raiz = null;
+
+    /* o bit i (de 1 a NBITS, da esquerda para a direita) de k */
+    private static int bit(String k, int i) {
+        return k.charAt(i - 1) - '0';
     }
 
-    private PatNo raiz;
-    private int nbitsChave;
-
-    private int bit(int i, char k) {
-        if (i == 0) return 0;
-        int c = (int) k;
-        for (int j = 1; j <= this.nbitsChave - i; j++) c = c / 2;
-        return c % 2;
+    /* desce testando os bits de k e devolve o no externo */
+    private No desce(String k) {
+        No t = raiz;
+        if (t == null)
+            return null;
+        while (t.bit != 0)
+            t = bit(k, t.bit) == 1 ? t.dir : t.esq;
+        return t;
     }
 
-    private boolean eExterno(PatNo p) {
-        Class<?> classe = p.getClass();
-        return classe.getName().equals(PatNoExt.class.getName());
+    public boolean busca(String k) {
+        No p = desce(k);
+        return p != null && p.k.equals(k);
     }
 
-    private PatNo criaNoInt(int i, PatNo esq, PatNo dir) {
-        PatNoInt p = new PatNoInt();
-        p.index = i;
-        p.esq = esq;
-        p.dir = dir;
-        return p;
+    /* poe o novo no interno, que testa o bit i, no lugar certo */
+    private static No insereentre(No t, char nome, String k, int i) {
+        if (t.bit == 0 || i < t.bit) {
+            No n = new No(nome, k);
+            return bit(k, i) == 1 ? new No(i, t, n) : new No(i, n, t);
+        }
+        if (bit(k, t.bit) == 1)
+            t.dir = insereentre(t.dir, nome, k, i);
+        else
+            t.esq = insereentre(t.esq, nome, k, i);
+        return t;
     }
 
-    private PatNo criaNoExt(char k) {
-        PatNoExt p = new PatNoExt();
-        p.chave = k;
-        return p;
+    public void insere(char nome, String k) {
+        if (raiz == null) {
+            raiz = new No(nome, k);
+            return;
+        }
+        No p = desce(k);
+        int i = 1;
+        while (i <= NBITS && bit(k, i) == bit(p.k, i))
+            i++;                       /* primeiro bit diferente */
+        if (i > NBITS)
+            return;                        /* k ja esta na arvore */
+        System.out.printf("  %c chega a %c, diferem no bit %d\n",
+                nome, p.nome, i);
+        raiz = insereentre(raiz, nome, k, i);
     }
+
+    private static No retira(No t, String k) {
+        No f, o;
+        if (t == null)
+            return null;
+        if (t.bit == 0)                    /* no externo */
+            return t.k.equals(k) ? null : t;
+        if (bit(k, t.bit) == 1) {
+            t.dir = retira(t.dir, k);
+            f = t.dir;
+            o = t.esq;
+        } else {
+            t.esq = retira(t.esq, k);
+            f = t.esq;
+            o = t.dir;
+        }
+        return f == null ? o : t;          /* t com um so filho sai */
+    }
+
+    public void retira(String k) {
+        raiz = retira(raiz, k);
+    }
+
+    private static void mostra(No t, int nivel) {
+        if (t == null)
+            return;
+        mostra(t.dir, nivel + 1);
+        for (int i = 0; i < nivel; i++)
+            System.out.print("      ");
+        if (t.bit != 0)
+            System.out.printf("(%d)\n", t.bit);
+        else
+            System.out.printf("%c %s\n", t.nome, t.k);
+        mostra(t.esq, nivel + 1);
+    }
+
+    public void mostra() {
+        mostra(raiz, 0);
+    }
+}
 ```
 
-Os métodos `pesquisa`, `insereEntre` e `insere`:
+O programa `Chaves` lê as chaves no formato `B=010010`:
 
 ```java
-    private void pesquisa(char k, PatNo t) {
-        if (t == null) {
-            System.out.println("Elemento nao encontrado");
-        } else if (this.eExterno(t)) {
-            PatNoExt aux = (PatNoExt) t;
-            if (aux.chave == k) System.out.println("Elemento encontrado");
-            else System.out.println("Elemento nao encontrado");
-        } else {
-            PatNoInt aux = (PatNoInt) t;
-            if (this.bit(aux.index, k) == 0) pesquisa(k, aux.esq);
-            else pesquisa(k, aux.dir);
-        }
+import java.util.Scanner;
+
+public class Chaves {
+
+    /* uma chave e escrita como B=010010 */
+    static boolean valida(String s) {
+        return s.matches("[^=]=[01]{" + ArvorePatricia.NBITS + "}");
     }
-
-    private PatNo insereEntre(char k, PatNo t, int i) {
-        PatNoInt aux = null;
-        if (!this.eExterno(t)) aux = (PatNoInt) t;
-        if (this.eExterno(t) || (i < aux.index)) {
-            PatNo p = this.criaNoExt(k);
-            if (this.bit(i, k) == 1) return this.criaNoInt(i, t, p);
-            else return this.criaNoInt(i, p, t);
-        } else {
-            if (this.bit(aux.index, k) == 1)
-                aux.dir = this.insereEntre(k, aux.dir, i);
-            else
-                aux.esq = this.insereEntre(k, aux.esq, i);
-            return aux;
-        }
-    }
-
-    private PatNo insere(char k, PatNo t) {
-        if (t == null) return this.criaNoExt(k);
-        else {
-            PatNo p = t;
-            while (!this.eExterno(p)) {
-                PatNoInt aux = (PatNoInt) p;
-                if (this.bit(aux.index, k) == 1) p = aux.dir;
-                else p = aux.esq;
-            }
-            PatNoExt aux = (PatNoExt) p;
-            int i = 1;
-            while ((i <= this.nbitsChave)
-                    && (this.bit(i, k) == this.bit(i, aux.chave))) i++;
-            if (i > this.nbitsChave) {
-                System.out.println("Erro: chave ja esta na arvore");
-                return t;
-            } else return this.insereEntre(k, t, i);
-        }
-    }
-```
-
-Os métodos de impressão e o programa principal:
-
-```java
-    private void escreveBinario(char k) {
-        int mask = 0x80;
-        int chave = k;
-        System.out.print("[");
-        for (int i = 0; i < 8; i++) {
-            if ((mask & chave) == mask)
-                System.out.print("1");
-            else
-                System.out.print("0");
-            mask = mask >> 1;
-        }
-        System.out.println("]");
-    }
-
-    private void inOrder(PatNo raiz, int nivel) {
-        if (raiz != null) {
-            if (!eExterno(raiz)) {
-                PatNoInt aux = (PatNoInt) raiz;
-                inOrder(aux.dir, nivel + 1);
-                for (int i = 0; i < nivel; i++)
-                    System.out.print("    ");
-                System.out.println(aux.index);
-                inOrder(aux.esq, nivel + 1);
-            } else {
-                PatNoExt aux = (PatNoExt) raiz;
-                for (int i = 0; i < nivel; i++)
-                    System.out.print("    ");
-                System.out.print(aux.chave);
-                escreveBinario(aux.chave);
-            }
-        }
-    }
-
-    public void imprime() {
-        this.inOrder(this.raiz, 0);
-    }
-
-    public Patricia(int nbitsChave) {
-        this.raiz = null;
-        this.nbitsChave = nbitsChave;
-    }
-
-    public void pesquisa(char k) { this.pesquisa(k, this.raiz); }
-
-    public void insere(char k) { this.raiz = this.insere(k, this.raiz); }
 
     public static void main(String[] args) {
-        Patricia dicionario = new Patricia(6);
-
-        dicionario.insere('B');
-        dicionario.insere('C');
-        dicionario.insere('H');
-        dicionario.insere('J');
-        dicionario.insere('Q');
-
-        dicionario.imprime();
+        ArvorePatricia arv = new ArvorePatricia();
+        Scanner in = new Scanner(System.in);
+        char op = 'i';
+        while (in.hasNext()) {
+            String pal = in.next();
+            if (pal.length() == 1) {
+                op = pal.charAt(0);        /* i, b ou r */
+                continue;
+            }
+            if (!valida(pal))
+                continue;
+            String k = pal.substring(2);
+            if (op == 'i') {
+                System.out.printf("insere %s\n", pal);
+                arv.insere(pal.charAt(0), k);
+            } else if (op == 'r') {
+                System.out.printf("retira %s\n", pal);
+                arv.retira(k);
+            } else
+                System.out.printf("busca %s: %s\n", pal,
+                        arv.busca(k) ? "achou" : "nao achou");
+        }
+        System.out.println();
+        arv.mostra();
     }
 }
-```
-
-A saída do programa:
-
-```text
-    Q[01010001]
-2
-            J[01001010]
-        5
-            H[01001000]
-    3
-            C[01000011]
-        6
-            B[01000010]
 ```
