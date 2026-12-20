@@ -1,403 +1,276 @@
 ## Árvores {#sec-java-arvores}
 
-Versões em Java dos programas do @sec-arvores.
+Versões em Java dos programas do @sec-arvores. A árvore é uma classe, com os nós numa
+classe aninhada e a raiz num campo privado. Os métodos recursivos recebem o nó como
+parâmetro e são privados; os métodos públicos, sem parâmetros, começam a recursão pela
+raiz. As saídas são iguais às dos programas em C.
 
-O nó de árvore binária, que em C é o registro `struct no` com o ponteiro `ptno`, vira
-a classe `No`, com a informação, as referências às duas subárvores e um construtor que
-cria o nó com as subárvores vazias, representadas por `null`:
+### Árvores de expressões
 
-```java
-class No {
-    char info;
-    No esq, dir;
-
-    No(char info) {
-        this.info = info;
-        esq = dir = null;
-    }
-}
-```
-
-### Construção da árvore binária
-
-O programa que constrói a árvore a partir da sequência em pré-ordem, com os três
-caminhamentos e a função `mostra`. A árvore vira a classe `ArvoreBinaria`, que guarda a
-raiz no campo privado `raiz`; as funções viram métodos de instância com os mesmos
-nomes. Como os caminhamentos e `mostra` são recursivos e precisam receber a subárvore,
-cada um tem duas versões: uma pública, sem a subárvore (ou só com o nível, no caso de
-`mostra`), que o programa chama e que começa pela raiz, e uma privada, com a subárvore
-`A`, igual à função em C. Do mesmo modo, o método público `constroi` guarda em `raiz` a
-árvore montada pelo método recursivo privado `constroiNo`, que é a função `constroi`
-do C. O `getchar` do C vira `System.in.read()`, que também lê um byte da entrada e
-devolve `-1` (o `EOF` do C) no fim dela; por isso, `constroi`, `constroiNo` e `main`
-declaram `throws IOException`. Não há a função `destroi`: em Java, a memória dos nós é
-liberada pelo coletor de lixo.
+O construtor recebe a sequência em pré-ordem como uma cadeia e a lê com o índice `k`,
+um campo do objeto, que faz o papel de `getchar`. Os percursos montam a saída num
+`StringBuilder`; o percurso em largura usa a fila da biblioteca, `ArrayDeque`, com os
+métodos `add` e `remove`. Não há `destroi`: quando a árvore deixa de ser usada, o
+coletor de lixo recolhe os nós.
 
 ```java
-/*-----------------------------------------------
- * Construcao da arvore binaria
- * Baseado nos livros de Ziviani, Szwarcfiter e Veloso
- *-----------------------------------------------*/
-import java.io.IOException;
+import java.util.ArrayDeque;
 
-class No {
-    char info;
-    No esq, dir;
+class Arvore {
 
-    No(char info) {
-        this.info = info;
-        esq = dir = null;
-    }
-}
-
-public class ArvoreBinaria {
-    private No raiz;
-
-    public ArvoreBinaria() {
-        raiz = null;
+    private static class No {
+        char info;
+        No esq, dir;
     }
 
-    public void pre_ordem() {
-        pre_ordem(raiz);
+    private final No raiz;
+    private final String seq;      /* a sequencia em pre-ordem */
+    private int k = 0;             /* posicao do proximo simbolo */
+
+    public Arvore(String seq) {
+        this.seq = seq.replace(" ", "").replace("\n", "");
+        raiz = constroi();
     }
 
-    private void pre_ordem(No A) {
-        if (A != null) {
-            System.out.printf("%c ", A.info);
-            pre_ordem(A.esq);
-            pre_ordem(A.dir);
-        }
-    }
-
-    public void em_ordem() {
-        em_ordem(raiz);
-    }
-
-    private void em_ordem(No A) {
-        if (A != null) {
-            em_ordem(A.esq);
-            System.out.printf("%c ", A.info);
-            em_ordem(A.dir);
-        }
-    }
-
-    public void pos_ordem() {
-        pos_ordem(raiz);
-    }
-
-    private void pos_ordem(No A) {
-        if (A != null) {
-            pos_ordem(A.esq);
-            pos_ordem(A.dir);
-            System.out.printf("%c ", A.info);
-        }
-    }
-
-    public void constroi() throws IOException {
-        raiz = constroiNo();
-    }
-
-    private No constroiNo() throws IOException {
-        int c;
-        do                        /* ignora espacos e quebras de linha */
-            c = System.in.read(); /* devolve -1 no fim da entrada */
-        while (c == ' ' || c == '\n');
-        if (c == '.' || c == -1)
+    private No constroi() {
+        if (k >= seq.length() || seq.charAt(k) == '.') {
+            k++;
             return null;
-        else {
-            No A = new No((char) c);
-            A.esq = constroiNo();
-            A.dir = constroiNo();
-            return A;
+        }
+        No A = new No();
+        A.info = seq.charAt(k++);
+        A.esq = constroi();
+        A.dir = constroi();
+        return A;
+    }
+
+    private void preordem(No A, StringBuilder s) {
+        if (A != null) {
+            s.append(A.info).append(' ');
+            preordem(A.esq, s);
+            preordem(A.dir, s);
         }
     }
 
-    public void mostra(int nivel) {
-        mostra(raiz, nivel);
+    private void emordem(No A, StringBuilder s) {
+        if (A != null) {
+            emordem(A.esq, s);
+            s.append(A.info).append(' ');
+            emordem(A.dir, s);
+        }
+    }
+
+    private void posordem(No A, StringBuilder s) {
+        if (A != null) {
+            posordem(A.esq, s);
+            posordem(A.dir, s);
+            s.append(A.info).append(' ');
+        }
+    }
+
+    public String preordem() {
+        StringBuilder s = new StringBuilder();
+        preordem(raiz, s);
+        return s.toString();
+    }
+
+    public String emordem() {
+        StringBuilder s = new StringBuilder();
+        emordem(raiz, s);
+        return s.toString();
+    }
+
+    public String posordem() {
+        StringBuilder s = new StringBuilder();
+        posordem(raiz, s);
+        return s.toString();
+    }
+
+    public String emlargura() {
+        StringBuilder s = new StringBuilder();
+        ArrayDeque<No> fila = new ArrayDeque<>();
+        if (raiz != null)
+            fila.add(raiz);
+        while (!fila.isEmpty()) {
+            No p = fila.remove();
+            s.append(p.info).append(' ');
+            if (p.esq != null)
+                fila.add(p.esq);
+            if (p.dir != null)
+                fila.add(p.dir);
+        }
+        return s.toString();
     }
 
     private void mostra(No A, int nivel) {
         if (A != null) {
-            int i;
             mostra(A.dir, nivel + 1);
-            for (i = 0; i < nivel; i++)
-                System.out.printf("    ");
-            System.out.printf("%c\n", A.info);
+            System.out.println("    ".repeat(nivel) + A.info);
             mostra(A.esq, nivel + 1);
         }
     }
 
-    public static void main(String[] args) throws IOException {
-        ArvoreBinaria T = new ArvoreBinaria();
-        T.constroi();
-        T.mostra(0);
-        System.out.printf("\nPre = ");
-        T.pre_ordem();
-        System.out.printf("\nEm  = ");
-        T.em_ordem();
-        System.out.printf("\nPos = ");
-        T.pos_ordem();
-        System.out.printf("\n");
+    public void mostra() {
+        mostra(raiz, 0);
+    }
+
+    private String infixa(No A) {
+        if (A.esq == null)
+            return String.valueOf(A.info);
+        return "(" + infixa(A.esq) + " " + A.info + " "
+                + infixa(A.dir) + ")";
+    }
+
+    private int avalia(No A) {
+        if (A.esq == null)
+            return A.info - '0';
+        int x = avalia(A.esq), y = avalia(A.dir);
+        switch (A.info) {
+            case '+': return x + y;
+            case '-': return x - y;
+            case '*': return x * y;
+            default:  return x / y;
+        }
+    }
+
+    public String infixa() {
+        return infixa(raiz);
+    }
+
+    public int avalia() {
+        return avalia(raiz);
     }
 }
 ```
 
-Para a entrada `abg..c.de.f....`, o programa escreve exatamente a mesma saída do
-programa em C.
+```java
+import java.util.Scanner;
+
+public class Expressao {
+
+    public static void main(String[] args) {
+        Arvore T = new Arvore(new Scanner(System.in).nextLine());
+        T.mostra();
+        System.out.println("\npre-ordem:  " + T.preordem());
+        System.out.println("em ordem:   " + T.emordem());
+        System.out.println("pos-ordem:  " + T.posordem());
+        System.out.println("em largura: " + T.emlargura());
+        System.out.println();
+        System.out.printf("%s = %d\n", T.infixa(), T.avalia());
+    }
+}
+```
 
 ### Algoritmo de Huffman
 
-O programa de compactação de Huffman. O algoritmo vira a classe `Huffman`: o texto, o
-vetor `node`, o início da lista ordenada `rootnodes`, a raiz `root`, o alfabeto `alph`,
-o número de símbolos `n` e os códigos `code`, que em C são variáveis locais de `main`
-ou parâmetros das funções, viram campos privados do objeto. As estruturas `codetype` e
-`nodetype` viram classes aninhadas com os mesmos campos, e as constantes do `#define`,
-atributos `static final`. Como `rootnodes` é um campo, `pqmindelete` e `pqinsert` o
-alteram diretamente, sem o ponteiro do C, e `shownodes` não precisa recebê-lo (nem `n`)
-como parâmetro. O construtor cria os objetos dos vetores `node` e `code` com `new`; o
-programa principal do C foi dividido nos métodos públicos `constroiArvore`,
-`extraiCodigos`, `mostraCodigos` e `mostraCompactado`, um para cada etapa, chamados
-nessa ordem por `main`; a contagem das frequências ficou no método privado
-`defineAlfabeto`. O campo `isleft` continua inteiro (`TRUE` ou `FALSE`), como no C,
-porque é escrito com `%5d` por `shownodes`. O texto é uma `String`, percorrida com
-`charAt` até o seu comprimento, em vez de até o `'\0'`. A função `pqinsert` põe o nó
-novo antes dos de mesma frequência, como em C, e os empates são resolvidos do mesmo
-modo.
+A lista de prioridade é a mesma do C, com o ponteiro `F` e os métodos `insere` e
+`retira`. As frequências e os códigos ficam em tabelas da biblioteca, `HashMap`,
+indexadas pelos próprios símbolos: `freq.merge(c, 1, Integer::sum)` soma 1 à
+frequência de `c`, ou a cria com 1, e `tab.put(c, cod)` guarda o código de `c`. Como
+as cadeias de Java não podem ser alteradas, `codigos` recebe o caminho como uma
+cadeia nova a cada descida, em vez de escrever num vetor:
 
 ```java
-/*+----------------------------------------------------------------+
-  | Tecnica de compactacao pelo metodo de HUFFMAN.                 |
-  | Baseado no codigo sugerido no livro do TENENBAUM               |
-  +----------------------------------------------------------------+*/
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Scanner;
+
 public class Huffman {
-    static final int MAXBITS = 40;
-    static final int MAXSYMBS = 256;
-    static final int MAXNODES = 511;
-    static final int TRUE = 1;
-    static final int FALSE = 0;
 
-    /*+----------------------------------------------------------+
-      | Estrutura onde ficam armazenados os bits do codigo       |
-      | compactado                                               |
-      |                                                          |
-      | Exemplo:          startpos 36 --+                        |
-      |                                 |  37  38  39            |
-      |                 +---+---+ ... +---+---+---+---+          |
-      |                 |   |   |     | 1 | 1 | 0 | 1 |          |
-      |                 +---+---+ ... +---+---+---+---+          |
-      +----------------------------------------------------------+*/
-    private static class codetype {
-        int startpos;
-        int[] bits = new int[MAXBITS];
-    }
-
-    /*+----------------------------------------------------------+
-      | Estrutura que representa a arvore gerada pelo algoritmo  |
-      | de HUFFMAN e a lista encadeada ordenada (menor para      |
-      | maior frequencia).                                       |
-      +----------------------------------------------------------+*/
-    private static class nodetype {
+    private static class No {
+        char simb;
         int freq;
-        int father;
-        int isleft;
-    }
+        No esq, dir, prox;
 
-    private final String texto;
-    private final nodetype[] node = new nodetype[MAXNODES];
-    private final codetype[] code = new codetype[MAXSYMBS];
-    private final char[] alph = new char[MAXSYMBS];
-    private int n;          /* numero de simbolos do alfabeto */
-    private int rootnodes;  /* inicio da lista ordenada */
-    private int root;       /* raiz da arvore */
-
-    public Huffman(String texto) {
-        int i;
-        this.texto = texto;
-        for (i = 0; i < MAXNODES; i++)
-            node[i] = new nodetype();
-        for (i = 0; i < MAXSYMBS; i++) {
-            code[i] = new codetype();
-            alph[i] = ' ';
+        No(char simb, int freq, No esq, No dir) {
+            this.simb = simb;
+            this.freq = freq;
+            this.esq = esq;
+            this.dir = dir;
         }
-        n = 0;
-        rootnodes = -1;
-        root = -1;
     }
 
-    /*+----------------------------------------------------------+
-      | Mostra a estrutura de nos (Arvore + lista ordenada)      |
-      +----------------------------------------------------------+*/
-    private void shownodes() {
-        int i;
-        System.out.printf("\n\nRootnodes = %d", rootnodes);
-        System.out.printf("\n       ");
-        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", i);
-        System.out.printf("\n       ");
-        for (i = 0; i < 2 * n - 1; i++) System.out.printf("-----");
-        System.out.printf("\n freq  ");
-        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", node[i].freq);
-        System.out.printf("\nfather ");
-        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", node[i].father);
-        System.out.printf("\nisleft ");
-        for (i = 0; i < 2 * n - 1; i++) System.out.printf("%5d", node[i].isleft);
-    }
+    private No F = null;           /* a lista de prioridade */
+    private No raiz;
+    private final HashMap<Character, String> tab = new HashMap<>();
 
-    /*+----------------------------------------------------------+
-      | Rotina que retorna o indice do simbolo de menor          |
-      | frequencia e apaga este simbolo da lista ordenada. O     |
-      | inicio da lista passa a ser o proximo simbolo da lista.  |
-      +----------------------------------------------------------+*/
-    private int pqmindelete() {
-        int aux;
-        aux = rootnodes;
-        rootnodes = node[rootnodes].father;
-        return aux;
-    }
-
-    /*+----------------------------------------------------------+
-      | Rotina que insere um novo simbolo na lista ordenada. O   |
-      | inicio da lista pode ser modificado se o valor a ser     |
-      | inserido eh menor que o menor valor da lista (o          |
-      | primeiro).                                               |
-      +----------------------------------------------------------+*/
-    private void pqinsert(int i) {
-        int ant, aux;
-        aux = rootnodes;
-        ant = -1;
-        while (aux != -1 && node[aux].freq < node[i].freq) {
+    private void insere(No p) {
+        No ant = null, aux = F;
+        while (aux != null && aux.freq < p.freq) {
             ant = aux;
-            aux = node[aux].father;
+            aux = aux.prox;
         }
-        if (ant == -1) {
-            node[i].father = rootnodes;
-            rootnodes = i;
-        } else {
-            node[i].father = node[ant].father;
-            node[ant].father = i;
-        }
+        p.prox = aux;
+        if (ant == null)
+            F = p;
+        else
+            ant.prox = p;
     }
 
-    /*==============================================================
-      Define o alfabeto e a frequencia de cada simbolo do texto
-      ============================================================*/
-    private void defineAlfabeto() {
-        int i, j;
-        for (i = 0, n = 0; i < texto.length(); i++) {
-            for (j = 0; j < n && texto.charAt(i) != alph[j]; j++);
-            if (j < n)
-                node[j].freq++;
-            else {
-                node[n].freq = 1;
-                alph[n++] = texto.charAt(i);
+    private No retira() {
+        No p = F;
+        F = p.prox;
+        return p;
+    }
+
+    private void codigos(No A, String cod) {
+        if (A.esq == null) {
+            tab.put(A.simb, cod);
+            return;
+        }
+        codigos(A.esq, cod + "0");
+        codigos(A.dir, cod + "1");
+    }
+
+    public void executa(String texto) {
+        HashMap<Character, Integer> freq = new HashMap<>();
+        ArrayList<Character> alfa = new ArrayList<>();
+        for (char c : texto.toCharArray()) {
+            if (!freq.containsKey(c))
+                alfa.add(c);
+            freq.merge(c, 1, Integer::sum);
+        }
+        for (char c : alfa)
+            insere(new No(c, freq.get(c), null, null));
+        while (F.prox != null) {
+            No p = retira(), q = retira();
+            insere(new No('\0', p.freq + q.freq, p, q));
+        }
+        raiz = F;
+        codigos(raiz, "");
+
+        System.out.println("simb  freq  codigo");
+        int total = 0;
+        for (char c : alfa) {
+            System.out.printf("%4c %5d  %s\n", c, freq.get(c),
+                    tab.get(c));
+            total += freq.get(c) * tab.get(c).length();
+        }
+        StringBuilder bits = new StringBuilder();
+        for (char c : texto.toCharArray())
+            bits.append(tab.get(c));
+        System.out.printf("\n%s\n", bits);
+        System.out.printf("%d bits, contra %d em ASCII\n", total,
+                8 * texto.length());
+        System.out.printf("\nDescompactado:\n%s\n",
+                descompacta(bits));
+    }
+
+    private String descompacta(CharSequence bits) {
+        StringBuilder s = new StringBuilder();
+        No p = raiz;
+        for (int i = 0; i < bits.length(); i++) {
+            p = bits.charAt(i) == '0' ? p.esq : p.dir;
+            if (p.esq == null) {
+                s.append(p.simb);
+                p = raiz;
             }
         }
+        return s.toString();
     }
 
-    /*==============================================================
-      Constroi a arvore de Huffman, mostrando os nos a cada passo
-      ============================================================*/
-    public void constroiArvore() {
-        int i, p, p1, p2;
-        System.out.printf("\nALGORITMO DE COMPACTACAO DE HUFFMAN");
-        System.out.printf("\n-----------------------------------");
-
-        defineAlfabeto();
-        for (i = 0; i < n; i++)
-            pqinsert(i);
-
-        shownodes();
-        for (p = n; p < 2 * n - 1; p++) {
-            /*======================================================
-              p aponta para o proximo noh disponivel.
-              Obtem os nos raiz p1 e p2 com as menores frequencias
-              ====================================================*/
-            p1 = pqmindelete();
-            p2 = pqmindelete();
-
-            /*======================================================
-              Define left(p) com p1 e right(p) com p2.
-              ====================================================*/
-            node[p1].father = p;
-            node[p1].isleft = TRUE;
-            node[p2].father = p;
-            node[p2].isleft = FALSE;
-            node[p].freq = node[p1].freq + node[p2].freq;
-            pqinsert(p);
-            shownodes();
-        }
-        /*==========================================================
-          Agora soh resta um noh na lista: a raiz da arvore.
-          ========================================================*/
-        root = pqmindelete();
-    }
-
-    /*==============================================================
-      Extrai os codigos compactados da arvore.
-      ============================================================*/
-    public void extraiCodigos() {
-        codetype cd = new codetype();
-        int i, k, p;
-        for (i = 0; i < n; i++) {
-            cd.startpos = MAXBITS;
-            p = i;
-            while (p != root) {
-                --cd.startpos;
-                if (node[p].isleft == TRUE)
-                    cd.bits[cd.startpos] = 0;
-                else
-                    cd.bits[cd.startpos] = 1;
-                p = node[p].father;
-            }
-            for (k = cd.startpos; k < MAXBITS; k++)
-                code[i].bits[k] = cd.bits[k];
-            code[i].startpos = cd.startpos;
-        }
-    }
-
-    /*==============================================================
-      Apresenta a tabela de codigos compactados.
-      ============================================================*/
-    public void mostraCodigos() {
-        int i, k;
-        System.out.printf("\n\n%5s %5s %s\n", "SIMB", "FREQ", "CODIGO COMPACTADO");
-        for (i = 0; i < 40; i++) System.out.printf("-");
-        for (i = 0; i < n; i++) {
-            System.out.printf("\n%5c %5d ", alph[i], node[i].freq);
-            for (k = code[i].startpos; k < MAXBITS; k++)
-                System.out.printf("%d", code[i].bits[k]);
-        }
-    }
-
-    /*==============================================================
-      Apresenta o texto compactado, com os codigos separados
-      por espacos para facilitar a leitura.
-      ============================================================*/
-    public void mostraCompactado() {
-        int i, j, k;
-        System.out.printf("\n\nTexto compactado: ");
-        for (i = 0; i < texto.length(); i++) {
-            for (j = 0; alph[j] != texto.charAt(i); j++);
-            for (k = code[j].startpos; k < MAXBITS; k++)
-                System.out.printf("%d", code[j].bits[k]);
-            System.out.printf(" ");
-        }
-        System.out.printf("\n");
-    }
-
-    /*+----------------------------------------------------------+
-      | P R O G R A M A   P R I N C I P A L                      |
-      +----------------------------------------------------------+*/
     public static void main(String[] args) {
-        Huffman h = new Huffman(
-            "ABAACBACCAAABACDEAABAABEDABA"
-            + "ACAABCCABBBACABBBACABBABABAA");
-        h.constroiArvore();
-        h.extraiCodigos();
-        h.mostraCodigos();
-        h.mostraCompactado();
+        new Huffman().executa(new Scanner(System.in).nextLine());
     }
 }
 ```
-
-A saída é igual à do programa em C, inclusive a tabela de códigos e o texto
-compactado.

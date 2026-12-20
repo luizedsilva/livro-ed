@@ -9,11 +9,11 @@
 //      data-metodo="pre|em|pos"              caminhamento: qual caminhamento
 //      data-controles="roteiro|completo">
 //
-// caminhamento: executa pre_ordem, em_ordem ou pos_ordem do livro, chamada a
+// caminhamento: executa preordem, emordem ou posordem do livro, chamada a
 //   chamada, inclusive as chamadas com a subárvore vazia (NULL).
 // construcao:   executa constroi, lendo a sequência símbolo a símbolo.
 // huffman:      constrói a árvore de Huffman como o programa do livro (lista de
-//   prioridade com pqinsert e pqmindelete) e extrai os códigos.
+//   prioridade F, com insere e retira) e extrai os códigos com a função codigos.
 // =========================================================================
 (function () {
   "use strict";
@@ -24,11 +24,11 @@
 
   // ------------------------------------------------------------ código C
   const corpo = {
-    pre: ['        printf("%c ", A->info);', "        pre_ordem(A->esq);", "        pre_ordem(A->dir);"],
-    em: ["        em_ordem(A->esq);", '        printf("%c ", A->info);', "        em_ordem(A->dir);"],
-    pos: ["        pos_ordem(A->esq);", "        pos_ordem(A->dir);", '        printf("%c ", A->info);'],
+    pre: ['        printf("%c ", A->info);', "        preordem(A->esq);", "        preordem(A->dir);"],
+    em: ["        emordem(A->esq);", '        printf("%c ", A->info);', "        emordem(A->dir);"],
+    pos: ["        posordem(A->esq);", "        posordem(A->dir);", '        printf("%c ", A->info);'],
   };
-  const NOME = { pre: "pre_ordem", em: "em_ordem", pos: "pos_ordem" };
+  const NOME = { pre: "preordem", em: "emordem", pos: "posordem" };
   const codCaminho = (m) => [`void ${NOME[m]}(ptno A) {`, "    if (A) {", ...corpo[m], "    }", "}"];
   const COD_CONSTROI = [
     "ptno constroi(void) {",
@@ -39,7 +39,7 @@
     "    if (c == '.' || c == EOF)",
     "        return NULL;",
     "    else {",
-    "        ptno A = (ptno) malloc(sizeof (struct no));",
+    "        ptno A = malloc(sizeof(struct no));",
     "        A->info = c;",
     "        A->esq = constroi();",
     "        A->dir = constroi();",
@@ -210,7 +210,7 @@
       this.rootnodes = -1; this.lista = [];   // nós na lista, em ordem
       this.q = []; this.codigos = [];
     }
-    nome(i) { return i < this.n ? `node[${i}] (${this.alph[i]}, ${this.node[i].freq})` : `node[${i}] (${this.node[i].freq})`; }
+    nome(i) { return i < this.n ? `${this.alph[i]} (${this.node[i].freq})` : `o nó de frequência ${this.node[i].freq}`; }
     listaAtual() { const l = []; for (let a = this.rootnodes; a !== -1; a = this.node[a].father) l.push(a); return l; }
     quadro(msg, cores, o) {
       o = o || {};
@@ -219,10 +219,10 @@
       const cods = this.codigos.length ? "códigos: " + this.codigos.map((c) =>
         `<span class="arv-cod${c.i === o.novo ? " novo" : ""}"><b>${esc(this.alph[c.i])}</b> ${c.bits}</span>`).join(" ") : null;
       this.q.push({ modo: "huffman", lista, cores: cores || {}, msg, rotulos: o.rotulos || {},
-        extra: cods || `rootnodes = ${this.rootnodes}` + (this.lista ? ` &nbsp;·&nbsp; lista: ${this.listaAtual().map((i) => this.node[i].freq).join(" → ") || "vazia"}` : ""),
+        extra: cods || "lista F: " + (this.listaAtual().map((i) => this.node[i].freq).join(" → ") || "vazia"),
         saida: o.saida || null });
     }
-    pqinsert(i) {
+    insere(i) {
       let aux = this.rootnodes, ant = -1;
       while (aux !== -1 && this.node[aux].freq < this.node[i].freq) { ant = aux; aux = this.node[aux].father; }
       if (ant === -1) { this.node[i].father = this.rootnodes; this.rootnodes = i; }
@@ -231,57 +231,58 @@
     }
     ondeEntrou(i, r) {
       const f = this.node[i].freq;
-      const antes = r.aux !== -1 ? (this.node[r.aux].freq === f ? `, antes de ${this.nome(r.aux)}, que tem a mesma frequência (pqinsert só avança enquanto a frequência é menor)` : `, antes de ${this.nome(r.aux)}`) : "";
-      if (r.ant === -1) return r.aux === -1 ? "entra na lista, que estava vazia" : `entra no início da lista${antes}`;
+      const antes = r.aux !== -1 ? (this.node[r.aux].freq === f ? `, antes de ${this.nome(r.aux)}, que tem a mesma frequência (insere só avança enquanto a frequência é menor)` : `, antes de ${this.nome(r.aux)}`) : "";
+      if (r.ant === -1) return r.aux === -1 ? "entra na lista, que estava vazia" : `entra no começo da lista${antes}`;
       return `entra depois de ${this.nome(r.ant)}${antes || ", no fim da lista"}`;
     }
-    pqmindelete() { const a = this.rootnodes; this.rootnodes = this.node[a].father; return a; }
+    retira() { const a = this.rootnodes; this.rootnodes = this.node[a].father; return a; }
     executa() {
       const n = this.n;
       this.quadro((this.texto ? `O texto tem ${this.texto.length} símbolos; ` : "") + `alfabeto e frequências: ` +
         this.alph.map((s, i) => `${s} ${this.node[i].freq}`).join(", ") +
-        `. As folhas são node[0] a node[${n - 1}]; pqinsert as coloca, uma a uma, na lista de prioridade.`, {}, { lista: [] });
+        ". Cada símbolo vira uma folha, criada por novono, e insere as coloca, uma a uma, na lista de prioridade F.", {}, { lista: [] });
       for (let i = 0; i < n; i++) {
-        const r = this.pqinsert(i);
-        this.quadro(`pqinsert(${this.alph[i]}, ${this.node[i].freq}): ${this.ondeEntrou(i, r)}.`, { ["h" + i]: "novo" });
+        const r = this.insere(i);
+        this.quadro(`insere(&F, ${this.alph[i]} (${this.node[i].freq})): ${this.ondeEntrou(i, r)}.`, { ["h" + i]: "novo" });
       }
       for (let p = n; p < 2 * n - 1; p++) {
         const lAntes = this.listaAtual();
         const p1 = lAntes[0], p2 = lAntes[1];
-        this.quadro(`Passo ${p - n + 1}: pqmindelete retira os dois primeiros da lista, os de menor frequência: ` +
-          `p1 = ${this.nome(p1)} e p2 = ${this.nome(p2)}.`, { ["h" + p1]: "menor", ["h" + p2]: "menor" });
-        this.pqmindelete(); this.pqmindelete();
+        this.quadro(`Passo ${p - n + 1}: retira(&F), duas vezes, tira os dois primeiros da lista, os de menor frequência: ` +
+          `p = ${this.nome(p1)} e q = ${this.nome(p2)}.`, { ["h" + p1]: "menor", ["h" + p2]: "menor" });
+        this.retira(); this.retira();
         Object.assign(this.node[p1], { father: p, isleft: 1 });
         Object.assign(this.node[p2], { father: p, isleft: 0 });
         this.node[p] = { freq: this.node[p1].freq + this.node[p2].freq, father: -1, isleft: 0, esq: p1, dir: p2 };
-        const r = this.pqinsert(p);
+        const r = this.insere(p);
         const listaNova = this.listaAtual();
+        const pai = `novono cria o pai de p (à esquerda, ramo 0) e de q (à direita, ramo 1), com frequência ` +
+          `${this.node[p1].freq} + ${this.node[p2].freq} = ${this.node[p].freq}`;
         if (r.ant === -1) {
-          this.quadro(`O novo nó node[${p}] é o pai de p1 (à esquerda, ramo 0) e de p2 (à direita, ramo 1), com frequência ` +
-            `${this.node[p1].freq} + ${this.node[p2].freq} = ${this.node[p].freq}; pqinsert o deixa no início da lista.`, { ["h" + p]: "novo" });
+          this.quadro(`${pai}; insere o deixa no começo da lista.`, { ["h" + p]: "novo" });
         } else {
-          this.quadro(`O novo nó node[${p}] é o pai de p1 (à esquerda, ramo 0) e de p2 (à direita, ramo 1), com frequência ` +
-            `${this.node[p1].freq} + ${this.node[p2].freq} = ${this.node[p].freq}.`, { ["h" + p]: "novo" },
-          { lista: [p].concat(listaNova.filter((x) => x !== p)) });
-          this.quadro(`pqinsert(node[${p}], ${this.node[p].freq}): ${this.ondeEntrou(p, r)}.`, { ["h" + p]: "novo" });
+          this.quadro(`${pai}.`, { ["h" + p]: "novo" }, { lista: [p].concat(listaNova.filter((x) => x !== p)) });
+          this.quadro(`insere(&F, ${this.node[p].freq}): ${this.ondeEntrou(p, r)}.`, { ["h" + p]: "novo" });
         }
       }
       const root = this.rootnodes;
-      this.quadro(`Resta um só nó na lista, node[${root}]: é a raiz da árvore de Huffman, com a soma de todas as frequências, ${this.node[root].freq}. ` +
-        "Agora, os códigos: para cada símbolo, sobe-se da folha até a raiz.", { ["h" + root]: "achado" });
-      for (let i = 0; i < n; i++) {
-        let bits = "", p = i;
-        const cores = {}, rot = {};
-        while (p !== root) {
-          bits = (this.node[p].isleft ? "0" : "1") + bits;
-          cores["h" + p] = "caminho"; rot["h" + p] = 1;
-          p = this.node[p].father;
+      this.quadro(`Resta um só nó em F: é a raiz da árvore de Huffman, com a soma de todas as frequências, ${this.node[root].freq}. ` +
+        "Agora, os códigos: a função codigos percorre a árvore em pré-ordem, anotando 0 ao descer à esquerda e 1 à direita.", { ["h" + root]: "achado" });
+      const anda = (p, bits, cam) => {
+        const nd = this.node[p];
+        if (nd.esq === -1) {
+          const cores = {}, rot = {};
+          cam.forEach((x) => { cores["h" + x] = "caminho"; rot["h" + x] = 1; });
+          cores["h" + p] = "atual"; cores["h" + root] = "caminho"; delete rot["h" + root];
+          this.codigos.push({ i: p, bits });
+          this.quadro(`codigos chega à folha ${this.alph[p]}: o caminho desde a raiz é ${bits.split("").join(", ")}, ` +
+            `e o código de ${this.alph[p]} é ${bits}.`, cores, { rotulos: rot, novo: p });
+          return;
         }
-        cores["h" + i] = "atual"; cores["h" + root] = "caminho";
-        this.codigos.push({ i, bits });
-        this.quadro(`${this.alph[i]}: subindo de node[${i}] até a raiz, os ramos são ${bits.split("").reverse().join(", ")}; ` +
-          `como o caminho é percorrido de baixo para cima, o código, lido da raiz até a folha, é ${bits}.`, cores, { rotulos: rot, novo: i });
-      }
+        anda(nd.esq, bits + "0", cam.concat(nd.esq));
+        anda(nd.dir, bits + "1", cam.concat(nd.dir));
+      };
+      anda(root, "", [root]);
       const total = this.codigos.reduce((s, c) => s + this.node[c.i].freq * c.bits.length, 0);
       const nsimb = this.node[root].freq, fixo = Math.max(1, Math.ceil(Math.log2(n)));
       this.quadro(`Fim. Nenhum código é prefixo de outro, porque os símbolos estão todos nas folhas.`, {},
@@ -402,13 +403,13 @@
     function svgHuffman(q, pos, alvo) {
       const o = [];
       const raizes = alvo.raizes.map((id) => pos.get(id));
-      o.push(`<text class="arv-rn" x="8" y="${34}">rootnodes</text>`);
-      let xa = 68;
+      o.push(`<text class="arv-rn" x="8" y="${34}">F</text>`);
+      let xa = 22;
       raizes.forEach((p) => {
         o.push(`<line class="arv-lista" x1="${xa}" y1="34" x2="${p.x - R - 3}" y2="${p.y}" marker-end="url(#arv-seta)" style="opacity:${p.a}"/>`);
         xa = p.x + R + 3;
       });
-      o.push(`<text class="arv-rn" x="${xa + 6}" y="34">-1</text>`);
+      o.push(`<text class="arv-rn" x="${xa + 6}" y="34">NULL</text>`);
       o.unshift(`<defs><marker id="arv-seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8a94a3"/></marker></defs>`);
       alvo.arestas.forEach(([a, b, bit]) => {
         const p = pos.get(a), f = pos.get(b);
@@ -424,7 +425,6 @@
         o.push(`<g class="abb-no arv-h ${c}${folha ? " folha" : ""}" style="opacity:${p.a}"><circle cx="${p.x}" cy="${p.y}" r="${R}"/>` +
           `<text x="${p.x}" y="${p.y}">${folha ? esc(p.s) : p.f}</text></g>`);
         if (folha) o.push(`<text class="arv-freq" x="${p.x}" y="${p.y + R + 10}" style="opacity:${p.a}">${p.f}</text>`);
-        o.push(`<text class="arv-idx" x="${p.x + R - 2}" y="${p.y - R + 1}" style="opacity:${p.a}">${p.i}</text>`);
       });
       if (!raizes.length) o.push(`<text class="abb-vazia" x="180" y="34">lista vazia</text>`);
       return o.join("");
