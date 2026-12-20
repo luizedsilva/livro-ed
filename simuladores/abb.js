@@ -125,8 +125,8 @@
         return;
       }
       // dois filhos: menor valor da subárvore direita
-      this.quadro(`${x} tem as duas subárvores: será substituído pelo menor valor da subárvore direita ` +
-        `(o "menor dos maiores").`, { [n.id]: "remover" });
+      this.quadro(`${x} tem as duas subárvores: é o caso 2: será substituído pelo seu sucessor, ` +
+        `o menor valor da subárvore direita (minimo).`, { [n.id]: "remover" });
       let pai = n, lado = "dir", s = n.dir;
       const desc = [];
       this.quadro(`Vai uma vez para a direita, até ${s.v}…`, Object.assign({ [n.id]: "remover", [s.id]: "atual" }));
@@ -136,12 +136,12 @@
         this.quadro(`…e depois sempre para a esquerda: ${s.v}.`,
           this.caminho(desc, { [n.id]: "remover", [s.id]: "atual" }));
       }
-      this.quadro(`${s.v} não tem filho esquerdo: é o menor da subárvore direita de ${x}.`,
+      this.quadro(`${s.v} não tem filho esquerdo: é o menor da subárvore direita de ${x}, o sucessor.`,
         { [n.id]: "remover", [s.id]: "sucessor" });
       this.quadro(`Copia ${s.v} para o nó de ${x}…`, { [n.id]: "remover", [s.id]: "sucessor" },
         { v: s.v, junto: n.id, tipo: "copia", de: s.id });
       n.v = s.v;
-      this.quadro(`…e remove o nó onde ${s.v} estava, que tem no máximo um filho (caso simples).`,
+      this.quadro(`…e remove o nó onde ${s.v} estava, que tem no máximo um filho (caso 1).`,
         { [n.id]: "achado", [s.id]: "remover" });
       this.liga(pai, lado, s.dir);
       this.quadro(`${x} removido; ${s.v} ocupa o seu lugar.`, { [n.id]: "achado" });
@@ -233,7 +233,7 @@
     resumo(raiz) {
       if (!raiz) return "Árvore vazia.";
       const n = conta(raiz), h = altura(raiz);
-      return `${n} nó${n > 1 ? "s" : ""}, altura ${h}. Em ordem: ${emOrdem(raiz).join(" ")}.`;
+      return `${n} nó${n > 1 ? "s" : ""}, altura ${h - 1}. Em ordem: ${emOrdem(raiz).join(" ")}.`;
     }
 
     el(tag, classe, texto, pai) {
