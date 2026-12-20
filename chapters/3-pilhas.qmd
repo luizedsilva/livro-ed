@@ -1,25 +1,27 @@
 # Pilhas {#sec-pilhas}
 
 ::: {.callout-note title="Objetivos do capítulo"}
-- Entender a política de acesso *LIFO* e as operações primitivas de uma pilha
-- Implementar uma pilha em C com um vetor e acompanhar o que acontece com o vetor e
-  com o topo a cada operação
-- Passar a pilha como parâmetro, para usar várias pilhas no mesmo programa
-- Usar a pilha na conversão de números para a base binária e na avaliação de
-  expressões em notação posfixa
+- Entender a política de acesso *LIFO* e as operações de uma pilha
+- Implementar a pilha como um tipo abstrato de dados em C, com um vetor, e acompanhar
+  o que acontece com o vetor e com o topo a cada operação
+- Usar a pilha para desfazer ações e refazer um caminho de trás para a frente
+- Verificar o balanceamento de parênteses e avaliar expressões aritméticas, com a
+  tradução da notação infixa para a posfixa
 :::
 
 <!-- Base: notas de aula de Estrutura de Dados I — pilha.tex. Texto reescrito, com
 simuladores animados (simuladores/pilha.js) e programas executáveis. -->
 
-Pense numa pilha de pratos na pia. Um prato que chega é colocado **em cima** dos
-outros, e o prato que sai é sempre o **de cima**: não se tira um prato do meio da
-pilha sem antes retirar os que estão sobre ele. O mesmo acontece com uma pilha de
-livros sobre a mesa ou com o botão "voltar" do navegador, que nos leva primeiro à
-página visitada por último.
+Quase todo programa interativo tem um comando **desfazer**. No editor de textos, no
+programa de desenho do @sec-tipos-dados ou na planilha, cada `Ctrl+Z` desfaz a ação
+mais recente; o seguinte desfaz a anterior a ela, e assim por diante, sempre da mais
+nova para a mais antiga. O botão "voltar" do navegador funciona da mesma forma: leva
+primeiro à página visitada por último.
 
-Essa forma de organizar dados aparece o tempo todo na computação, e a estrutura de
-dados correspondente, a pilha, é uma das mais simples e mais úteis que vamos estudar.
+Para oferecer esse comando, o programa precisa guardar as ações numa estrutura em que
+a última a entrar seja a primeira a sair. É a mesma organização de uma pilha de pratos
+na pia: o prato que chega fica **em cima**, e o que sai é sempre o **de cima**. Essa
+estrutura, a pilha, é uma das mais simples e mais úteis da computação.
 
 ## O que é uma pilha
 
@@ -45,108 +47,136 @@ sair.
 posição 0). Use ▶ para executar, ou ▶| e ◀ para avançar e voltar um passo.
 :::
 
-### Operações primitivas
+### O tipo abstrato de dados pilha
 
-Uma pilha é definida pelas operações que se pode fazer com ela, e não pela forma como
-ela é guardada na memória. As operações primitivas são:
+Como vimos no @sec-tipos-dados, um tipo abstrato de dados é definido pelas suas
+operações, e não pela forma como é guardado na memória. As operações da pilha são:
 
-1. **inicializar** a pilha, deixando-a vazia;
-2. **empilhar** (em inglês, *push*): inserir um valor no topo;
-3. **desempilhar** (*pop*): retirar o valor do topo e devolvê-lo;
-4. **consultar** o topo, sem retirar o valor;
-5. **verificar se a pilha está vazia**, já que não se pode desempilhar nem consultar
-   uma pilha vazia.
+1. `iniciapilha(p)`: deixa a pilha `p` vazia;
+2. `empilha(p, v)` (em inglês, *push*): insere o valor `v` no topo;
+3. `desempilha(p)` (*pop*): retira o valor do topo e o devolve;
+4. `consultatopo(p)` (*top* ou *peek*): devolve o valor do topo, sem retirá-lo;
+5. `pilhavazia(p)`: diz se a pilha está vazia, já que não se pode desempilhar nem
+   consultar o topo de uma pilha vazia.
 
-Repare que não há operação para acessar um elemento do meio da pilha: é justamente
-essa restrição que faz da pilha uma estrutura útil, como veremos nas aplicações.
+Repare no que **não** está na lista: não há operação para ler, inserir ou retirar um
+elemento do meio da pilha. Essa restrição é justamente o que faz da pilha uma
+estrutura útil. Um programa que usa uma pilha tem a garantia de que os elementos sairão
+na ordem inversa da entrada, e cada operação leva um tempo constante, qualquer que seja
+o tamanho da pilha.
 
-## Implementação de pilha com vetor {#sec-pilhas-vetor}
+## Implementação com vetor {#sec-pilhas-vetor}
 
-A forma mais simples de guardar uma pilha é um vetor, `pilha`, em que a base da pilha
-fica na posição 0, e uma variável inteira, `topo`, com o **índice do elemento do
-topo**. Se a pilha tem um elemento, ele está em `pilha[0]` e `topo` vale 0; se tem
-dois, eles estão em `pilha[0]` e `pilha[1]`, e `topo` vale 1; e assim por diante.
-A pilha vazia, portanto, é indicada por `topo` igual a $-1$: o topo está "abaixo" da
-primeira posição do vetor. Nesta primeira versão, o vetor e o topo são variáveis
-globais:
+A forma mais simples de guardar uma pilha é um vetor, `itens`, com a base da pilha na
+posição 0, e um inteiro, `topo`, com o **índice do elemento do topo**. Se a pilha tem
+um elemento, ele está em `itens[0]` e `topo` vale 0; se tem dois, eles estão em
+`itens[0]` e `itens[1]`, e `topo` vale 1; e assim por diante. A pilha vazia é
+indicada por `topo` igual a $-1$: o topo está "abaixo" da primeira posição do vetor.
 
-<!-- Revisar: o teste de pilha cheia era `topo >= MAX`, que permitia escrever em pilha[MAX]; corrigido para `topo == MAX - 1`. `desempilha` não devolvia valor quando a pilha estava vazia; acrescentado `return 0`. -->
+Os dois campos formam um registro, o tipo `pilha`, e cada operação recebe o
+**endereço** da pilha, `pilha *p`, como as matrizes especiais do @sec-matrizes. Assim,
+as operações que alteram a pilha mudam a pilha de quem as chamou, e nenhuma delas
+copia o vetor inteiro. Como as operações recebem a pilha como parâmetro, um programa
+pode ter quantas pilhas quiser, todas com as mesmas funções:
 
-```{.c #pilha-vetor}
+```{.c #pilha}
 #include <stdio.h>
 
 #define MAX 100
-int pilha[MAX], topo;
 
-void iniciapilha(void) {
-    topo = -1;
+typedef struct {
+    int topo;                    /* indice do topo; -1: vazia */
+    int itens[MAX];
+} pilha;
+
+void iniciapilha(pilha *p) {
+    p->topo = -1;
 }
 
-int pilhavazia(void) {
-    return topo == -1;
+int pilhavazia(pilha *p) {
+    return p->topo == -1;
 }
 
-void empilha(int v) {
-    if (topo == MAX - 1)
-        printf("\nPILHA CHEIA!\n");
+int pilhacheia(pilha *p) {
+    return p->topo == MAX - 1;
+}
+
+void empilha(pilha *p, int v) {
+    if (pilhacheia(p))
+        printf("PILHA CHEIA!\n");
     else
-        pilha[++topo] = v;
+        p->itens[++p->topo] = v;
 }
 
-int desempilha(void) {
-    if (topo == -1) {
-        printf("\nPILHA VAZIA!\n");
+int desempilha(pilha *p) {
+    if (pilhavazia(p)) {
+        printf("PILHA VAZIA!\n");
         return 0;
     }
-    return pilha[topo--];
+    return p->itens[p->topo--];
+}
+
+int consultatopo(pilha *p) {
+    if (pilhavazia(p)) {
+        printf("PILHA VAZIA!\n");
+        return 0;
+    }
+    return p->itens[p->topo];
 }
 ```
 
-Cada função faz o seguinte:
+Cada operação é curta:
 
-- `iniciapilha` deixa a pilha vazia, fazendo `topo` valer $-1$;
-- `pilhavazia` devolve verdadeiro (1) se a pilha está vazia, e falso (0) caso
-  contrário;
-- `empilha` primeiro verifica se ainda há espaço: se `topo` já é a última posição do
-  vetor, `MAX - 1`, a pilha está **cheia**. Se houver espaço, a expressão
-  `pilha[++topo] = v` faz duas coisas, nesta ordem: incrementa `topo` e guarda `v`
-  na nova posição do topo;
-- `desempilha` primeiro verifica se a pilha está **vazia**. Se não estiver,
-  `return pilha[topo--]` devolve o elemento do topo e, em seguida, decrementa `topo`:
-  em `topo--`, o valor usado como índice é o de **antes** do decremento.
+- `iniciapilha` faz `topo` valer $-1$;
+- `pilhavazia` e `pilhacheia` comparam o topo com a primeira e com a última posição
+  do vetor;
+- `empilha` verifica se ainda há espaço e, se houver, executa
+  `p->itens[++p->topo] = v`, que faz duas coisas, nesta ordem: incrementa o topo e
+  guarda `v` na nova posição do topo. O operador `->` tem precedência sobre `++`, de
+  modo que é o campo `topo` que é incrementado;
+- `desempilha` verifica se a pilha está vazia e, se não estiver, executa
+  `return p->itens[p->topo--]`, que devolve o elemento do topo e, em seguida,
+  decrementa o topo: em `topo--`, o valor usado como índice é o de **antes** do
+  decremento;
+- `consultatopo` devolve o elemento do topo sem mudar o topo.
 
-A @tbl-pilha-traco acompanha uma sequência de operações num vetor de 4 posições. Os
-valores entre parênteses estão no vetor, mas acima do topo, e por isso não fazem
-parte da pilha.
+A @tbl-pilha-traco acompanha uma sequência de operações numa pilha de 4 posições. Os
+valores entre parênteses estão no vetor, mas acima do topo, e por isso não fazem parte
+da pilha.
 
-| Operação        | `topo` | `pilha[0..3]` | Devolve |
-|-----------------|:------:|---------------|:-------:|
-| `iniciapilha()` | $-1$   |               |         |
-| `empilha(5)`    | 0      | 5             |         |
-| `empilha(8)`    | 1      | 5 8           |         |
-| `desempilha()`  | 0      | 5 (8)         | 8       |
-| `empilha(3)`    | 1      | 5 3           |         |
+| Operação           | `topo` | `itens[0..3]` | Devolve |
+|--------------------|:------:|---------------|:-------:|
+| `iniciapilha(&p)`  | $-1$   |               |         |
+| `empilha(&p, 6)`   | 0      | 6             |         |
+| `empilha(&p, 9)`   | 1      | 6 9           |         |
+| `empilha(&p, 4)`   | 2      | 6 9 4         |         |
+| `desempilha(&p)`   | 1      | 6 9 (4)       | 4       |
+| `desempilha(&p)`   | 0      | 6 (9 4)       | 9       |
+| `empilha(&p, 7)`   | 1      | 6 7 (4)       |         |
 
 : O vetor e o topo depois de cada operação. {#tbl-pilha-traco}
 
-Repare na quarta linha: desempilhar **não apaga** o valor do vetor. O 8 continua em
-`pilha[1]`, mas deixa de fazer parte da pilha, porque está acima do topo; no
-empilhamento seguinte, ele é sobrescrito pelo 3. Apagar o valor seria trabalho
-inútil: o que define o conteúdo da pilha é o `topo`.
+Repare nas duas linhas de `desempilha`: desempilhar **não apaga** o valor do vetor. O
+4 e o 9 continuam no vetor, mas deixam de fazer parte da pilha, porque estão acima do
+topo; no empilhamento seguinte, o 9 é sobrescrito pelo 7. Apagar os valores seria
+trabalho inútil: o que define o conteúdo da pilha é o `topo`.
 
-::: {.simulador tipo="pilha" tamanho="4" roteiro="iniciar; empilhar 5 8; desempilhar; empilhar 3"}
+::: {.simulador tipo="pilha" tamanho="4" roteiro="iniciar; empilhar 6 9 4; desempilhar 2; empilhar 7"}
 **As operações da @tbl-pilha-traco, passo a passo.** Os valores em cinza estão acima
 do topo: continuam no vetor, mas não fazem parte da pilha.
 :::
 
 ### Pilha cheia e pilha vazia
 
-As duas verificações protegem a pilha de dois erros diferentes. Empilhar numa pilha
-**cheia** escreveria fora do vetor, em `pilha[MAX]`, uma posição que não existe; é a
-limitação de toda estrutura guardada num vetor de tamanho fixo, que será resolvida com
-a alocação dinâmica de memória no @sec-listas. Desempilhar de uma pilha **vazia** é um
-erro de lógica do programa, porque não há o que devolver: aqui, a função avisa e
-devolve 0, mas o programa que a chamou deveria ter testado `pilhavazia` antes.
+As verificações de `empilha` e `desempilha` protegem a pilha de dois erros de natureza
+diferente. Empilhar numa pilha **cheia** escreveria fora do vetor, em `itens[MAX]`,
+uma posição que não existe. Esse é o limite de toda estrutura guardada num vetor de
+tamanho fixo, e será superado com a alocação dinâmica de memória: no @sec-listas, a
+mesma pilha, com as mesmas operações, será guardada numa lista encadeada, que cresce
+enquanto houver memória. Desempilhar de uma pilha **vazia**, por outro lado, é um erro
+de lógica do programa, porque não há o que devolver. Aqui, a função avisa e devolve 0,
+mas o programa que a chamou deveria ter testado `pilhavazia` antes, como fazem todos
+os programas deste capítulo.
 
 ::: {.content-visible when-format="html"}
 No simulador a seguir, o vetor tem apenas 5 posições. Empilhe valores até encher a
@@ -158,281 +188,408 @@ pilha e desempilhe até esvaziá-la, observando o `topo` e as mensagens.
 Topo. Iniciar faz `topo = -1`.
 :::
 
-## Aplicação: conversão para a base 2
+## Aplicação: desfazer e voltar pelo mesmo caminho
 
-A pilha da seção anterior pode ser usada para converter um número da base decimal
-para a base binária. A conversão é feita por uma sequência de divisões por 2,
-guardando os restos. Para o número 14:
+Um robô de limpeza anda sobre uma grade, a partir da sua base, na posição $(0, 0)$. Ele
+recebe comandos de uma letra: `N`, `S`, `L` e `O` o movem uma casa para o norte, o
+sul, o leste ou o oeste, e `D` **desfaz** o último movimento ainda não desfeito. Ao fim
+dos comandos, o robô deve voltar à base **pelo mesmo caminho** por onde veio, para não
+passar por lugares desconhecidos.
 
-- $14 / 2 = 7$, resto 0;
-- $7 / 2 = 3$, resto 1;
-- $3 / 2 = 1$, resto 1;
-- $1 / 2 = 0$, resto 1.
+As duas tarefas pedem uma pilha de movimentos. Cada movimento feito é empilhado. Para
+desfazer, o robô desempilha o último movimento e faz o movimento **oposto**; o
+movimento anterior passa a ser o topo, e um novo `D` o desfará. Para voltar à base,
+basta repetir isso até esvaziar a pilha: o caminho é refeito de trás para a frente,
+do último passo para o primeiro. As funções `move` e `oposto` tratam da grade:
 
-O número 14 na base 2 é a sequência dos restos lida **do último para o primeiro**:
-1110. Os restos são obtidos numa ordem e precisam ser escritos na ordem inversa, e é
-exatamente isso que a pilha faz: cada resto é empilhado assim que é calculado e,
-terminadas as divisões, desempilhar todos os restos os devolve do último para o
-primeiro.
+```{.c #pilha-robo}
+#include <ctype.h>
 
-::: {.simulador tipo="pilha" tamanho="6" roteiro="binario 14"}
-**Conversão de 14 para a base 2.** Primeiro, os restos das divisões por 2 são
-empilhados; depois, desempilhados e escritos.
-:::
+int x = 0, y = 0;                /* posicao do robo */
 
-O programa principal só usa as operações da pilha; as declarações e funções da
-seção anterior devem ser incluídas antes dele:
-
-```{.c .executavel inclui="pilha-vetor" entrada="14"}
-//... incluir aqui as declaracoes e funcoes de pilha
-int main(void) {
-    int num;
-    printf("Digite um numero: ");
-    scanf("%d", &num);
-    iniciapilha();
-    while (num) {
-        empilha(num % 2);
-        num /= 2;
+void move(int dir) {
+    switch (dir) {
+        case 'N': y++; break;
+        case 'S': y--; break;
+        case 'L': x++; break;
+        case 'O': x--; break;
     }
-    printf("\nCorrespondente binario: ");
-    while (!pilhavazia())
-        printf("%d", desempilha());
-    printf("\n");
+}
+
+int oposto(int dir) {
+    switch (dir) {
+        case 'N': return 'S';
+        case 'S': return 'N';
+        case 'L': return 'O';
+        default:  return 'L';
+    }
+}
+
+```
+
+O programa principal lê os comandos, mostra a posição depois de cada um e, no fim, leva
+o robô de volta à base:
+
+```{.c .executavel inclui="pilha pilha-robo" entrada="N N L L L S D D O"}
+//... incluir aqui a pilha e as funcoes move e oposto
+int main(void) {
+    pilha caminho;
+    char cmd[20], c;
+
+    iniciapilha(&caminho);
+    while (scanf("%19s", cmd) == 1) {
+        c = toupper(cmd[0]);
+        if (c == 'D') {                   /* desfaz */
+            if (pilhavazia(&caminho))
+                printf("Nada a desfazer\n");
+            else
+                move(oposto(desempilha(&caminho)));
+        } else {
+            move(c);
+            empilha(&caminho, c);
+        }
+        printf("%c -> (%d, %d)\n", c, x, y);
+    }
+    printf("Voltando a base:");
+    while (!pilhavazia(&caminho)) {
+        c = oposto(desempilha(&caminho));
+        move(c);
+        printf(" %c", c);
+    }
+    printf("\nPosicao final: (%d, %d)\n", x, y);
     return 0;
 }
 ```
 
-A versão em Java dos programas deste capítulo está na @sec-java-pilhas.
+Com a entrada do exemplo, o robô anda `N N L L L S`, desfaz o `S` e o último `L`, e
+anda `O`. A pilha guarda, então, `N N L L O`, os movimentos que de fato o levaram à
+posição $(1, 2)$, e a volta à base faz os opostos na ordem inversa: `L O O S S`. Os
+movimentos desfeitos não aparecem na volta, porque já saíram da pilha.
 
-O número de restos é o número de bits do resultado, e ele não pode passar do tamanho
-da pilha. Com `MAX` igual a 100 isso não acontece, porque um `int` tem 32 bits; numa
-pilha de 3 posições, porém, a conversão de 14 mostraria `PILHA CHEIA!` e perderia o
-último resto.
+Um editor de textos faz o mesmo com as suas ações: cada ação é empilhada junto com o
+que é preciso para desfazê-la (o texto apagado, a posição do cursor), e `Ctrl+Z`
+desempilha e desfaz. O comando **refazer** (`Ctrl+Y`) usa uma segunda pilha, como
+pede um dos exercícios.
 
-## A pilha como parâmetro
+## Aplicação: parênteses balanceados
 
-A implementação anterior tem um inconveniente: as funções só trabalham com as
-variáveis globais `pilha` e `topo`. Se um programa precisar de duas pilhas, será
-preciso duplicar as variáveis **e todas as funções**.
+Num programa em C, numa expressão matemática ou num arquivo de dados, os delimitadores
+`( )`, `[ ]` e `{ }` precisam estar **balanceados**: cada delimitador aberto deve ser
+fechado, pelo delimitador do mesmo tipo e na ordem certa. Em `v[(i + 1) * 2]`, os
+parênteses abrem e fecham dentro dos colchetes; em `(a[i)]`, o colchete é fechado
+antes do parêntese que foi aberto depois dele, e a expressão está errada.
 
-A solução é reunir o vetor e o topo num registro, o tipo `pilha`, e passar a pilha
-como **parâmetro** para as operações. As funções que alteram a pilha (`iniciapilha`,
-`empilha` e `desempilha`) recebem o seu **endereço**, `pilha *p`, para que as
-alterações feitas em `p->topo` e `p->itens` valham para a pilha de quem chamou. As
-funções que apenas consultam a pilha (`pilhavazia` e `pilhacheia`) podem recebê-la
-por valor:
+A regra "o último aberto é o primeiro a ser fechado" é a política LIFO. Percorremos o
+texto da esquerda para a direita, empilhando cada delimitador de abertura. A cada
+delimitador de fechamento, desempilhamos o último aberto e verificamos se os dois
+formam um par. Há três erros possíveis: um fechamento com a pilha vazia (nada a
+fechar), um fechamento que não forma par com o topo, e delimitadores que continuam na
+pilha no fim do texto (abertos e nunca fechados). A pilha de inteiros guarda os
+caracteres, que em C são inteiros pequenos (@sec-tipos-dados):
 
-<!-- Revisar: `desempilha` não devolvia valor quando a pilha estava vazia; acrescentado `return 0`. -->
-
-```{.c #pilha-registro}
-#include <stdio.h>
-
-#define MAX 20
-
-typedef struct {
-    int topo;
-    int itens[MAX];
-} pilha;
-
-void iniciapilha(pilha *p) {
-    p->topo = -1;
-}
-
-int pilhavazia(pilha p) {
-    return p.topo == -1;
-}
-
-int pilhacheia(pilha p) {
-    return p.topo == MAX - 1;
-}
-
-void empilha(pilha *p, int v) {
-    if (pilhacheia(*p))
-        puts("PILHA CHEIA!");
-    else
-        p->itens[++p->topo] = v;
-}
-
-int desempilha(pilha *p) {
-    if (pilhavazia(*p)) {
-        puts("PILHA VAZIA!");
-        return 0;
-    }
-    return p->itens[p->topo--];
-}
-```
-
-As funções são as mesmas da seção anterior, com `p->topo` no lugar de `topo` e
-`p->itens` no lugar do vetor global. Em `p->itens[++p->topo] = v`, o operador `->`
-tem precedência sobre `++`, de modo que é o campo `topo` da pilha que é
-incrementado. Como `empilha` e `desempilha` recebem um ponteiro, elas chamam
-`pilhacheia(*p)` e `pilhavazia(*p)`, passando a pilha apontada por `p`.
-
-Agora um programa pode declarar quantas pilhas quiser e usar as mesmas funções para
-todas. O programa a seguir lê uma sequência de números e separa os pares dos ímpares
-em duas pilhas; no fim, mostra cada grupo do último lido para o primeiro:
-
-```{.c .executavel inclui="pilha-registro" entrada="1 2 3 4 5 6 7 8 9"}
+```{.c .executavel inclui="pilha" entrada="v[(i + 1) * 2] = {0}\nif (a[i] > 0) { x = (y + 1; }\nf(g(x)))\n((a + b)"}
 //... incluir aqui as declaracoes e funcoes de pilha
+#include <string.h>
+
+/* par de fechamento de um delimitador de abertura */
+int par(int c) {
+    return c == '(' ? ')' : c == '[' ? ']' : '}';
+}
+
+/* devolve -1 se s esta balanceada, ou a posicao do erro */
+int verifica(char *s) {
+    pilha p;
+    int i;
+
+    iniciapilha(&p);
+    for (i = 0; s[i] != '\0'; i++) {
+        if (strchr("([{", s[i]))
+            empilha(&p, s[i]);
+        else if (strchr(")]}", s[i])) {
+            if (pilhavazia(&p) || par(desempilha(&p)) != s[i])
+                return i;
+        }
+    }
+    return pilhavazia(&p) ? -1 : i;
+}
+
 int main(void) {
-    pilha pares, impares;
-    int x;
-    iniciapilha(&pares);
-    iniciapilha(&impares);
-    while (scanf("%d", &x) == 1)
-        if (x % 2 == 0)
-            empilha(&pares, x);
+    char linha[200];
+    int erro;
+
+    while (fgets(linha, sizeof(linha), stdin)) {
+        linha[strcspn(linha, "\n")] = '\0';
+        erro = verifica(linha);
+        if (erro < 0)
+            printf("ok    %s\n", linha);
         else
-            empilha(&impares, x);
-    printf("Pares, do ultimo ao primeiro:   ");
-    while (!pilhavazia(pares))
-        printf("%d ", desempilha(&pares));
-    printf("\nImpares, do ultimo ao primeiro: ");
-    while (!pilhavazia(impares))
-        printf("%d ", desempilha(&impares));
-    printf("\n");
+            printf("ERRO  %s\n      %*s^\n", linha, erro, "");
+    }
     return 0;
 }
 ```
 
-Passar a pilha por valor, como em `pilhavazia(pares)`, copia o registro inteiro para
-o parâmetro, inclusive o vetor. Com `MAX` igual a 20, a cópia é pequena; para pilhas
-grandes, é melhor passar o endereço também nas funções de consulta.
+A função `verifica` devolve a posição em que o erro foi percebido, e o programa a
+marca com um `^`. A função `strchr`, de `string.h`, procura um caractere numa cadeia
+e é usada aqui para saber se `s[i]` é um dos três delimitadores de abertura ou de
+fechamento; `strcspn` dá a posição da quebra de linha lida por `fgets`, que é trocada
+pelo terminador. O mesmo algoritmo, com os nomes das marcas no lugar dos
+delimitadores, valida arquivos XML e HTML, como pede a primeira atividade.
 
 ## Aplicação: avaliação de expressões
 
-Uma aplicação importante da pilha é a **avaliação de expressões**, isto é, o cálculo
-do valor de uma expressão aritmética. Estamos acostumados a escrever expressões na
-forma **infixa**, em que a operação fica entre os seus operandos: para somar A e B,
-escrevemos `A + B`. Apesar de natural para nós, essa notação complica a avaliação.
-Em `A + B * C`, nada no texto diz que a multiplicação deve ser feita antes da soma: é
-preciso conhecer a precedência das operações. E, para mudar essa ordem, usamos
-parênteses, como em `A * (B + C)`, que também precisam ser tratados.
+Uma calculadora recebe uma expressão como `9 - (4 + 1) * 3` e precisa calcular o seu
+valor. Para nós, a ordem das contas é clara, mas ela não está escrita na expressão: é
+preciso saber que a multiplicação tem **prioridade** sobre a subtração, que os
+parênteses mudam essa ordem e que `100 - 7 - 3` é $(100 - 7) - 3$, e não
+$100 - (7 - 3)$. Essa forma de escrever, com a operação **entre** os operandos, é a
+notação **infixa**.
 
-Na notação **posfixa**, também chamada **notação polonesa reversa** (NPR), a
-operação vem logo **depois** dos seus operandos, como mostra a @tbl-posfixa.
+### Notação posfixa
 
-| Infixa        | Posfixa   |
-|:-------------:|:---------:|
-| `A + B * C`   | `ABC*+`   |
-| `A * (B + C)` | `ABC+*`   |
-| `A * B + C`   | `AB*C+`   |
+Na notação **posfixa**, também chamada **notação polonesa reversa**, a operação vem
+logo **depois** dos seus dois operandos, como mostra a @tbl-posfixa.
+
+| Infixa                 | Posfixa             |
+|:-----------------------|:--------------------|
+| `12 + 3 * 4`           | `12 3 4 * +`        |
+| `(12 + 3) * 4`         | `12 3 + 4 *`        |
+| `9 - (4 + 1) * 3`      | `9 4 1 + 3 * -`     |
+| `100 - 7 - 3`          | `100 7 - 3 -`       |
 
 : Expressões nas notações infixa e posfixa. {#tbl-posfixa}
 
-Na notação posfixa, a ordem dos símbolos já diz a ordem das operações: não há
-precedência a considerar nem parênteses. E a avaliação fica muito simples com uma
-pilha:
+Na notação posfixa, a ordem dos símbolos já é a ordem das contas: não há prioridade a
+considerar nem parênteses. A avaliação usa uma pilha de valores:
 
-1. Comece com uma pilha P vazia.
-2. Para cada símbolo S da expressão, da esquerda para a direita:
-   a. se S é um operando, empilhe o seu valor;
-   b. se S é uma operação OP:
-      i. desempilhe o operando da direita, X;
-      ii. desempilhe o operando da esquerda, Y;
-      iii. empilhe o resultado de Y OP X.
-3. No fim da expressão, o único valor que resta na pilha é o resultado.
+1. Comece com uma pilha vazia.
+2. Para cada símbolo da expressão, da esquerda para a direita:
+   a. se for um número, empilhe-o;
+   b. se for uma operação, desempilhe o operando da **direita**, $x$, depois o da
+      **esquerda**, $y$, e empilhe o resultado de $y$ operação $x$.
+3. No fim, a pilha deve ter um único valor: o resultado.
 
-A @tbl-avalia-npr mostra a pilha depois de cada símbolo da expressão `AB*C+`, com
-A = 2, B = 3 e C = 4, isto é, `23*4+`; o topo está à direita.
+O primeiro valor desempilhado é o operando da direita porque foi o último empilhado.
+Na soma e na multiplicação isso não faz diferença, mas na subtração e na divisão faz:
+`7 2 -` é $7 - 2$. A @tbl-avalia-npr acompanha a avaliação de `9 4 - 3 *`, que
+corresponde a $(9 - 4) \cdot 3$; o topo está à direita.
 
-| Símbolo | Ação                                     | Pilha   |
-|:-------:|------------------------------------------|---------|
-| `2`     | empilha 2                                | 2       |
-| `3`     | empilha 3                                | 2 3     |
-| `*`     | desempilha 3 e 2; empilha $2 \cdot 3$    | 6       |
-| `4`     | empilha 4                                | 6 4     |
-| `+`     | desempilha 4 e 6; empilha $6 + 4$        | 10      |
+| Símbolo | Ação                                      | Pilha   |
+|:-------:|-------------------------------------------|---------|
+| `9`     | empilha 9                                 | 9       |
+| `4`     | empilha 4                                 | 9 4     |
+| `-`     | desempilha 4 e 9; empilha $9 - 4$         | 5       |
+| `3`     | empilha 3                                 | 5 3     |
+| `*`     | desempilha 3 e 5; empilha $5 \cdot 3$     | 15      |
 
-: Avaliação da expressão `AB*C+` com A = 2, B = 3 e C = 4. {#tbl-avalia-npr}
+: Avaliação da expressão posfixa `9 4 - 3 *`. {#tbl-avalia-npr}
 
-No fim, resta na pilha o valor 10, que é o resultado de $2 \cdot 3 + 4$. Note a
-ordem dos operandos no passo 2b: o **primeiro** valor desempilhado é o operando da
-**direita**, porque foi o último a ser empilhado. Na soma e na multiplicação isso
-não faz diferença, mas na subtração e na divisão faz: `84-` é $8 - 4 = 4$, e não
-$4 - 8$.
-
-::: {.simulador tipo="pilha" tamanho="4" roteiro="posfixa 23*4+"}
-**Avaliação de `23*4+`.** O símbolo lido está destacado na expressão; cada operação
-desempilha dois valores e empilha o resultado.
+::: {.simulador tipo="pilha" tamanho="4" roteiro="posfixa 94-3*"}
+**Avaliação de `9 4 - 3 *`.** O simulador aceita operandos de um dígito, escritos sem
+espaços. O símbolo lido está destacado na expressão; cada operação desempilha dois
+valores e empilha o resultado.
 :::
 
-### Implementação
+A função `avalia` implementa o algoritmo para números inteiros de qualquer tamanho,
+com os símbolos separados por espaços. A função `strtok`, de `string.h`, quebra a
+cadeia em pedaços separados por espaços: a primeira chamada recebe a cadeia, e as
+seguintes, `NULL`, para continuar de onde pararam; `atoi`, de `stdlib.h`, converte um
+pedaço como `"100"` no inteiro 100. A função também detecta expressões mal formadas:
+uma operação sem dois operandos na pilha, ou valores que sobram no fim:
 
-A função `avalia` implementa o algoritmo com a pilha da seção anterior. Para
-simplificar, cada operando é um único dígito, convertido no seu valor numérico pela
-expressão `expr[i] - '0'` (os dígitos têm códigos consecutivos na tabela de
-caracteres); a função `isdigit`, da biblioteca `ctype.h`, verifica se um caractere é
-um dígito. O programa principal lê expressões da entrada, uma por linha, e mostra o
-valor de cada uma:
-
-```{.c .executavel inclui="pilha-registro" entrada="23*4+\n84/3*\n234+*"}
-#include <stdio.h>
+```{.c #pilha-avalia}
+#include <stdlib.h>
+#include <string.h>
 #include <ctype.h>
 
-/*... incluir aqui as rotinas para PILHA ...*/
+/* avalia uma expressao posfixa com os simbolos separados por
+   espacos; devolve 1 se ela esta correta, com o valor em *res */
+int avalia(char *expr, int *res) {
+    pilha p;
+    char *s;
+    int x, y;
 
-int avalia(char *expr) {
-    int i, x, y;
-    pilha P;
-    iniciapilha(&P);
-    for (i = 0; expr[i]; i++) {
-        if (isdigit(expr[i]))
-            empilha(&P, expr[i] - '0');
+    iniciapilha(&p);
+    s = strtok(expr, " ");
+    while (s != NULL) {
+        if (isdigit(s[0]))
+            empilha(&p, atoi(s));          /* operando */
         else {
-            x = desempilha(&P);       /* operando da direita */
-            y = desempilha(&P);       /* operando da esquerda */
-            switch (expr[i]) {
-                case '+': empilha(&P, y + x); break;
-                case '-': empilha(&P, y - x); break;
-                case '*': empilha(&P, y * x); break;
-                case '/': empilha(&P, y / x); break;
+            if (pilhavazia(&p)) return 0;   /* falta operando */
+            x = desempilha(&p);             /* operando da direita */
+            if (pilhavazia(&p)) return 0;
+            y = desempilha(&p);             /* operando da esquerda */
+            switch (s[0]) {
+                case '+': empilha(&p, y + x); break;
+                case '-': empilha(&p, y - x); break;
+                case '*': empilha(&p, y * x); break;
+                case '/': empilha(&p, y / x); break;
+                default:  return 0;         /* simbolo invalido */
             }
         }
+        s = strtok(NULL, " ");              /* proximo simbolo */
     }
-    return desempilha(&P);
+    if (pilhavazia(&p)) return 0;           /* expressao vazia */
+    *res = desempilha(&p);
+    return pilhavazia(&p);                  /* sobrou operando? */
 }
 
+```
+
+O programa principal lê expressões posfixas, uma por linha, e mostra o valor de cada uma.
+Como `strtok` altera a cadeia que percorre, trocando os espaços por terminadores, a
+função recebe uma cópia da linha lida:
+
+```{.c .executavel inclui="pilha pilha-avalia" entrada="12 3 4 * +\n7 2 3 * -\n100 7 - 3 /\n4 + 5\n2 3 4 +"}
+//... incluir aqui a pilha e a funcao avalia
 int main(void) {
-    char expr[100];
-    while (scanf("%99s", expr) == 1)
-        printf("%s = %d\n", expr, avalia(expr));
+    char linha[200], copia[200];
+    int v;
+
+    while (fgets(linha, sizeof(linha), stdin)) {
+        linha[strcspn(linha, "\n")] = '\0';
+        strcpy(copia, linha);        /* strtok altera a cadeia */
+        if (avalia(copia, &v))
+            printf("%-16s = %d\n", linha, v);
+        else
+            printf("%-16s : expressao mal formada\n", linha);
+    }
     return 0;
 }
 ```
 
-Com a entrada do exemplo, o programa mostra `23*4+ = 10`, `84/3* = 6` (o mesmo que
-$8 / 4 \cdot 3$) e `234+* = 14` (o mesmo que $2 \cdot (3 + 4)$). Os compiladores
-usam ideias parecidas: eles traduzem as expressões infixas do programa para uma forma
-equivalente à posfixa, que a máquina avalia com uma pilha.
+### Da notação infixa para a posfixa
 
-Veremos no @sec-recursao que a pilha também é a estrutura que as linguagens de
-programação usam, internamente, para executar chamadas de funções, inclusive as
-chamadas recursivas.
+Falta traduzir a expressão infixa, que as pessoas escrevem, para a posfixa, que a
+pilha avalia. O algoritmo mais usado para isso foi proposto por Dijkstra
+[@dijkstra1961] para o primeiro compilador da linguagem Algol 60, e também usa uma
+pilha, agora de **operações**. Ao percorrer a expressão infixa:
+
+1. um número vai direto para a saída;
+2. um abre-parêntese é empilhado;
+3. uma operação, antes de ser empilhada, desempilha para a saída todas as operações
+   do topo com prioridade **maior ou igual** à dela, porque essas devem ser feitas
+   antes;
+4. um fecha-parêntese desempilha para a saída as operações até encontrar o
+   abre-parêntese correspondente, que é descartado;
+5. no fim, as operações que restaram na pilha vão para a saída.
+
+A regra 3 resolve as duas dúvidas da notação infixa. Em `12 + 3 * 4`, quando chega o
+`*`, o topo é `+`, de prioridade menor, e o `*` é empilhado sobre ele: sairá primeiro.
+Em `100 - 7 - 3`, quando chega o segundo `-`, o primeiro, de prioridade igual, é
+desempilhado antes, e a conta é feita da esquerda para a direita. O abre-parêntese
+tem a menor prioridade de todas, para que nenhuma operação o desempilhe pela regra 3:
+ele só sai pela regra 4.
+
+```{.c #pilha-infixa}
+/* prioridade de uma operacao; 0 para o abre-parentese */
+int prioridade(int op) {
+    if (op == '*' || op == '/') return 2;
+    if (op == '+' || op == '-') return 1;
+    return 0;
+}
+
+/* traduz a expressao infixa em para a forma posfixa, em sai,
+   com os simbolos separados por espacos; devolve 0 se os
+   parenteses nao estao balanceados */
+int posfixa(char *ent, char *sai) {
+    pilha ops;                       /* operacoes e parenteses */
+    int i, n = 0;
+
+    iniciapilha(&ops);
+    for (i = 0; ent[i] != '\0'; i++) {
+        char c = ent[i];
+        if (isdigit(c)) {            /* copia o numero inteiro */
+            while (isdigit(ent[i]))
+                sai[n++] = ent[i++];
+            sai[n++] = ' ';
+            i--;
+        } else if (c == '(')
+            empilha(&ops, c);
+        else if (c == ')') {         /* esvazia ate o '(' */
+            while (!pilhavazia(&ops) && consultatopo(&ops) != '(') {
+                sai[n++] = desempilha(&ops);
+                sai[n++] = ' ';
+            }
+            if (pilhavazia(&ops)) return 0;
+            desempilha(&ops);        /* descarta o '(' */
+        } else if (strchr("+-*/", c)) {
+            while (!pilhavazia(&ops) &&
+                   prioridade(consultatopo(&ops)) >= prioridade(c)) {
+                sai[n++] = desempilha(&ops);
+                sai[n++] = ' ';
+            }
+            empilha(&ops, c);
+        }
+    }
+    while (!pilhavazia(&ops)) {      /* operacoes que restaram */
+        if (consultatopo(&ops) == '(') return 0;
+        sai[n++] = desempilha(&ops);
+        sai[n++] = ' ';
+    }
+    sai[n > 0 ? n - 1 : 0] = '\0';   /* tira o ultimo espaco */
+    return 1;
+}
+```
+
+Com a tradução e a avaliação, temos uma calculadora completa. O programa a seguir lê
+expressões infixas, uma por linha, e mostra a forma posfixa e o valor de cada uma:
+
+```{.c .executavel inclui="pilha pilha-avalia pilha-infixa" entrada="12 + 3 * 4\n(12 + 3) * 4\n9 - (4 + 1) * 3\n100 - 7 - 3 * 2 / 4\n(1 + 2\n2 * * 3"}
+//... incluir aqui a pilha e as funcoes avalia e posfixa
+int main(void) {
+    char linha[200], pos[400];
+    int v;
+
+    while (fgets(linha, sizeof(linha), stdin)) {
+        linha[strcspn(linha, "\n")] = '\0';
+        if (!posfixa(linha, pos))
+            printf("%s : parenteses errados\n", linha);
+        else {
+            printf("%s  ->  %s", linha, pos);
+            if (avalia(pos, &v))
+                printf("  =  %d\n", v);
+            else
+                printf("  : expressao mal formada\n");
+        }
+    }
+    return 0;
+}
+```
+
+Os compiladores fazem algo parecido: traduzem as expressões do programa para uma
+sequência de instruções equivalente à forma posfixa, e muitas máquinas virtuais, como
+a da linguagem Java, executam essas instruções com uma pilha de operandos. Veremos no
+@sec-recursao que a pilha também é a estrutura que as linguagens usam, internamente,
+para executar chamadas de funções, inclusive as chamadas recursivas. As versões em
+Java dos programas deste capítulo estão na @sec-java-pilhas.
 
 ## Exercícios
 
-1. Escreva um algoritmo para inverter a ordem das letras de cada palavra de um texto
-   (*string*), preservando a ordem das palavras. Por exemplo, dado o texto
-   `ESTE EXERCICIO E FACIL`, a saída deve ser `ETSE OICICREXE E LICAF`. Use uma pilha de
-   letras.
-2. Uma alternativa para organizar os dados de uma pilha é usar um vetor
-   $M[0..n]$, em que $M[0]$ guarda o índice do topo e $M[1], M[2], \ldots, M[n]$
-   guardam os elementos da pilha.
-   a. Implemente a rotina que insere um elemento nessa pilha.
-   b. Que restrição existe quanto ao tipo dos elementos que essa pilha pode conter?
-3. Escreva a função `int consultatopo(pilha p)`, que devolve o valor do topo da pilha
-   sem removê-lo, completando as operações primitivas da segunda implementação.
-4. Modifique o programa de conversão de base para converter um número decimal para
-   qualquer base entre 2 e 16, usando as letras `A` a `F` para os dígitos de 10 a 15.
-5. Escreva uma função que verifique se os parênteses, colchetes e chaves de uma
-   expressão estão balanceados. Por exemplo, `{a*(b+c)}` está balanceada, mas `(a+b]`
-   e `(a+b))` não estão. Use uma pilha de caracteres.
-6. Converta para a notação posfixa as expressões `(A + B) * (C - D)` e
-   `A - B / C + D`, e avalie-as à mão, com uma pilha, para A = 8, B = 4, C = 2 e D = 1.
-   Confira as respostas com o programa de avaliação.
-7. Modifique a função `avalia` para que ela detecte expressões mal formadas, como
-   `84+*` (falta operando) e `843+` (sobra operando), e mostre uma mensagem de erro.
+1. Mostre, numa tabela como a @tbl-pilha-traco, o vetor e o topo de uma pilha de 5
+   posições depois das operações `empilha(&p, 3)`, `empilha(&p, 8)`, `desempilha(&p)`,
+   `empilha(&p, 1)`, `empilha(&p, 5)`, `desempilha(&p)` e `desempilha(&p)`.
+2. Escreva um programa que leia um número inteiro e o escreva na base 2, usando uma
+   pilha para guardar os restos das divisões sucessivas por 2. Depois, generalize-o
+   para qualquer base entre 2 e 16, com as letras `A` a `F` para os dígitos de 10 a 15.
+3. Escreva uma função que diga se uma palavra é um **palíndromo** (lida da mesma forma
+   nos dois sentidos, como `arara`), usando uma pilha de caracteres. Seria possível
+   empilhar só a primeira metade da palavra?
+4. Dois vetores de tamanho fixo desperdiçam espaço quando uma pilha enche e a outra
+   está quase vazia. Implemente **duas pilhas num único vetor**: a primeira cresce a
+   partir da posição 0, e a segunda, a partir da posição `MAX - 1`, para baixo. Quando
+   o vetor fica cheio?
+5. Acrescente ao robô o comando `R`, que **refaz** o último movimento desfeito. Use uma
+   segunda pilha para os movimentos desfeitos. O que deve acontecer com ela quando o
+   robô recebe um movimento novo depois de desfazer?
+6. Converta para a notação posfixa as expressões `(8 + 4) * (2 - 1)` e
+   `8 - 4 / 2 + 1`, mostrando a pilha de operações a cada símbolo, e avalie-as à mão
+   com a pilha de valores. Confira as respostas com a calculadora.
+7. Acrescente à calculadora a operação de potência, `^`, com prioridade maior que a
+   multiplicação. Ela é **associativa à direita**: `2 ^ 3 ^ 2` é $2^{(3^2)} = 512$.
+   Que mudança a regra 3 do algoritmo de tradução precisa para esse caso?
+8. A calculadora não aceita o menos unário, como em `-4 + 10` ou `2 * (-3)`. Proponha
+   uma forma de tratá-lo, na tradução e na avaliação.
 
 ## Atividades
 
