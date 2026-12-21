@@ -1,0 +1,799 @@
+---
+title: "Pilhas"
+subtitle: "Estruturas de Dados · Aula 3"
+---
+
+## Objetivos da aula
+
+- Entender a política de acesso **LIFO** e as operações de uma **pilha**
+- Implementar a pilha como **TAD** em C, com um **vetor**, acompanhando o vetor e o
+  **topo** a cada operação
+- Usar a pilha para **desfazer** ações e refazer um caminho de trás para a frente
+- Verificar o **balanceamento de parênteses** e **avaliar expressões**, com a tradução
+  da notação **infixa** para a **posfixa**
+
+::: {.nota}
+Material completo: [Capítulo 3 do livro](https://luizedsilva.github.io/livro-ed/chapters/3-pilhas.html)
+:::
+
+## Desfazer
+
+- Quase todo programa interativo tem um comando **desfazer**: cada `Ctrl+Z` desfaz a
+  ação **mais recente**, depois a anterior a ela...
+- O botão "voltar" do navegador leva primeiro à página visitada **por último**.
+
+. . .
+
+- O programa guarda as ações numa estrutura em que a **última a entrar** é a
+  **primeira a sair**.
+- Como uma pilha de pratos na pia: o prato que chega fica **em cima**, e o que sai é
+  sempre o **de cima**.
+
+# O que é uma pilha {background-color="#16343a"}
+
+## Pilha
+
+:::: {.columns}
+::: {.column width="45%"}
+![](images/pilha.png){width="90%"}
+:::
+::: {.column width="55%"}
+Uma **pilha** (*stack*) é uma sequência de elementos em que as inserções e as remoções
+são feitas sempre na mesma extremidade, o **topo**.
+
+::: {.fragment}
+
+- O último que entrou é o primeiro a sair: ***Last-In-First-Out***, ou **LIFO**.
+- É uma estrutura **dinâmica**: cresce e diminui durante a execução.
+- Na figura, o 2 entra no topo de uma pilha com 3, 4 e 1; é o primeiro a sair.
+:::
+:::
+::::
+
+## Empilhar e desempilhar
+
+::: {.simulador tipo="pilha" valores="3 4 1" roteiro="empilhar 2; desempilhar"}
+A pilha da figura, guardada num vetor (a base é a posição 0). Use ▶, ou ▶| e ◀.
+:::
+
+## O tipo abstrato de dados pilha
+
+1. `iniciapilha(p)`: deixa a pilha `p` vazia;
+2. `empilha(p, v)` (*push*): insere `v` no topo;
+3. `desempilha(p)` (*pop*): retira o valor do topo e o devolve;
+4. `consultatopo(p)` (*top* ou *peek*): devolve o topo, sem retirá-lo;
+5. `pilhavazia(p)`: diz se a pilha está vazia.
+
+. . .
+
+- **Não há** operação para ler, inserir ou retirar no **meio** da pilha.
+- Essa restrição é o que faz a pilha útil: os elementos saem na **ordem inversa** da
+  entrada, e cada operação leva **tempo constante**.
+
+# Implementação com vetor {background-color="#16343a"}
+
+## O vetor e o topo
+
+- Um vetor `itens`, com a **base** na posição 0.
+- Um inteiro `topo`, com o **índice do elemento do topo**.
+- Um elemento: `itens[0]`, `topo` vale 0. Dois: `itens[0]` e `itens[1]`, `topo` vale 1.
+- Pilha **vazia**: `topo` igual a $-1$, "abaixo" da primeira posição.
+
+. . .
+
+- Os dois campos formam o registro `pilha`.
+- Cada operação recebe o **endereço** da pilha, `pilha *p`:
+    - as operações mudam a pilha de quem as chamou, sem copiar o vetor;
+    - um programa pode ter **quantas pilhas quiser**, com as mesmas funções.
+
+## As operações em C
+
+::: {.oculto}
+```{.c #pilha}
+#include <stdio.h>
+
+#define MAX 100
+
+typedef struct {
+    int topo;                    /* indice do topo; -1: vazia */
+    int itens[MAX];
+} pilha;
+
+void iniciapilha(pilha *p) {
+    p->topo = -1;
+}
+
+int pilhavazia(pilha *p) {
+    return p->topo == -1;
+}
+
+int pilhacheia(pilha *p) {
+    return p->topo == MAX - 1;
+}
+
+void empilha(pilha *p, int v) {
+    if (pilhacheia(p))
+        printf("PILHA CHEIA!\n");
+    else
+        p->itens[++p->topo] = v;
+}
+
+int desempilha(pilha *p) {
+    if (pilhavazia(p)) {
+        printf("PILHA VAZIA!\n");
+        return 0;
+    }
+    return p->itens[p->topo--];
+}
+
+int consultatopo(pilha *p) {
+    if (pilhavazia(p)) {
+        printf("PILHA VAZIA!\n");
+        return 0;
+    }
+    return p->itens[p->topo];
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+#define MAX 100
+
+typedef struct {
+    int topo;        /* -1: pilha vazia */
+    int itens[MAX];
+} pilha;
+
+void iniciapilha(pilha *p) {
+    p->topo = -1;
+}
+int pilhavazia(pilha *p) {
+    return p->topo == -1;
+}
+int pilhacheia(pilha *p) {
+    return p->topo == MAX - 1;
+}
+```
+:::
+::: {.column width="50%"}
+```c
+void empilha(pilha *p, int v) {
+    if (pilhacheia(p))
+        printf("PILHA CHEIA!\n");
+    else
+        p->itens[++p->topo] = v;
+}
+
+int desempilha(pilha *p) {
+    if (pilhavazia(p)) {
+        printf("PILHA VAZIA!\n");
+        return 0;
+    }
+    return p->itens[p->topo--];
+}
+```
+
+- `consultatopo` é igual a `desempilha`, mas devolve `p->itens[p->topo]`, **sem**
+  decrementar o topo.
+:::
+::::
+
+## Cada operação é curta
+
+- `iniciapilha` faz `topo` valer $-1$.
+- `pilhavazia` e `pilhacheia` comparam o topo com a **primeira** e a **última** posição.
+
+. . .
+
+- `empilha`: `p->itens[++p->topo] = v` **incrementa** o topo e **depois** guarda `v`
+  na nova posição.
+- `->` tem precedência sobre `++`: é o campo `topo` que é incrementado.
+
+. . .
+
+- `desempilha`: `return p->itens[p->topo--]` devolve o topo e **depois** decrementa:
+  o índice usado é o de **antes** do decremento.
+- `consultatopo` devolve o topo **sem mudar** o topo.
+
+## O vetor e o topo a cada operação
+
+| Operação           | `topo` | `itens[0..3]` | Devolve |
+|--------------------|:------:|---------------|:-------:|
+| `iniciapilha(&p)`  | $-1$   |               |         |
+| `empilha(&p, 6)`   | 0      | 6             |         |
+| `empilha(&p, 9)`   | 1      | 6 9           |         |
+| `empilha(&p, 4)`   | 2      | 6 9 4         |         |
+| `desempilha(&p)`   | 1      | 6 9 (4)       | 4       |
+| `desempilha(&p)`   | 0      | 6 (9 4)       | 9       |
+| `empilha(&p, 7)`   | 1      | 6 7 (4)       |         |
+
+::: {.nota}
+Desempilhar **não apaga** o valor: o 4 e o 9 ficam no vetor, acima do topo, e o 9 é
+sobrescrito pelo 7. O que define a pilha é o `topo`.
+:::
+
+## As operações passo a passo
+
+::: {.simulador tipo="pilha" tamanho="4" roteiro="iniciar; empilhar 6 9 4; desempilhar 2; empilhar 7"}
+As operações da tabela. Os valores em cinza estão no vetor, mas acima do topo.
+:::
+
+## Pilha cheia e pilha vazia
+
+Dois erros de natureza **diferente**:
+
+- Empilhar numa pilha **cheia** escreveria em `itens[MAX]`, uma posição que não existe.
+- É o limite de toda estrutura num vetor de **tamanho fixo**.
+- Com a **lista encadeada**, a mesma pilha, com as mesmas operações, cresce enquanto
+  houver memória.
+
+. . .
+
+- Desempilhar de uma pilha **vazia** é um **erro de lógica**: não há o que devolver.
+- A função avisa e devolve 0, mas quem chamou deveria ter testado `pilhavazia` antes.
+
+# Desfazer e voltar pelo mesmo caminho {background-color="#16343a"}
+
+## Um robô de limpeza
+
+- Anda sobre uma grade a partir da base, em $(0, 0)$.
+- `N`, `S`, `L` e `O` movem uma casa; `D` **desfaz** o último movimento não desfeito.
+- No fim, volta à base **pelo mesmo caminho**.
+
+. . .
+
+Uma **pilha de movimentos**:
+
+- cada movimento feito é **empilhado**;
+- desfazer: **desempilha** e faz o movimento **oposto**; o anterior vira o topo;
+- voltar à base: repete isso até **esvaziar** a pilha, do último passo para o primeiro.
+
+## Movimentos na grade
+
+::: {.oculto}
+```{.c #pilha-robo}
+#include <ctype.h>
+
+int x = 0, y = 0;                /* posicao do robo */
+
+void move(int dir) {
+    switch (dir) {
+        case 'N': y++; break;
+        case 'S': y--; break;
+        case 'L': x++; break;
+        case 'O': x--; break;
+    }
+}
+
+int oposto(int dir) {
+    switch (dir) {
+        case 'N': return 'S';
+        case 'S': return 'N';
+        case 'L': return 'O';
+        default:  return 'L';
+    }
+}
+
+```
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+int x = 0, y = 0;         /* posicao do robo */
+
+void move(int dir) {
+    switch (dir) {
+        case 'N': y++; break;
+        case 'S': y--; break;
+        case 'L': x++; break;
+        case 'O': x--; break;
+    }
+}
+int oposto(int dir) {
+    switch (dir) {
+        case 'N': return 'S';
+        case 'S': return 'N';
+        case 'L': return 'O';
+        default:  return 'L';
+    }
+}
+```
+:::
+::: {.column width="50%"}
+- `move` muda a posição do robô.
+- `oposto` dá o movimento que **desfaz** um movimento.
+- A pilha de inteiros guarda as letras: em C, caracteres são inteiros pequenos.
+:::
+::::
+
+## O robô
+
+::: {.alto}
+```{.c .executavel inclui="pilha pilha-robo" entrada="N N L L L S D D O"}
+//... incluir aqui a pilha e as funcoes move e oposto
+int main(void) {
+    pilha caminho;
+    char cmd[20], c;
+
+    iniciapilha(&caminho);
+    while (scanf("%19s", cmd) == 1) {
+        c = toupper(cmd[0]);
+        if (c == 'D') {                   /* desfaz */
+            if (pilhavazia(&caminho))
+                printf("Nada a desfazer\n");
+            else
+                move(oposto(desempilha(&caminho)));
+        } else {
+            move(c);
+            empilha(&caminho, c);
+        }
+        printf("%c -> (%d, %d)\n", c, x, y);
+    }
+    printf("Voltando a base:");
+    while (!pilhavazia(&caminho)) {
+        c = oposto(desempilha(&caminho));
+        move(c);
+        printf(" %c", c);
+    }
+    printf("\nPosicao final: (%d, %d)\n", x, y);
+    return 0;
+}
+```
+:::
+
+## O que a pilha guardou
+
+- O robô anda `N N L L L S`, desfaz o `S` e o último `L`, e anda `O`.
+- A pilha guarda `N N L L O`: os movimentos que de fato o levaram a $(1, 2)$.
+- A volta faz os opostos na **ordem inversa**: `L O O S S`.
+- Os movimentos desfeitos não aparecem na volta: **já saíram** da pilha.
+
+. . .
+
+- Um editor de textos empilha cada ação com o que é preciso para desfazê-la (o texto
+  apagado, a posição do cursor).
+- O comando **refazer** (`Ctrl+Y`) usa uma **segunda pilha**.
+
+# Parênteses balanceados {background-color="#16343a"}
+
+## Abrir e fechar na ordem certa
+
+- `( )`, `[ ]` e `{ }` precisam estar **balanceados**: cada aberto é fechado, pelo
+  delimitador do **mesmo tipo** e na **ordem certa**.
+- Em `v[(i + 1) * 2]`, os parênteses abrem e fecham dentro dos colchetes.
+- Em `(a[i)]`, o colchete é fechado antes do parêntese aberto depois dele: **errado**.
+
+. . .
+
+"O último aberto é o primeiro a ser fechado" é a política **LIFO**:
+
+- empilha cada delimitador de **abertura**;
+- a cada **fechamento**, desempilha o último aberto e verifica se formam um **par**.
+
+. . .
+
+Três erros: fechamento com a pilha **vazia**, fechamento que **não forma par**, e
+delimitadores que **sobram** na pilha no fim.
+
+## Verificando o balanceamento
+
+::: {.alto}
+```{.c .executavel inclui="pilha" entrada="v[(i + 1) * 2] = {0}\nif (a[i] > 0) { x = (y + 1; }\nf(g(x)))\n((a + b)"}
+//... incluir aqui as declaracoes e funcoes de pilha
+#include <string.h>
+
+/* par de fechamento de um delimitador de abertura */
+int par(int c) {
+    return c == '(' ? ')' : c == '[' ? ']' : '}';
+}
+
+/* devolve -1 se s esta balanceada, ou a posicao do erro */
+int verifica(char *s) {
+    pilha p;
+    int i;
+
+    iniciapilha(&p);
+    for (i = 0; s[i] != '\0'; i++) {
+        if (strchr("([{", s[i]))
+            empilha(&p, s[i]);
+        else if (strchr(")]}", s[i])) {
+            if (pilhavazia(&p) || par(desempilha(&p)) != s[i])
+                return i;
+        }
+    }
+    return pilhavazia(&p) ? -1 : i;
+}
+
+int main(void) {
+    char linha[200];
+    int erro;
+
+    while (fgets(linha, sizeof(linha), stdin)) {
+        linha[strcspn(linha, "\n")] = '\0';
+        erro = verifica(linha);
+        if (erro < 0)
+            printf("ok    %s\n", linha);
+        else
+            printf("ERRO  %s\n      %*s^\n", linha, erro, "");
+    }
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+O `^` marca onde o erro foi percebido. Com nomes de marcas, o mesmo algoritmo valida XML e HTML.
+:::
+
+# Avaliação de expressões {background-color="#16343a"}
+
+## Notação infixa e posfixa
+
+- `9 - (4 + 1) * 3`: a ordem das contas **não está escrita** na expressão.
+- É preciso saber a **prioridade** das operações, o efeito dos parênteses e que
+  `100 - 7 - 3` é $(100 - 7) - 3$. É a notação **infixa**.
+
+. . .
+
+Na notação **posfixa** (**polonesa reversa**), a operação vem **depois** dos operandos:
+
+| Infixa                 | Posfixa             |
+|:-----------------------|:--------------------|
+| `12 + 3 * 4`           | `12 3 4 * +`        |
+| `(12 + 3) * 4`         | `12 3 + 4 *`        |
+| `9 - (4 + 1) * 3`      | `9 4 1 + 3 * -`     |
+| `100 - 7 - 3`          | `100 7 - 3 -`       |
+
+## Avaliando a forma posfixa
+
+A ordem dos símbolos **já é** a ordem das contas: sem prioridades, sem parênteses.
+
+1. Comece com uma pilha **vazia**.
+2. Para cada símbolo, da esquerda para a direita:
+    a. número: **empilhe**;
+    b. operação: desempilhe o operando da **direita**, $x$, depois o da **esquerda**, $y$,
+       e empilhe $y$ operação $x$.
+3. No fim, a pilha tem **um único valor**: o resultado.
+
+. . .
+
+- O primeiro desempilhado é o da **direita**: foi o último empilhado.
+- Na subtração e na divisão faz diferença: `7 2 -` é $7 - 2$.
+
+## Avaliação de `9 4 - 3 *`
+
+| Símbolo | Ação                                      | Pilha   |
+|:-------:|-------------------------------------------|---------|
+| `9`     | empilha 9                                 | 9       |
+| `4`     | empilha 4                                 | 9 4     |
+| `-`     | desempilha 4 e 9; empilha $9 - 4$         | 5       |
+| `3`     | empilha 3                                 | 5 3     |
+| `*`     | desempilha 3 e 5; empilha $5 \cdot 3$     | 15      |
+
+::: {.nota}
+Corresponde a $(9 - 4) \cdot 3$; o topo da pilha está à direita.
+:::
+
+## Avaliação passo a passo
+
+::: {.simulador tipo="pilha" tamanho="4" roteiro="posfixa 94-3*"}
+Operandos de um dígito, sem espaços. Cada operação desempilha dois valores e empilha o resultado.
+:::
+
+## A função `avalia`
+
+::: {.oculto}
+```{.c #pilha-avalia}
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+/* avalia uma expressao posfixa com os simbolos separados por
+   espacos; devolve 1 se ela esta correta, com o valor em *res */
+int avalia(char *expr, int *res) {
+    pilha p;
+    char *s;
+    int x, y;
+
+    iniciapilha(&p);
+    s = strtok(expr, " ");
+    while (s != NULL) {
+        if (isdigit(s[0]))
+            empilha(&p, atoi(s));          /* operando */
+        else {
+            if (pilhavazia(&p)) return 0;   /* falta operando */
+            x = desempilha(&p);             /* operando da direita */
+            if (pilhavazia(&p)) return 0;
+            y = desempilha(&p);             /* operando da esquerda */
+            switch (s[0]) {
+                case '+': empilha(&p, y + x); break;
+                case '-': empilha(&p, y - x); break;
+                case '*': empilha(&p, y * x); break;
+                case '/': empilha(&p, y / x); break;
+                default:  return 0;         /* simbolo invalido */
+            }
+        }
+        s = strtok(NULL, " ");              /* proximo simbolo */
+    }
+    if (pilhavazia(&p)) return 0;           /* expressao vazia */
+    *res = desempilha(&p);
+    return pilhavazia(&p);                  /* sobrou operando? */
+}
+
+```
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+int avalia(char *expr, int *res) {
+    pilha p;
+    char *s;
+    int x, y;
+
+    iniciapilha(&p);
+    s = strtok(expr, " ");
+    while (s != NULL) {
+        if (isdigit(s[0]))
+            empilha(&p, atoi(s));  /* operando */
+        else {
+            if (pilhavazia(&p)) return 0;
+            x = desempilha(&p);    /* direita */
+            if (pilhavazia(&p)) return 0;
+            y = desempilha(&p);    /* esquerda */
+```
+:::
+::: {.column width="50%"}
+```c
+            switch (s[0]) {
+            case '+': empilha(&p, y + x); break;
+            case '-': empilha(&p, y - x); break;
+            case '*': empilha(&p, y * x); break;
+            case '/': empilha(&p, y / x); break;
+            default:  return 0;
+            }
+        }
+        s = strtok(NULL, " ");  /* proximo */
+    }
+    if (pilhavazia(&p)) return 0;  /* vazia */
+    *res = desempilha(&p);
+    return pilhavazia(&p);      /* sobrou? */
+}
+```
+:::
+::::
+
+- `strtok` quebra a cadeia nos espaços (depois, `NULL` continua); `atoi` converte `"100"` em 100.
+- Detecta expressões **mal formadas**: operação sem dois operandos, ou valores que **sobram**.
+
+## Avaliando expressões posfixas
+
+::: {.alto}
+```{.c .executavel inclui="pilha pilha-avalia" entrada="12 3 4 * +\n7 2 3 * -\n100 7 - 3 /\n4 + 5\n2 3 4 +"}
+//... incluir aqui a pilha e a funcao avalia
+int main(void) {
+    char linha[200], copia[200];
+    int v;
+
+    while (fgets(linha, sizeof(linha), stdin)) {
+        linha[strcspn(linha, "\n")] = '\0';
+        strcpy(copia, linha);        /* strtok altera a cadeia */
+        if (avalia(copia, &v))
+            printf("%-16s = %d\n", linha, v);
+        else
+            printf("%-16s : expressao mal formada\n", linha);
+    }
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+`strtok` troca os espaços por terminadores: a função recebe uma **cópia** da linha.
+:::
+
+## Da infixa para a posfixa
+
+Algoritmo de **Dijkstra**, para o primeiro compilador de Algol 60, com uma pilha de
+**operações**:
+
+1. um **número** vai direto para a saída;
+2. um **abre-parêntese** é empilhado;
+3. uma **operação** desempilha para a saída as do topo com prioridade **maior ou igual**
+   e, depois, é empilhada;
+4. um **fecha-parêntese** desempilha até o abre-parêntese, que é descartado;
+5. no fim, as operações que restaram vão para a saída.
+
+. . .
+
+- `12 + 3 * 4`: o `*` chega com `+` no topo, de prioridade menor: é empilhado e **sai
+  primeiro**.
+- `100 - 7 - 3`: o primeiro `-`, de prioridade igual, sai antes: **da esquerda para a
+  direita**.
+- O abre-parêntese tem a **menor** prioridade: só sai pela regra 4.
+
+## A função `posfixa` (1)
+
+::: {.oculto}
+```{.c #pilha-infixa}
+/* prioridade de uma operacao; 0 para o abre-parentese */
+int prioridade(int op) {
+    if (op == '*' || op == '/') return 2;
+    if (op == '+' || op == '-') return 1;
+    return 0;
+}
+
+/* traduz a expressao infixa em para a forma posfixa, em sai,
+   com os simbolos separados por espacos; devolve 0 se os
+   parenteses nao estao balanceados */
+int posfixa(char *ent, char *sai) {
+    pilha ops;                       /* operacoes e parenteses */
+    int i, n = 0;
+
+    iniciapilha(&ops);
+    for (i = 0; ent[i] != '\0'; i++) {
+        char c = ent[i];
+        if (isdigit(c)) {            /* copia o numero inteiro */
+            while (isdigit(ent[i]))
+                sai[n++] = ent[i++];
+            sai[n++] = ' ';
+            i--;
+        } else if (c == '(')
+            empilha(&ops, c);
+        else if (c == ')') {         /* esvazia ate o '(' */
+            while (!pilhavazia(&ops) && consultatopo(&ops) != '(') {
+                sai[n++] = desempilha(&ops);
+                sai[n++] = ' ';
+            }
+            if (pilhavazia(&ops)) return 0;
+            desempilha(&ops);        /* descarta o '(' */
+        } else if (strchr("+-*/", c)) {
+            while (!pilhavazia(&ops) &&
+                   prioridade(consultatopo(&ops)) >= prioridade(c)) {
+                sai[n++] = desempilha(&ops);
+                sai[n++] = ' ';
+            }
+            empilha(&ops, c);
+        }
+    }
+    while (!pilhavazia(&ops)) {      /* operacoes que restaram */
+        if (consultatopo(&ops) == '(') return 0;
+        sai[n++] = desempilha(&ops);
+        sai[n++] = ' ';
+    }
+    sai[n > 0 ? n - 1 : 0] = '\0';   /* tira o ultimo espaco */
+    return 1;
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+int prioridade(int op) {
+    if (op == '*' || op == '/') return 2;
+    if (op == '+' || op == '-') return 1;
+    return 0;                 /* '(' */
+}
+int posfixa(char *ent, char *sai) {
+    pilha ops;           /* operacoes e '(' */
+    int i, n = 0;
+    iniciapilha(&ops);
+    for (i = 0; ent[i] != '\0'; i++) {
+        char c = ent[i];
+        if (isdigit(c)) {    /* regra 1 */
+            while (isdigit(ent[i]))
+                sai[n++] = ent[i++];
+            sai[n++] = ' ';
+            i--;
+        } else if (c == '(')  /* regra 2 */
+            empilha(&ops, c);
+```
+:::
+::: {.column width="45%"}
+- `prioridade`: 2 para `*` e `/`, 1 para `+` e `-`, 0 para o abre-parêntese.
+- A saída `sai` recebe os símbolos separados por **espaços**, prontos para `avalia`.
+- Um número de vários dígitos é copiado **inteiro**.
+- Devolve 0 se os parênteses **não estão balanceados**.
+:::
+::::
+
+## A função `posfixa` (2)
+
+:::: {.columns}
+::: {.column width="62%"}
+```c
+        else if (c == ')') {     /* regra 4 */
+            while (!pilhavazia(&ops) &&
+                   consultatopo(&ops) != '(') {
+                sai[n++] = desempilha(&ops);
+                sai[n++] = ' ';
+            }
+            if (pilhavazia(&ops)) return 0;
+            desempilha(&ops);    /* descarta o '(' */
+        } else if (strchr("+-*/", c)) { /* regra 3 */
+            while (!pilhavazia(&ops) &&
+                   prioridade(consultatopo(&ops))
+                     >= prioridade(c)) {
+                sai[n++] = desempilha(&ops);
+                sai[n++] = ' ';
+            }
+            empilha(&ops, c);
+        }
+    }
+```
+:::
+::: {.column width="38%"}
+```c
+    while (!pilhavazia(&ops)) {
+        /* regra 5 */
+        if (consultatopo(&ops) == '(')
+            return 0;
+        sai[n++] = desempilha(&ops);
+        sai[n++] = ' ';
+    }
+    /* tira o ultimo espaco */
+    sai[n > 0 ? n - 1 : 0] = '\0';
+    return 1;
+}
+```
+
+- Um abre-parêntese que **sobra** no fim, ou um fecha-parêntese **sem par**: devolve 0.
+:::
+::::
+
+## Uma calculadora completa
+
+::: {.alto}
+```{.c .executavel inclui="pilha pilha-avalia pilha-infixa" entrada="12 + 3 * 4\n(12 + 3) * 4\n9 - (4 + 1) * 3\n100 - 7 - 3 * 2 / 4\n(1 + 2\n2 * * 3"}
+//... incluir aqui a pilha e as funcoes avalia e posfixa
+int main(void) {
+    char linha[200], pos[400];
+    int v;
+
+    while (fgets(linha, sizeof(linha), stdin)) {
+        linha[strcspn(linha, "\n")] = '\0';
+        if (!posfixa(linha, pos))
+            printf("%s : parenteses errados\n", linha);
+        else {
+            printf("%s  ->  %s", linha, pos);
+            if (avalia(pos, &v))
+                printf("  =  %d\n", v);
+            else
+                printf("  : expressao mal formada\n");
+        }
+    }
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Os compiladores fazem algo parecido, e a máquina virtual Java executa as instruções com
+uma pilha de operandos.
+:::
+
+## Exercícios
+
+1. Mostre o vetor e o topo de uma pilha de 5 posições depois de: empilha 3, empilha 8,
+   desempilha, empilha 1, empilha 5, desempilha, desempilha.
+2. Escreva um número inteiro na base 2 com uma pilha de restos; depois, em qualquer base
+   de 2 a 16.
+3. Diga se uma palavra é **palíndromo** (`arara`) com uma pilha de caracteres. Basta
+   empilhar a primeira metade?
+4. Implemente **duas pilhas num único vetor**, uma crescendo a partir de 0 e a outra a
+   partir de `MAX - 1`. Quando o vetor fica cheio?
+5. Acrescente ao robô o comando `R`, que **refaz** o último movimento desfeito, com uma
+   segunda pilha. O que acontece com ela quando chega um movimento novo?
+6. Converta `(8 + 4) * (2 - 1)` e `8 - 4 / 2 + 1` para a posfixa, mostrando a pilha de
+   operações a cada símbolo, e avalie-as à mão.
+
+## Experimente aqui
+
+::: {.simulador tipo="pilha" tamanho="5" valores="7 2" controles="completo"}
+Empilhe até **encher** e desempilhe até **esvaziar**, observando o `topo` e as mensagens.
+Iniciar faz `topo = -1`.
+:::

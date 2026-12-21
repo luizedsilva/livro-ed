@@ -1,0 +1,622 @@
+---
+title: "Árvores *splay*"
+subtitle: "Estruturas de Dados · Aula 14"
+---
+
+## Objetivos da aula
+
+- Entender a ideia da **árvore *splay***, que se reorganiza a cada acesso
+- Conhecer as reestruturações **zig**, **zig-zig** e **zig-zag**
+- Saber como a **busca**, a **inserção** e a **remoção** usam a operação *splay*
+- Entender o que significa o **custo amortizado** $O(\log n)$ dessas operações
+- Estudar a implementação ***top-down*** da operação *splay* em C
+
+::: {.nota}
+Material completo: [Capítulo 14 do livro](https://luizedsilva.github.io/livro-ed/chapters/13-arvore-splay.html)
+:::
+
+## Uma árvore diferente
+
+- SBB, AVL e rubro-negra guardam **informação de balanceamento** e mantêm a altura
+  sempre em $O(\log n)$.
+- A árvore *splay* (Sleator e Tarjan, 1985) **não guarda nada** além da chave e dos dois
+  filhos, e a sua altura pode crescer muito: pode até virar uma **lista**.
+
+. . .
+
+- A cada acesso (busca, inserção ou remoção), o nó acessado é levado até a **raiz**
+  por uma série de rotações: a operação ***splay***.
+- Em português, também **dispersão**, e a árvore, **árvore de dispersão**.
+
+::: {.nota}
+Dispersão **não é** *hashing*: as tabelas de espalhamento, que alguns textos também
+chamam de dispersão, são outra técnica. Usaremos o termo *splay*.
+:::
+
+## Por que levar à raiz?
+
+- As chaves usadas com **frequência** ficam perto do topo: a árvore **se adapta** ao uso.
+- As rotações **encurtam** o próprio caminho: um acesso caro, a um nó profundo, deixa a
+  árvore mais baixa para os acessos seguintes.
+
+. . .
+
+- Uma operação isolada pode custar $O(n)$...
+- ...mas qualquer sequência de $m$ operações custa $O(m \log n)$ no total.
+- É o **custo amortizado** da árvore *splay*.
+
+# A operação *splay* {background-color="#16343a"}
+
+## Três reestruturações
+
+Cada passo olha para $x$, o seu pai $y$ e, se houver, o avô $z$:
+
+- **Zig.** $y$ é a **raiz**: uma rotação simples em $y$. É o último passo, só quando $x$
+  está numa profundidade **ímpar**.
+- **Zig-zig.** $x$ e $y$ são filhos do **mesmo lado**: primeiro uma rotação em $z$ (sobe
+  $y$), depois em $y$ (sobe $x$).
+- **Zig-zag.** $x$ e $y$ são filhos de **lados diferentes**: uma rotação em $y$ e outra
+  em $z$; $y$ e $z$ viram os filhos de $x$. É a rotação dupla da AVL.
+
+. . .
+
+- Os passos se repetem, de baixo para cima, até $x$ ser a raiz; todos **preservam a
+  ordem** das chaves.
+
+## As reestruturações na figura
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/splay-passos.png){width="100%"}
+:::
+::: {.column width="50%"}
+- $x$ (em verde) à esquerda do pai; os casos com $x$ à direita são simétricos.
+- As subárvores $A$, $B$, $C$ e $D$ aparecem na **mesma ordem** antes e depois.
+
+::: {.fragment}
+
+- Cada zig-zig ou zig-zag sobe $x$ **dois níveis**.
+:::
+:::
+::::
+
+## A ordem das rotações no zig-zig
+
+- Mais simples seria subir $x$ com duas rotações, primeiro em $y$ e depois em $z$,
+  como no zig-zag.
+- Mas, com os três nós **em linha**, isso leva $x$ à raiz e deixa o resto do caminho
+  **tão comprido quanto antes**.
+
+. . .
+
+- Começando pela rotação no **avô**, o zig-zig **dobra o caminho ao meio**.
+- É isso que encurta a árvore a cada acesso.
+
+## Um exemplo: *splay* sobre 50
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/splay-exemplo.png){width="100%"}
+:::
+::: {.column width="45%"}
+Caminho até 50: 90, 10, 20, 70, 40, 50 (altura 6).
+
+- 50 é filho direito de 40, filho esquerdo de 70: **zig-zag**.
+- 50 é filho direito de 20, filho direito de 10: **zig-zig**.
+- 50 é filho esquerdo da raiz 90: **zig**.
+
+::: {.fragment}
+
+- Altura final **3**: todos os nós do caminho ficaram mais perto da raiz.
+:::
+:::
+::::
+
+# Busca, inserção e remoção {background-color="#16343a"}
+
+## Tudo começa com um *splay*
+
+Primeiro, o *splay* sobre a chave $k$: se $k$ está na árvore, o seu nó sobe; senão, sobe
+o **último nó visitado** (a maior chave menor que $k$ ou a menor maior que $k$).
+
+. . .
+
+- **Busca**: $k$ está na árvore se, e somente se, a **raiz** contém $k$.
+- **Inserção**: se a raiz não contém $k$, um **novo nó** com $k$ vira a raiz. Se $k$ é
+  menor que a raiz antiga, ela vira o filho **direito** do novo nó, e a sua subárvore
+  esquerda, o filho esquerdo.
+- **Remoção**: a raiz com $k$ sai e sobram $E$ e $D$. Um *splay* em $E$ sobre $k$ sobe
+  a **maior** chave de $E$, que fica sem filho direito: $D$ é pendurada ali.
+
+. . .
+
+- O trabalho é dominado pela operação *splay*; o resto é constante.
+
+# O custo amortizado {background-color="#16343a"}
+
+## Uma árvore degenerada
+
+- Inserindo 10, 20, ..., 80 em ordem crescente, cada nova chave vira a raiz e a
+  anterior, o seu filho esquerdo: uma **lista** de altura 7.
+- A busca de 10, no fundo da lista, visita **todos** os nós.
+
+. . .
+
+- Mas essa busca cara faz **quatro passos** *splay*, e a árvore resultante tem altura
+  **4**.
+- Um acesso caro sempre deixa a árvore **mais baixa** no caminho que percorreu.
+
+## Função potencial
+
+- Para cada nó $x$: $s(x)$ é o número de nós da sua subárvore, e $r(x) = \log_2 s(x)$, o
+  seu **posto**.
+- O **potencial** da árvore é $\Phi = \sum_x r(x)$:
+  - lista: potencial **alto**, próximo de $n \log_2 n$;
+  - árvore balanceada: potencial **baixo**, proporcional a $n$.
+
+. . .
+
+- **Custo amortizado** de uma operação = custo real (rotações) + variação do potencial.
+
+## O lema do acesso
+
+O custo amortizado do *splay* sobre $x$, numa árvore de raiz $t$, é no máximo
+
+$$
+3\,(r(t) - r(x)) + 1 = O(\log n)
+$$
+
+. . .
+
+- Muitas rotações = caminho comprido, e o zig-zig e o zig-zag **reduzem o potencial**
+  em quase o mesmo tanto.
+- Somando $m$ operações, as variações se cancelam: custo real total
+  $O(m \log n + n \log n)$.
+
+## O que isso significa
+
+- **Não** que cada operação custe $O(\log n)$, como na AVL...
+- ...mas que a **média** sobre qualquer sequência longa custa isso, mesmo no pior caso.
+
+. . .
+
+- Milhares de operações: só o **total** importa.
+- Sistema em **tempo real**: AVL ou rubro-negra é mais segura.
+- Para frequências de acesso fixas, a árvore *splay* é, a menos de uma constante, tão
+  rápida quanto a **melhor árvore estática**, sem conhecê-las de antemão.
+
+# Implementação *top-down* {background-color="#16343a"}
+
+## De cima para baixo
+
+- *Bottom-up*: desce até o nó e depois sobe com ele. Precisa do caminho de volta:
+  **pilha**, **recursão** ou ponteiro para o **pai**.
+- ***Top-down***: as rotações são feitas **durante a descida**.
+
+. . .
+
+A cada momento, a árvore está dividida em três partes:
+
+- $L$, à **esquerda**: nós já visitados com chaves **menores** que a procurada;
+- o **meio**, de raiz $t$: o nó corrente, onde a chave estará, se estiver na árvore;
+- $R$, à **direita**: nós já visitados com chaves **maiores** que a procurada.
+
+No começo, $L$ e $R$ estão vazias e o meio é a árvore inteira.
+
+## Os passos *top-down*
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/splay-topdown.png){width="100%"}
+:::
+::: {.column width="50%"}
+Chave à esquerda de $t$:
+
+- **Zig**: $t = y$, com a subárvore $C$, vai para $R$, na posição livre **mais à
+  esquerda**.
+- **Zig-zig**: rotação em $z$ sobe $y$; $y$ vai para $R$, levando $z$.
+- **Zig-zag**: feito como **dois zigs**.
+- **Monta**: $A$ e $B$ vão para as posições livres de $L$ e $R$, que viram os filhos
+  de $t$.
+:::
+::::
+
+## Exemplo *top-down*: *splay* sobre 50
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/splay-topdown-exemplo.png){width="100%"}
+:::
+::: {.column width="45%"}
+1. Zig: 90, com 95, vai para $R$.
+2. Zig-zig: rotação em 10 sobe 20; 20, com 10, 5 e 15, vai para $L$.
+3. Zig: 70, com 80, vai para $R$, à esquerda de 90.
+4. Zig: 40, com 30, vai para $L$, à direita de 20.
+5. Monta: 45 vai para $L$, 60 para $R$, e 50 vira a raiz.
+:::
+::::
+
+::: {.nota}
+Aqui a árvore final é a mesma da versão *bottom-up*; nem sempre é, porque o *top-down*
+faz o zig-zag como dois zigs.
+:::
+
+## *Top-down* passo a passo
+
+::: {.simulador tipo="splay" inicial="abb" valores="90 10 95 5 20 15 70 80 40 30 50 45 60" roteiro="buscar 50"}
+**O exemplo**, com a busca de 50; durante a operação, $L$, o meio e $R$ aparecem lado
+a lado.
+:::
+
+::: {.oculto}
+```{.c #splay-no}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no *ptno;
+struct no {
+    int info;
+    ptno esq, dir;
+};
+
+ptno novo(int x) {
+    ptno p = malloc(sizeof(struct no));
+    p->info = x;
+    p->esq = p->dir = NULL;
+    return p;
+}
+
+/* rotacao a direita: o filho esquerdo de y sobe */
+ptno rodadir(ptno y) {
+    ptno x = y->esq;
+    y->esq = x->dir;
+    x->dir = y;
+    return x;
+}
+
+/* rotacao a esquerda: o filho direito de y sobe */
+ptno rodaesq(ptno y) {
+    ptno x = y->dir;
+    y->dir = x->esq;
+    x->esq = y;
+    return x;
+}
+```
+
+```{.c #splay-splay}
+/* splay top-down: leva a raiz o no de chave x ou, se x nao
+   esta na arvore, o ultimo no visitado na descida */
+ptno splay(ptno t, int x) {
+    struct no h;           /* h.dir: raiz de L; h.esq: raiz de R */
+    ptno l = &h, r = &h;   /* l: maior no de L; r: menor de R */
+    if (t == NULL)
+        return NULL;
+    h.esq = h.dir = NULL;
+    for (;;) {
+        if (x < t->info) {
+            if (t->esq != NULL && x < t->esq->info) {
+                printf("  rodadir %d\n", t->info);  /* zig-zig */
+                t = rodadir(t);
+            }
+            if (t->esq == NULL)
+                break;
+            printf("  liga %d a R\n", t->info);
+            r->esq = t;                /* t vai para R */
+            r = t;
+            t = t->esq;
+        } else if (x > t->info) {
+            if (t->dir != NULL && x > t->dir->info) {
+                printf("  rodaesq %d\n", t->info);  /* zig-zig */
+                t = rodaesq(t);
+            }
+            if (t->dir == NULL)
+                break;
+            printf("  liga %d a L\n", t->info);
+            l->dir = t;                /* t vai para L */
+            l = t;
+            t = t->dir;
+        } else
+            break;                     /* achou x */
+    }
+    printf("  monta, raiz %d\n", t->info);
+    l->dir = t->esq;
+    r->esq = t->dir;
+    t->esq = h.dir;
+    t->dir = h.esq;
+    return t;
+}
+```
+
+```{.c #splay-op}
+ptno insere(ptno t, int x) {
+    ptno n;
+    if (t == NULL)
+        return novo(x);
+    t = splay(t, x);
+    if (x == t->info)
+        return t;                      /* x ja esta na arvore */
+    n = novo(x);
+    if (x < t->info) {                 /* t e o sucessor de x */
+        n->esq = t->esq;
+        n->dir = t;
+        t->esq = NULL;
+    } else {                           /* t e o antecessor de x */
+        n->dir = t->dir;
+        n->esq = t;
+        t->dir = NULL;
+    }
+    return n;
+}
+
+ptno retira(ptno t, int x) {
+    ptno a;
+    if (t == NULL)
+        return NULL;
+    t = splay(t, x);
+    if (x != t->info)
+        return t;                      /* x nao esta na arvore */
+    if (t->esq == NULL)
+        a = t->dir;
+    else {
+        a = splay(t->esq, x);          /* o maior da esquerda sobe */
+        a->dir = t->dir;
+    }
+    free(t);
+    return a;
+}
+```
+
+```{.c #splay-util}
+int altura(ptno a) {
+    int he, hd;
+    if (a == NULL)
+        return -1;
+    he = altura(a->esq);
+    hd = altura(a->dir);
+    return 1 + (he > hd ? he : hd);
+}
+
+/* a arvore deitada, com a raiz a esquerda */
+void mostra(ptno a, int nivel) {
+    int i;
+    if (a != NULL) {
+        mostra(a->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("      ");
+        printf("%d\n", a->info);
+        mostra(a->esq, nivel + 1);
+    }
+}
+
+void destroi(ptno a) {
+    if (a != NULL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
+}
+```
+:::
+
+## O nó e as rotações
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+typedef struct no *ptno;
+struct no {
+    int info;
+    ptno esq, dir;
+};
+
+/* o filho esquerdo de y sobe */
+ptno rodadir(ptno y) {
+    ptno x = y->esq;
+    y->esq = x->dir;
+    x->dir = y;
+    return x;
+}
+```
+:::
+::: {.column width="50%"}
+- O nó de uma árvore binária comum: **sem** campo de balanceamento e **sem** ponteiro
+  para o pai.
+- `rodadir(y)` sobe o filho esquerdo de `y`; `rodaesq(y)`, o direito.
+- As duas devolvem a **nova raiz** da subárvore.
+- `novo` cria um nó com as duas subárvores vazias.
+:::
+::::
+
+## A função `splay`: $L$ e $R$
+
+:::: {.columns}
+::: {.column width="60%"}
+```c
+ptno splay(ptno t, int x) {     /* t != NULL */
+    struct no h;
+    ptno l = &h, r = &h;
+    h.esq = h.dir = NULL;
+    for (;;) {
+        if (x < t->info) {
+            if (t->esq != NULL && x < t->esq->info)
+                t = rodadir(t); /* zig-zig */
+            if (t->esq == NULL)
+                break;
+            r->esq = t;      /* t vai para R */
+            r = t;
+            t = t->esq;
+        } else if (x > t->info) {
+            ...              /* o simetrico */
+        } else
+            break;           /* achou x */
+    }
+```
+:::
+::: {.column width="40%"}
+- `h` é um nó **auxiliar** local: `h.dir` aponta para a raiz de $L$, `h.esq` para a de
+  $R$.
+- `l`: o **maior** nó de $L$; `r`: o **menor** de $R$. Os filhos livres deles são as
+  **posições livres**.
+
+::: {.fragment}
+
+- Começando em `&h`, a primeira ligação escreve em `h.dir` ou `h.esq`, **sem caso
+  especial**.
+- Sem filho para descer: `x` não está, e a descida para em `t`.
+:::
+:::
+::::
+
+## A montagem
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+    /* monta */
+    l->dir = t->esq;
+    r->esq = t->dir;
+    t->esq = h.dir;
+    t->dir = h.esq;
+    return t;
+}
+```
+:::
+::: {.column width="50%"}
+- $A$ (esquerda de `t`) vai para a posição livre de $L$; $B$, para a de $R$.
+- $L$ e $R$ viram os filhos de `t`, a nova **raiz**.
+:::
+::::
+
+. . .
+
+- **Sem recursão nem pilha**, e `h`, sendo local, não é alocado com `malloc`.
+- No programa, a função também escreve cada passo (`rodadir`, `liga ... a R`,
+  `monta`), só para acompanhar a execução.
+
+## Inserção e remoção
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+ptno insere(ptno t, int x) {
+    ptno n;
+    if (t == NULL)
+        return novo(x);
+    t = splay(t, x);
+    if (x == t->info)
+        return t;      /* ja esta */
+    n = novo(x);
+    if (x < t->info) { /* t: sucessor */
+        n->esq = t->esq;
+        n->dir = t;
+        t->esq = NULL;
+    } else {         /* t: antecessor */
+        n->dir = t->dir;
+        n->esq = t;
+        t->dir = NULL;
+    }
+    return n;
+}
+```
+:::
+::: {.column width="50%"}
+```c
+ptno retira(ptno t, int x) {
+    ptno a;
+    if (t == NULL)
+        return NULL;
+    t = splay(t, x);
+    if (x != t->info)
+        return t;      /* nao esta */
+    if (t->esq == NULL)
+        a = t->dir;
+    else {   /* o maior da esq. sobe */
+        a = splay(t->esq, x);
+        a->dir = t->dir;
+    }
+    free(t);
+    return a;
+}
+```
+:::
+::::
+
+::: {.nota}
+Na busca, basta `T = splay(T, x)` e comparar a raiz. **Nunca** busque sem guardar o
+resultado: a árvore muda a cada acesso, mesmo numa consulta.
+:::
+
+## Programa completo
+
+::: {.nota}
+Insere 10 a 80 em ordem (uma lista de altura 7); a busca de 10 faz três zig-zigs e um
+zig e deixa altura 4. Na remoção de 50, o segundo *splay* sobe 40.
+:::
+
+::: {.alto}
+```{.c .executavel inclui="splay-no splay-splay splay-op splay-util" entrada="i 10 20 30 40 50 60 70 80\nb 10 30\nr 50"}
+//... incluir aqui as funcoes da arvore splay
+
+#include <ctype.h>
+
+int main(void) {
+    ptno T = NULL;
+    char pal[20], op = 'i';
+    int x;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            T = insere(T, x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            T = retira(T, x);
+        } else {
+            printf("busca %d\n", x);
+            T = splay(T, x);       /* x esta na arvore se subiu */
+            printf("  %s\n", T != NULL && T->info == x ?
+                   "achou" : "nao achou");
+        }
+    }
+    printf("\n");
+    mostra(T, 0);
+    printf("\naltura %d\n", altura(T));
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+## Busca numa árvore degenerada
+
+::: {.simulador tipo="splay" inicial="abb" valores="10 20 30 40 50 60 70 80" roteiro="buscar 80"}
+**Uma lista de 10 a 80.** Cada zig-zig desce dois níveis, e a montagem deixa cerca da
+metade da altura: a busca cara "paga" pelas próximas.
+:::
+
+## Exercícios
+
+1. Explique a diferença entre a operação *splay* (dispersão) e as tabelas de
+   espalhamento (*hashing*).
+2. Na árvore final do exemplo, aplique o *splay* (*bottom-up*) sobre 45 e depois sobre
+   95, indicando o passo usado em cada etapa.
+3. Insira 1, 2, 3, 4, 5, 6 e 7 numa árvore *splay* vazia. Que forma tem a árvore?
+   Busque 1 e desenhe o resultado. Confira com o programa.
+4. Na lista de 1 a 7 (7 na raiz), leve 1 à raiz com o *splay* e com seis rotações
+   simples. Compare as alturas e explique por que a segunda forma não garante
+   $O(\log n)$ amortizado.
+5. Na árvore com 8 na raiz, 5 filho esquerdo de 8, 1 filho esquerdo de 5 e 3 filho
+   direito de 1, aplique o *splay* sobre 3 nas versões *bottom-up* e *top-down*. As
+   árvores são iguais? Por quê?
+6. Reescreva `retira` para subir o **menor** nó da subárvore direita.
+
+## Experimente aqui
+
+::: {.simulador tipo="splay" controles="completo"}
+Digite chaves e use Inserir, Buscar e Remover. Repare como as chaves usadas vão para a
+raiz e como buscas repetidas ficam baratas.
+:::

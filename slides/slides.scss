@@ -1,0 +1,183 @@
+/*-- scss:defaults --*/
+// Cores da capa do livro (capa-livro-ed/capa-modelo.html)
+$petroleo: #16343a;
+$petroleo-2: #21474e;
+$creme: #f3eee3;
+$ouro: #c49a4c;
+$ouro-escuro: #8a6526;
+
+$body-bg: #ffffff;
+$body-color: #1f2d30;
+$link-color: #2a6470;
+$presentation-heading-color: $petroleo;
+$presentation-heading-font: "EB Garamond", Georgia, "Times New Roman", serif;
+$presentation-heading-font-weight: 500;
+$presentation-font-size-root: 32px;
+$presentation-h2-font-size: 1.55em;
+$code-block-font-size: 0.62em;
+$code-color: #7a3e10;
+
+/*-- scss:rules --*/
+// Título das aulas: faixa petróleo, como o painel da capa
+.reveal .quarto-title-block,
+.reveal section#title-slide {
+  text-align: left;
+}
+.reveal #title-slide {
+  background: $petroleo;
+  color: $creme;
+  padding: 1.2em 1.4em;
+  border-radius: 6px;
+}
+.reveal #title-slide .title {
+  color: $creme;
+  font-size: 2.1em;
+}
+.reveal #title-slide .subtitle {
+  color: $ouro;
+  font-style: italic;
+}
+.reveal #title-slide .quarto-title-author-name,
+.reveal #title-slide .quarto-title-authors {
+  color: $creme;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+}
+
+// fio dourado abaixo do título de cada slide
+.reveal h2 {
+  padding-bottom: 0.15em;
+  border-bottom: 3px solid $ouro;
+  width: fit-content;
+}
+
+// slides de seção (# Título): fundo petróleo da capa, dado no .qmd com
+// {background-color="#16343a"}; o reveal.js marca-os com has-dark-background
+.reveal section.has-dark-background h1 {
+  color: $creme;
+  padding-bottom: 0.2em;
+  border-bottom: 4px solid $ouro;
+  width: fit-content;
+}
+
+.reveal .callout {
+  font-size: 0.85em;
+}
+
+// figuras: legenda discreta e sem numeração
+.reveal figcaption,
+.reveal .figure-caption {
+  font-size: 0.6em;
+  color: #5d6b6e;
+}
+
+// tabelas mais compactas
+.reveal table {
+  font-size: 0.75em;
+}
+
+// texto menor para notas de rodapé dentro do slide
+.reveal .nota {
+  font-size: 0.65em;
+  color: #5d6b6e;
+}
+
+// rodapé
+.reveal .footer {
+  color: #7d8b8e;
+}
+
+// figuras nunca passam do espaço útil do slide
+.reveal .slides section img {
+  max-height: 430px;
+  object-fit: contain;
+}
+.reveal .slides section .columns img {
+  max-height: 440px;
+}
+
+// ---------------------------------------------------------------------------
+// Programas em C executáveis (xcc-editor.js): nos slides, o editor fica à
+// esquerda e a entrada e o terminal, à direita, numa caixa de altura fixa.
+// A classe .alto (num div em volta do bloco) deixa a caixa mais alta.
+// ---------------------------------------------------------------------------
+.reveal .xcc {
+  display: grid;
+  grid-template-columns: 58% 42%;
+  grid-template-rows: auto auto auto 1fr;
+  height: 440px;
+  margin: 0.3em 0 0.2em;
+  font-size: 18px;
+  text-align: left;
+}
+.reveal .alto .xcc {
+  height: 520px;
+}
+.reveal .baixo .xcc {
+  height: 340px;
+}
+.reveal .xcc-barra,
+.reveal .xcc-inclui {
+  grid-column: 1 / -1;
+}
+.reveal .xcc-editor {
+  grid-column: 1;
+  grid-row: 3 / span 2;
+  border-right: 1px solid #d0d7de;
+}
+.reveal .xcc-rotulo {
+  grid-column: 2;
+  grid-row: 3;
+  border-top: 0;
+  font-size: 15px;
+}
+.reveal .xcc-entrada {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.reveal pre.xcc-terminal {
+  display: block;
+  grid-column: 2;
+  grid-row: 4;
+  width: auto;
+  max-height: none;
+  margin: 0;
+  box-shadow: none;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow: auto;
+  background: #1f2328;
+  color: #e6edf3;
+}
+.reveal .xcc .CodeMirror pre {
+  width: auto;
+  margin: 0;
+  box-shadow: none;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+// ---------------------------------------------------------------------------
+// Simuladores animados (simuladores/*.js)
+// ---------------------------------------------------------------------------
+.reveal .simulador-ed {
+  margin: 0.3em 0 0.2em;
+  font-size: 20px;
+  text-align: left;
+}
+.reveal .simulador-ed > .simulador-legenda {
+  font-size: 17px;
+}
+.reveal .simulador-ed svg {
+  max-height: 400px;
+}
+.reveal .simulador-ed button,
+.reveal .simulador-ed input,
+.reveal .simulador-ed select {
+  font-size: 16px;
+}
+
+// bloco de código guardado só para o atributo inclui de um programa executável
+.reveal .oculto {
+  display: none;
+}

@@ -1,0 +1,539 @@
+---
+title: "Recursão"
+subtitle: "Estruturas de Dados · Aula 5"
+---
+
+## Objetivos da aula
+
+- Entender o que é uma **função recursiva** e quais são as suas partes
+- Acompanhar as chamadas recursivas na **pilha de execução**
+- **Pensar recursivamente**: resolver um problema a partir de versões menores dele mesmo
+- Avaliar o **custo** da recursão e compará-la com a repetição
+- Resolver com recursão as **Torres de Hanói** e as **permutações**
+
+::: {.nota}
+Material completo: [Capítulo 5 do livro](https://luizedsilva.github.io/livro-ed/chapters/5-recursao.html)
+:::
+
+## Quantos arquivos há numa pasta?
+
+- Contam-se os arquivos que estão **diretamente** nela...
+- ...e **soma-se** o número de arquivos de cada uma das suas **subpastas**.
+
+. . .
+
+- E numa subpasta? **Do mesmo jeito**: os arquivos dela, mais os das subpastas dela.
+- A contagem termina nas pastas **sem subpastas**: basta contar os arquivos.
+
+. . .
+
+A pergunta foi respondida com a **mesma pergunta**, feita sobre pastas **menores**.
+Resolver um problema usando a solução do mesmo problema numa instância menor é a
+**recursão**.
+
+# O que é recursão {background-color="#16343a"}
+
+## Função recursiva
+
+Uma função é **recursiva** quando, na sua implementação, há uma chamada à própria
+função, a **chamada recursiva**. Ela tem duas partes:
+
+- o **caso base** (ou **condição de parada**): o problema é resolvido **diretamente**,
+  sem chamar a si mesma;
+- o **passo recursivo**: o problema é resolvido usando a solução de um problema
+  **menor**, obtida chamando a si mesma.
+
+. . .
+
+- Cada chamada deve **aproximar** o problema do caso base.
+- Sem caso base, ou sem se aproximar dele, a função chamaria a si mesma
+  **indefinidamente**.
+
+## O fatorial
+
+A matemática já define o fatorial de forma recursiva:
+
+$$
+n! = \begin{cases}
+  1 & \text{se } n = 0, \\
+  n \cdot (n - 1)! & \text{se } n > 0.
+\end{cases}
+$$
+
+. . .
+
+- $4! = 4 \cdot 3!$, $3! = 3 \cdot 2!$, ... até $0! = 1$, o **caso base**.
+- Então $4! = 4 \cdot 3 \cdot 2 \cdot 1 \cdot 1 = 24$.
+- A função em C segue **diretamente** a definição.
+
+## O fatorial em C
+
+::: {.baixo}
+```{.c .executavel entrada="5"}
+#include <stdio.h>
+
+int fat(int n) {
+    if (n == 0)
+        return 1;
+    else
+        return n * fat(n - 1);
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    printf("O fatorial de %d eh %d\n", n, fat(n));
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+A partir de 13, o resultado não cabe num `int`. E com $-1$, as chamadas nunca chegam ao
+caso base.
+:::
+
+# Recursão e a pilha de execução {background-color="#16343a"}
+
+## Registros de ativação
+
+- Cada chamada tem as suas **variáveis locais**, os seus **parâmetros** e o ponto para
+  onde deve **voltar**: um **registro de ativação**.
+- Os registros ficam numa **pilha de execução**:
+  - a cada chamada, um registro é **empilhado**;
+  - quando a função termina, o seu registro é **desempilhado**.
+
+. . .
+
+- É a pilha do capítulo de pilhas: a **última** função chamada é a **primeira** a terminar.
+- Na recursão, a **mesma** função tem **vários** registros na pilha, cada um com o seu
+  próprio `n`.
+
+## A pilha durante `fat(4)`
+
+:::: {.columns}
+::: {.column width="58%"}
+| Passo | Evento | Pilha (`n`) |
+|:-:|---|---|
+| 1–5 | chamadas `fat(4)` ... `fat(0)` | 4 3 2 1 0 |
+| 6 | `fat(0)` devolve 1 | 4 3 2 1 |
+| 7 | `fat(1)` devolve $1 \cdot 1 = 1$ | 4 3 2 |
+| 8 | `fat(2)` devolve $2 \cdot 1 = 2$ | 4 3 |
+| 9 | `fat(3)` devolve $3 \cdot 2 = 6$ | 4 |
+| 10 | `fat(4)` devolve $4 \cdot 6 = 24$ | (vazia) |
+:::
+::: {.column width="42%"}
+- Nos passos 1 a 5, as chamadas são **empilhadas**, sem nenhuma multiplicação: cada uma
+  **espera** a seguinte.
+- `fat(0)` chega ao **caso base**, e as chamadas terminam na **ordem inversa**, cada uma
+  completando a sua multiplicação.
+:::
+::::
+
+::: {.nota}
+O topo da pilha está à direita.
+:::
+
+## Vendo as chamadas
+
+::: {.alto}
+```{.c .executavel entrada="4"}
+#include <stdio.h>
+
+void recuo(int nivel) {
+    int i;
+    for (i = 0; i < nivel; i++)
+        printf("|   ");
+}
+
+int fat(int n, int nivel) {
+    int r;
+    recuo(nivel);
+    printf("fat(%d) comeca\n", n);
+    if (n == 0)
+        r = 1;
+    else
+        r = n * fat(n - 1, nivel + 1);
+    recuo(nivel);
+    printf("fat(%d) devolve %d\n", n, r);
+    return r;
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    fat(n, 0);
+    return 0;
+}
+```
+:::
+
+## O fatorial passo a passo
+
+::: {.simulador tipo="recursao" modo="fatorial" valores="4" controles="completo"}
+À esquerda, o código, com a linha em execução; à direita, a pilha de execução (topo em
+cima). Mude `n` (de 0 a 12) e clique em Calcular.
+:::
+
+## Estouro de pilha
+
+- A pilha de execução tem um **tamanho limitado**.
+- Se a recursão for **profunda demais**, ou se **nunca chegar** ao caso base, como em
+  `fat(-1)`, a pilha se esgota.
+- O programa é interrompido por **estouro de pilha** (*stack overflow*).
+
+# Pensar recursivamente {background-color="#16343a"}
+
+## Três perguntas
+
+Em vez de acompanhar todas as chamadas, basta responder:
+
+1. Qual é a versão do problema tão **pequena** que a resposta é imediata? É o **caso base**.
+2. Como **reduzir** o problema a uma versão **menor** do mesmo problema?
+3. **Supondo que a chamada recursiva resolve a versão menor**, como obter a resposta do
+   problema todo?
+
+. . .
+
+- Para escrever `fat(n)`, basta **confiar** que `fat(n - 1)` devolve $(n-1)!$ e
+  multiplicar por $n$.
+- Com o caso base certo e cada chamada se aproximando dele, a confiança é justificada,
+  como na **indução matemática**.
+
+## Binário e palíndromos
+
+**Escrever $n$ em binário**
+
+- O último dígito é $n \bmod 2$; os anteriores são os dígitos de $n / 2$.
+- Escreve-se primeiro $n / 2$ (chamada recursiva), **depois** o último dígito.
+- Caso base: 0 e 1. A recursão **inverte a ordem**, como uma pilha.
+
+. . .
+
+**Palíndromos** (como *radar*)
+
+- A primeira letra é igual à última, e o que fica **entre elas** também é palíndromo.
+- Casos base: palavras com **uma ou nenhuma** letra.
+- Os índices `i` e `j` se aproximam a cada chamada.
+
+## Pesquisa binária
+
+- Procura `x` num vetor **em ordem crescente**, no trecho `v[ini..fim]`.
+- Compara-se `x` com o elemento do **meio**:
+  - igual: **achou**;
+  - menor: a mesma pesquisa na metade da **esquerda**;
+  - maior: na metade da **direita**.
+- Caso base: o trecho **vazio** (`ini > fim`): o valor não está no vetor.
+
+. . .
+
+Cada chamada **descarta metade** do trecho: num vetor de 1000 elementos, bastam **10
+chamadas** para chegar a um trecho de um elemento.
+
+## Os três exemplos em C
+
+::: {.alto}
+```{.c .executavel entrada="13\nradar\nonibus\nreviver"}
+#include <stdio.h>
+#include <string.h>
+
+/* escreve n em binario */
+void binario(int n) {
+    if (n >= 2)
+        binario(n / 2);            /* primeiro, os outros digitos */
+    printf("%d", n % 2);           /* depois, o ultimo */
+}
+
+/* s[i..j] e um palindromo? */
+int palindromo(char *s, int i, int j) {
+    if (i >= j)
+        return 1;                  /* vazia ou com uma letra */
+    if (s[i] != s[j])
+        return 0;
+    return palindromo(s, i + 1, j - 1);
+}
+
+/* procura x em v[ini..fim], em ordem crescente; -1: nao esta */
+int pesquisa(int *v, int ini, int fim, int x) {
+    int meio;
+    if (ini > fim)
+        return -1;                 /* trecho vazio */
+    meio = (ini + fim) / 2;
+    if (v[meio] == x)
+        return meio;
+    if (x < v[meio])
+        return pesquisa(v, ini, meio - 1, x);
+    return pesquisa(v, meio + 1, fim, x);
+}
+
+int main(void) {
+    int v[] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29};
+    char s[40];
+    int n;
+
+    scanf("%d", &n);
+    printf("%d em binario: ", n);
+    binario(n);
+    printf("\n");
+    while (scanf("%39s", s) == 1)
+        printf("%s: %s\n", s, palindromo(s, 0, strlen(s) - 1)
+               ? "palindromo" : "nao e palindromo");
+    printf("23 esta na posicao %d\n", pesquisa(v, 0, 9, 23));
+    printf("4 esta na posicao %d\n", pesquisa(v, 0, 9, 4));
+    return 0;
+}
+```
+:::
+
+## Recursão de cauda
+
+- Em `palindromo` e `pesquisa`, a chamada recursiva é a **última** coisa que a função
+  faz: o resultado é devolvido **diretamente**.
+- É a **recursão de cauda**: pode ser trocada facilmente por uma **repetição**, porque
+  nada precisa ficar esperando na pilha.
+- Muitos compiladores fazem essa troca sozinhos.
+
+. . .
+
+- Em `fat` e em `binario`, ainda há **trabalho depois** da chamada: cada registro fica
+  na pilha até a chamada seguinte terminar.
+
+# O custo da recursão {background-color="#16343a"}
+
+## Fibonacci
+
+- Cada chamada gasta **tempo** (empilhar e desempilhar) e **memória** (o registro).
+- Uma função recursiva costuma ser um pouco mais lenta; às vezes, **muito** mais lenta.
+
+$$
+\mathrm{fib}(n) = \begin{cases}
+  n & \text{se } n < 2, \\
+  \mathrm{fib}(n - 1) + \mathrm{fib}(n - 2) & \text{se } n \geq 2.
+\end{cases}
+$$
+
+. . .
+
+A sequência $0, 1, 1, 2, 3, 5, 8, 13, \ldots$: a função que segue essa definição faz
+**duas** chamadas recursivas.
+
+## Árvore de recursão
+
+:::: {.columns}
+::: {.column width="60%"}
+![](images/fib-arvore.png){width="100%"}
+:::
+::: {.column width="40%"}
+- Cada chamada tem, abaixo dela, as chamadas que fez: a **árvore de recursão**.
+- `fib(5)` faz **15 chamadas**.
+- A função **não lembra** os resultados: $\mathrm{fib}(3)$ é calculado **duas** vezes;
+  $\mathrm{fib}(2)$, **três**.
+:::
+::::
+
+## Contando as chamadas
+
+::: {.alto}
+```{.c .executavel}
+#include <stdio.h>
+
+long chamadas = 0;
+
+int fibr(int n) {                  /* recursiva */
+    chamadas++;
+    if (n < 2)
+        return n;
+    return fibr(n - 1) + fibr(n - 2);
+}
+
+int fibi(int n) {                  /* iterativa */
+    int a = 0, b = 1, t, i;
+    for (i = 0; i < n; i++) {
+        t = a + b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+
+int main(void) {
+    int n, f;
+    printf(" n   fib(n)   chamadas\n");
+    for (n = 5; n <= 30; n += 5) {
+        chamadas = 0;
+        f = fibr(n);
+        printf("%2d %8d %10ld", n, f, chamadas);
+        printf("%s\n", f == fibi(n) ? "" : "  ERRO");
+    }
+    return 0;
+}
+```
+:::
+
+## Quando usar a recursão?
+
+- $\mathrm{fib}(n)$ faz $2\,\mathrm{fib}(n + 1) - 1$ chamadas: quase **2,7 milhões** para
+  $n = 30$, contra **30** repetições do laço.
+- A recursão **não é a culpada**: a versão recursiva é lenta porque **refaz cálculos**.
+
+. . .
+
+- Use a recursão quando ela torna a solução **mais simples**: problemas definidos de
+  forma recursiva e **estruturas recursivas** (listas generalizadas, árvores).
+- Toda função recursiva pode ser reescrita **sem recursão**, com uma **pilha explícita**...
+- ...mas o resultado, muitas vezes, é bem mais **difícil de entender**.
+
+# Torres de Hanói {background-color="#16343a"}
+
+## A lenda
+
+- Três torres; na primeira, **64 discos** de ouro, de tamanhos decrescentes.
+- Transferir todos para a **terceira** torre, usando a segunda:
+  - mover **um disco de cada vez**;
+  - **nunca** colocar um disco maior sobre um menor.
+- No dia em que terminassem, o mundo acabaria.
+
+::: {.nota}
+O quebra-cabeça foi criado pelo matemático francês Édouard Lucas, em 1883.
+:::
+
+## Pensando recursivamente
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/hanoi.png){width="100%"}
+:::
+::: {.column width="45%"}
+Para mover $n$ discos de A para C:
+
+1. mova $n - 1$ discos de A para **B**, usando C;
+2. mova o **maior** disco de A para **C**;
+3. mova $n - 1$ discos de B para **C**, usando A.
+
+Caso base: **um disco**, movido diretamente.
+:::
+::::
+
+. . .
+
+Os passos 1 e 3 são o **mesmo problema**, com um disco a menos e os papéis das torres
+**trocados**. O maior disco nunca mais é movido: a regra é respeitada.
+
+## Hanói em C
+
+::: {.baixo}
+```{.c .executavel entrada="3"}
+#include <stdio.h>
+
+void hanoi(int n, char a, char b, char c) {
+    if (n == 1)
+        printf("mover 1 de %c para %c\n", a, c);
+    else {
+        hanoi(n - 1, a, c, b);
+        printf("mover %d de %c para %c\n", n, a, c);
+        hanoi(n - 1, b, a, c);
+    }
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    hanoi(n, 'A', 'B', 'C');
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Origem `a`, auxiliar `b`, destino `c`. Com 4 discos, 15 movimentos; com 5, 31.
+:::
+
+# Aplicação: todas as permutações {background-color="#16343a"}
+
+## Permutações de *ROMA*
+
+- Escolhe-se a **primeira letra** de todas as formas possíveis...
+- ...e, para cada escolha, escrevem-se as **permutações das letras que sobraram**, com
+  uma chamada recursiva.
+
+. . .
+
+`permuta(s, k)`: as posições `0` a `k - 1` já foram escolhidas.
+
+- Troca `s[k]` com cada letra seguinte `s[i]`, chama `permuta(s, k + 1)` e
+  **desfaz a troca**.
+- Quando `k` chega ao tamanho da palavra, ela é **escrita**.
+
+## Permutações em C
+
+::: {.alto}
+```{.c .executavel entrada="ROMA"}
+#include <stdio.h>
+#include <string.h>
+
+int total = 0;
+
+void troca(char *s, int i, int j) {
+    char t = s[i];
+    s[i] = s[j];
+    s[j] = t;
+}
+
+/* escreve as permutacoes de s que mantem s[0..k-1] */
+void permuta(char *s, int k) {
+    int i, n = strlen(s);
+    if (k == n) {                  /* todas as letras escolhidas */
+        printf("%s ", s);
+        total++;
+        return;
+    }
+    for (i = k; i < n; i++) {
+        troca(s, k, i);            /* s[i] vai para a posicao k */
+        permuta(s, k + 1);
+        troca(s, k, i);            /* desfaz a troca */
+    }
+}
+
+int main(void) {
+    char s[12];
+    scanf("%11s", s);
+    permuta(s, 0);
+    printf("\n%d permutacoes\n", total);
+    return 0;
+}
+```
+:::
+
+## Retrocesso
+
+- Entre as **24** permutações de *ROMA* estão *AMOR*, *MORA*, *OMAR* e *RAMO*.
+- Com $n$ letras diferentes: $n$ escolhas para a primeira, $n - 1$ para a segunda... são
+  $n!$ permutações. Com 10 letras, **3.628.800**.
+
+. . .
+
+- Experimentar cada escolha, explorar o que vem depois e **desfazê-la** antes da
+  próxima: é o **retrocesso** (*backtracking*).
+- Serve para quebra-cabeças, jogos e **labirintos**.
+- A pilha de execução guarda, **automaticamente**, as escolhas feitas até o momento.
+
+## Exercícios
+
+1. Monte a pilha de execução durante `binario(13)`, mostrando quando cada dígito é escrito.
+2. Escreva uma função recursiva para $x^n$, com $x^n = (x^{n/2})^2$ se $n$ é par e
+   $x^n = x \cdot x^{n-1}$ se é ímpar. Quantas multiplicações para $n = 1000$?
+3. Escreva o máximo divisor comum recursivo pelo algoritmo de Euclides:
+   $\mathrm{mdc}(x, 0) = x$ e $\mathrm{mdc}(x, y) = \mathrm{mdc}(y, x \bmod y)$.
+4. Altere Fibonacci para guardar num vetor `memo` os valores já calculados
+   (**memoização**). Quantas chamadas para $n = 30$?
+5. Quantos movimentos resolvem as Torres de Hanói com $n$ discos? Se um monge move um
+   disco em 5 segundos, quanto tempo levará com 64 discos?
+6. Com *OVO*, `permuta` escreve permutações repetidas. Altere-a para escrever cada
+   palavra uma única vez.
+
+## Experimente aqui
+
+::: {.simulador tipo="recursao" modo="hanoi" valores="4" controles="completo"}
+Torres, saída, código e pilha de execução ao mesmo tempo. Mude o número de discos (de 1
+a 6) e clique em Resolver; use-o para conferir os exercícios de Hanói.
+:::

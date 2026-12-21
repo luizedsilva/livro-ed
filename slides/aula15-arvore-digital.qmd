@@ -1,0 +1,899 @@
+---
+title: "Árvores digitais"
+subtitle: "Estruturas de Dados · Aula 15"
+---
+
+## Objetivos da aula
+
+- Entender a ideia da **árvore digital**, em que a chave é decomposta em **dígitos**
+- **Pesquisar**, **inserir** e **retirar** chaves numa árvore digital
+- Representar os filhos de cada nó por uma **lista de irmãos**
+- Conhecer a árvore digital binária (***trie***) e a árvore **PATRICIA**
+- Estudar implementações em C da árvore digital e da árvore PATRICIA
+
+::: {.nota}
+Material completo: [Capítulo 15 do livro](https://luizedsilva.github.io/livro-ed/chapters/14-arvore-digital.html)
+:::
+
+## Comparar a chave inteira ou dígito a dígito?
+
+- Nas árvores de busca vistas até aqui, cada passo compara a chave procurada,
+  **inteira**, com a chave de um nó.
+- Na **árvore digital**, a chave é dividida em **dígitos**, e cada dígito escolhe um
+  **ramo** da árvore.
+- É o que fazemos num dicionário: a primeira letra, depois a segunda, e assim por diante.
+
+. . .
+
+- Árvore balanceada com $n$ chaves: $O(\log n)$ comparações, e cada comparação de
+  cadeias pode percorrer muitos caracteres.
+- Árvore digital: uma chave de $k$ dígitos dá **$k$ passos**, **qualquer que seja o
+  número de chaves**.
+- Chaves com o mesmo começo **compartilham o caminho**: fácil listar as palavras com um
+  dado **prefixo**.
+
+# Árvore digital {background-color="#16343a"}
+
+## Definição
+
+- $S = \{s_1, \ldots, s_n\}$: chaves formadas por **dígitos**.
+- Os dígitos distintos formam o **alfabeto**, com $m$ dígitos ordenados
+  $d_1 < d_2 < \cdots < d_m$.
+- Os $p$ primeiros dígitos de uma chave formam um **prefixo** dela.
+
+. . .
+
+Uma **árvore digital** para $S$ é uma árvore $m$-ária, não vazia, em que:
+
+1. se $v$ é o $j$-ésimo filho do seu pai, $v$ corresponde ao dígito $d_j$;
+2. o caminho da raiz até qualquer nó $v$ forma um **prefixo** de alguma chave de $S$.
+
+::: {.nota}
+Cada nó corresponde a um prefixo (a raiz, ao prefixo vazio), e não há ramos inúteis.
+:::
+
+## Um exemplo
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/digital-exemplo.png){width="100%"}
+:::
+::: {.column width="45%"}
+Alfabeto $\{a, o, r\}$ e
+$S = \{$*a, ar, ara, arar, arara, aro, ora, orar, oro, rara, raro*$\}$.
+
+- Em verde, os **nós terminais**: correspondem a chaves de $S$.
+- Uma chave pode ser prefixo de outra: um terminal **pode ter filhos** (*ar*).
+- Nem todo nó é terminal: *or* só é **prefixo** de *ora*, *orar* e *oro*.
+:::
+::::
+
+## Pesquisa e inserção
+
+- **Pesquisa**: segue, a partir da raiz, o ramo de cada dígito.
+  - falta um ramo: a chave **não está**;
+  - termina num nó **terminal**: a chave **está**;
+  - termina num nó não terminal: a chave é só **prefixo** de outras.
+- Na figura: *orar* chega a um terminal; *rar*, a um nó não terminal; *orro* para em
+  *or*, que não tem o ramo $r$.
+
+. . .
+
+- **Inserção**: a mesma descida; quando falta o ramo de um dígito, ele é **criado**,
+  assim como os dos dígitos seguintes.
+- No fim, o nó do último dígito é **marcado como terminal**. Se a chave já era prefixo
+  de outras, basta marcar o nó.
+
+## Remoção
+
+- **Desmarca** o nó terminal da chave.
+- Depois apaga os nós **inúteis**: não terminais e sem filhos (violam a condição 2).
+- A limpeza **sobe** pelo caminho e para no primeiro nó terminal ou com outro filho.
+
+. . .
+
+Na árvore do exemplo:
+
+- retirar *arara* apaga só o **último nó** do caminho;
+- retirar *ar* **não apaga nada**: o nó de *ar* é prefixo de outras chaves;
+- retirar *rara* apaga só o nó de *rara*: *rar* ainda tem o filho *raro*.
+
+. . .
+
+- Custo proporcional ao **número de dígitos** da chave, não ao número de chaves.
+- A forma da árvore **não depende da ordem** de inserção: só do conjunto de chaves.
+
+## Inserção e pesquisa passo a passo
+
+::: {.simulador tipo="digital" modo="palavras" valores="arar aro ora oro rara raro" roteiro="inserir ar arara; buscar ora rar"}
+*ar* já é prefixo de *arar*: basta marcar o nó; *arara* acrescenta um só nó. Os
+terminais aparecem marcados com `*`.
+:::
+
+# Implementação {background-color="#16343a"}
+
+## Um vetor de $m$ filhos?
+
+- O mais direto: em cada nó, um vetor de $m$ ponteiros, um por dígito; cada passo é
+  um **acesso ao vetor**.
+- Com alfabeto grande, a maioria das posições fica **vazia**:
+  - no exemplo, 17 nós com 3 dígitos: **51 ponteiros**, só **16 usados**;
+  - com as 26 letras, seriam **442 ponteiros**.
+
+. . .
+
+- Solução: guardar os filhos numa **lista encadeada de irmãos** (representação
+  **filho–irmão** das árvores gerais).
+- A lista é mantida em **ordem alfabética**:
+  - a procura de uma letra para ao aparecer uma letra **maior**;
+  - as chaves saem **em ordem**, sem ordenação extra.
+
+## A representação filho–irmão
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/digital-filho-irmao.png){width="100%"}
+:::
+::: {.column width="45%"}
+- Setas pretas: **primeiro filho**; setas azuis: **próximo irmão**; `*` marca os
+  terminais.
+- A **raiz** (prefixo vazio) não é representada: a árvore é a **lista dos filhos da
+  raiz**.
+- Árvore vazia = lista vazia (a chave vazia não pode ser guardada).
+:::
+::::
+
+## O nó em C
+
+:::: {.columns}
+::: {.column width="58%"}
+```{.c #dig-no}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct no *ptno;
+struct no {
+    char c;             /* o digito (letra) do ramo */
+    int fim;            /* 1 se uma chave termina aqui */
+    ptno filho;         /* o primeiro filho */
+    ptno irmao;         /* o proximo irmao, em ordem */
+};
+
+ptno novo(char c) {
+    ptno p = malloc(sizeof(struct no));
+    p->c = c;
+    p->fim = 0;
+    p->filho = p->irmao = NULL;
+    return p;
+}
+```
+:::
+::: {.column width="42%"}
+- Cada nó: a **letra** do seu ramo, a marca de **terminal** (`fim`), o **primeiro
+  filho** e o **próximo irmão**.
+- As operações recebem uma lista de irmãos `l` e o **resto** `s` da chave.
+- Para continuar nos filhos, usa-se `s + 1`, o endereço do **próximo caractere**.
+:::
+::::
+
+::: {.oculto}
+```{.c #dig-op}
+/* l: lista de irmaos; s: o resto da chave, nao vazio */
+ptno insere(ptno l, char *s) {
+    ptno n;
+    if (l == NULL || s[0] < l->c) {    /* falta o ramo s[0] */
+        n = novo(s[0]);
+        n->irmao = l;
+        l = n;
+    } else if (s[0] > l->c) {
+        l->irmao = insere(l->irmao, s);
+        return l;
+    }
+    if (s[1] == '\0')                  /* l->c == s[0] */
+        l->fim = 1;
+    else
+        l->filho = insere(l->filho, s + 1);
+    return l;
+}
+
+int busca(ptno l, char *s) {
+    while (l != NULL && l->c < s[0])
+        l = l->irmao;
+    if (l == NULL || l->c != s[0])
+        return 0;                      /* falta o ramo s[0] */
+    if (s[1] == '\0')
+        return l->fim;
+    return busca(l->filho, s + 1);
+}
+
+ptno retira(ptno l, char *s) {
+    ptno p;
+    if (l == NULL || s[0] < l->c)
+        return l;                      /* s nao esta na arvore */
+    if (s[0] > l->c) {
+        l->irmao = retira(l->irmao, s);
+        return l;
+    }
+    if (s[1] == '\0')
+        l->fim = 0;
+    else
+        l->filho = retira(l->filho, s + 1);
+    if (!l->fim && l->filho == NULL) { /* o no ficou inutil */
+        p = l->irmao;
+        free(l);
+        return p;
+    }
+    return l;
+}
+```
+
+```{.c #dig-util}
+/* as chaves em ordem; pal guarda as letras do caminho */
+void lista(ptno l, char *pal, int n) {
+    for (; l != NULL; l = l->irmao) {
+        pal[n] = l->c;
+        pal[n + 1] = '\0';
+        if (l->fim)
+            printf(" %s", pal);
+        lista(l->filho, pal, n + 1);
+    }
+}
+
+/* um no por linha, com * nos terminais */
+void mostra(ptno l, int nivel) {
+    int i;
+    for (; l != NULL; l = l->irmao) {
+        for (i = 0; i < nivel; i++)
+            printf("  ");
+        printf("%c%s\n", l->c, l->fim ? "*" : "");
+        mostra(l->filho, nivel + 1);
+    }
+}
+
+int conta(ptno l) {
+    int n = 0;
+    for (; l != NULL; l = l->irmao)
+        n += 1 + conta(l->filho);
+    return n;
+}
+
+void destroi(ptno l) {
+    ptno p;
+    while (l != NULL) {
+        destroi(l->filho);
+        p = l->irmao;
+        free(l);
+        l = p;
+    }
+}
+```
+:::
+
+## Inserção
+
+:::: {.columns}
+::: {.column width="58%"}
+```c
+/* l: lista de irmaos; s: o resto da chave */
+ptno insere(ptno l, char *s) {
+    ptno n;
+    if (l == NULL || s[0] < l->c) {  /* falta s[0] */
+        n = novo(s[0]);
+        n->irmao = l;
+        l = n;
+    } else if (s[0] > l->c) {
+        l->irmao = insere(l->irmao, s);
+        return l;
+    }
+    if (s[1] == '\0')                /* l->c == s[0] */
+        l->fim = 1;
+    else
+        l->filho = insere(l->filho, s + 1);
+    return l;
+}
+```
+:::
+::: {.column width="42%"}
+- Lista acabou ou cabeça **maior** que `s[0]`: o ramo não existe; o novo nó entra
+  **na frente** (a ordem se mantém).
+- Cabeça **menor**: continua no **resto da lista**.
+- No nó da letra `s[0]`: marca como **terminal**, se é o último dígito, ou continua na
+  **lista dos filhos**.
+- Devolve a lista, que pode ter **mudado de começo**.
+:::
+::::
+
+## Busca e retirada
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+int busca(ptno l, char *s) {
+    while (l != NULL && l->c < s[0])
+        l = l->irmao;
+    if (l == NULL || l->c != s[0])
+        return 0;          /* falta o ramo */
+    if (s[1] == '\0')
+        return l->fim;
+    return busca(l->filho, s + 1);
+}
+```
+
+- A mesma descida, **sem criar** nada.
+- Na volta da recursão, `retira` apaga cada nó **não terminal sem filhos**, devolvendo
+  o **irmão** no lugar dele.
+:::
+::: {.column width="50%"}
+```c
+ptno retira(ptno l, char *s) {
+    ptno p;
+    if (l == NULL || s[0] < l->c)
+        return l;          /* nao esta */
+    if (s[0] > l->c) {
+        l->irmao = retira(l->irmao, s);
+        return l;
+    }
+    if (s[1] == '\0')
+        l->fim = 0;
+    else
+        l->filho = retira(l->filho, s + 1);
+    if (!l->fim && l->filho == NULL) {
+        p = l->irmao;      /* no inutil */
+        free(l);
+        return p;
+    }
+    return l;
+}
+```
+:::
+::::
+
+## Listando as chaves em ordem
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+/* pal guarda as letras do caminho */
+void lista(ptno l, char *pal, int n) {
+    for (; l != NULL; l = l->irmao) {
+        pal[n] = l->c;
+        pal[n + 1] = '\0';
+        if (l->fim)
+            printf(" %s", pal);
+        lista(l->filho, pal, n + 1);
+    }
+}
+```
+:::
+::: {.column width="45%"}
+- `pal` guarda as letras do caminho desde a raiz; `n` é quantas já foram guardadas.
+- Escreve a palavra ao passar por um **nó terminal**.
+- Cada lista de irmãos está em ordem: as chaves saem em **ordem alfabética**.
+- `mostra` escreve um nó por linha, com `*` nos terminais; `conta` conta os nós.
+:::
+::::
+
+## O programa completo
+
+::: {.nota}
+Cada linha: o comando (`i`, `b` ou `r`) e as chaves. As linhas são lidas com `fgets` e
+separadas com `strtok`, pois uma chave pode ter uma só letra (*a*).
+:::
+
+::: {.alto}
+```{.c .executavel inclui="dig-no dig-op dig-util" entrada="i a ar ara arar arara aro ora orar oro rara raro\nb arara ora rar orro\nr arara ar oro"}
+//... incluir aqui as funcoes da arvore digital
+
+#define MAXPAL 50
+
+int main(void) {
+    ptno T = NULL;
+    char lin[200], pal[MAXPAL + 1], *s, op;
+    while (fgets(lin, sizeof lin, stdin) != NULL) {
+        s = strtok(lin, " \n");
+        if (s == NULL)
+            continue;
+        op = s[0];                 /* i, b ou r */
+        while ((s = strtok(NULL, " \n")) != NULL) {
+            if (strlen(s) > MAXPAL)
+                continue;
+            if (op == 'i')
+                T = insere(T, s);
+            else if (op == 'r')
+                T = retira(T, s);
+            else
+                printf("busca %s: %s\n", s,
+                       busca(T, s) ? "achou" : "nao achou");
+        }
+    }
+    mostra(T, 0);
+    printf("chaves:");
+    lista(T, pal, 0);
+    printf("\n%d nos\n", conta(T));
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+## As remoções do programa
+
+::: {.simulador tipo="digital" modo="palavras" valores="a ar ara arar arara aro ora orar oro rara raro" roteiro="remover arara ar oro"}
+*arara* apaga um nó; *ar* só desmarca o nó; *oro* apaga um nó, e a limpeza para em
+*or*, que ainda tem o filho *ora*.
+:::
+
+# Árvore digital binária (*trie*) {background-color="#16343a"}
+
+## A *trie*
+
+- Chave vista como sequência de **bits**: alfabeto $\{0, 1\}$, árvore **binária**.
+- ***Trie***, de *retrieval* (recuperação): bit 0, **esquerda**; bit 1, **direita**.
+  O caminho não depende de comparações entre chaves.
+- As chaves ficam nos **nós externos** (folhas); os internos só **dirigem** a pesquisa.
+- O nó externo é criado assim que um **prefixo** já distingue a chave das outras.
+
+. . .
+
+| Chave | B | C | H | J | Q | K | W |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Bits | 010010 | 010011 | 011000 | 100001 | 101000 | 100010 | 110110 |
+
+## Inserção na *trie*
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/trie-exemplo.png){width="100%"}
+:::
+::: {.column width="45%"}
+- Primeiro, a **pesquisa** da chave:
+  - termina num **ramo vazio**: o nó externo é criado ali;
+  - termina no nó externo de **outra chave**: um nó interno para cada bit em comum,
+    até o primeiro bit **diferente**.
+- À esquerda, B, C, H, J e Q; à direita, em verde, os nós criados por W e K.
+:::
+::::
+
+## Pesquisa e inserção: o exemplo
+
+- **Pesquisa de H** = 011000: 0, esquerda; 1, direita; 1, direita: nó externo de H.
+  - Os três últimos bits **não são testados**.
+  - Por isso, no nó externo é preciso **comparar** a chave: 011111 também chegaria a H.
+
+. . .
+
+- **Inserção de W** = 110110: segue o ramo 1 e depois o ramo 1, que está **vazio**
+  (nenhuma chave começa com 11): o nó de W é criado ali.
+- **Inserção de K** = 100010: chega a J = 100001.
+  - Iguais nos quatro primeiros bits, diferem no **quinto**.
+  - J é substituído por **dois nós internos** (bits 4 e 5), com J e K abaixo do segundo.
+
+## A *trie* passo a passo
+
+::: {.simulador tipo="digital" modo="trie" valores="B C H J Q" roteiro="buscar H; inserir W K"}
+A pesquisa de H testa três bits; W cai num ramo vazio; K chega a J, e são criados nós
+internos até o quinto bit.
+:::
+
+## O defeito da *trie*
+
+- Como na árvore digital, a forma depende só do **conjunto** de chaves, não da ordem
+  de inserção.
+- A altura nunca passa do **número de bits** das chaves.
+
+. . .
+
+- O defeito: **cadeias de nós internos com um só filho**.
+  - as que levam a B e C;
+  - as criadas para separar J e K.
+- Chaves parecidas, que só diferem nos últimos bits, custam **um nó interno por bit
+  em comum**.
+
+# Árvore PATRICIA {background-color="#16343a"}
+
+## Pular os bits iguais
+
+**PATRICIA**: *Practical Algorithm To Retrieve Information Coded In Alphanumeric*.
+
+- Cada nó interno guarda o **índice do bit** que deve testar.
+- Bits iguais em todas as chaves de uma subárvore **não são testados**.
+- Uma cadeia de nós com um só filho vira **um único nó**.
+
+. . .
+
+- Todo nó interno tem **exatamente dois filhos**.
+- Com $n$ chaves: exatamente **$n - 1$ nós internos**, qualquer que seja o tamanho das
+  chaves.
+- Os índices dos bits **crescem** ao descer.
+- Preço: a pesquisa pula bits e, no nó externo, precisa **comparar** a chave, como na
+  *trie*.
+
+## Árvores PATRICIA
+
+![](images/patricia-exemplo.png){.nostretch width="70%" fig-align="center"}
+
+- À esquerda, B, C, H, J e Q: a cadeia de três nós até B e C virou **um nó** (bit 6);
+  os dois nós acima de J e Q, **um nó** (bit 3).
+- Em verde, os nós criados pelas inserções de K e de W.
+
+## Inserção: duas descidas
+
+1. **Pesquisa** da nova chave, até um nó externo. A chave guardada é comparada com a
+   nova, bit a bit: $i$ é o **primeiro bit diferente**.
+2. Nova descida, a partir da raiz, até um **nó externo** ou um nó que teste um bit
+   **maior que $i$**.
+
+. . .
+
+- Ali entra o **novo nó interno**, que testa o bit $i$.
+- De um lado, a nova chave; do outro, o que estava ali, conforme o bit $i$ da nova
+  chave seja 1 ou 0.
+
+::: {.nota}
+A chave encontrada na pesquisa não precisa ser a mais parecida: todas as chaves de uma
+subárvore são iguais nos bits que nenhum nó acima testou.
+:::
+
+## Inserindo K e W
+
+- **K = 100010.** Bit 1 é 1: direita; bit 3 é 0: chega a J = 100001.
+  - J e K diferem primeiro no **bit 5**.
+  - A segunda descida passa pelos bits 1 e 3 (menores que 5) e chega a J.
+  - J é trocado por um nó do bit 5; o bit 5 de K é 1: K à **direita**, J à esquerda.
+
+. . .
+
+- **W = 110110.** Testa os bits 1, 3 e 5 e chega a K.
+  - K e W diferem primeiro no **bit 2**.
+  - A segunda descida **para antes**: o nó da direita da raiz testa o bit 3, maior que 2.
+  - O nó do bit 2 entra no lugar dele: W à direita, a subárvore antiga à esquerda.
+
+## Remoção
+
+- A pesquisa chega ao nó externo da chave, que é **retirado**.
+- O nó interno acima dele ficaria com **um só filho**: também é retirado, e o **outro
+  filho sobe** para o seu lugar.
+
+. . .
+
+- Retirando Q da última árvore da figura:
+  - o nó do **bit 3** desaparece;
+  - o nó do **bit 5**, com J e K, passa a ser o filho esquerdo do nó do bit 2.
+
+## PATRICIA passo a passo
+
+::: {.simulador tipo="digital" modo="patricia" valores="B C H J Q" roteiro="inserir K W; remover Q"}
+Cada nó interno mostra o índice do bit que testa. Inserções de K e W e remoção de Q.
+:::
+
+# Implementação da PATRICIA {background-color="#16343a"}
+
+## O nó
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+#define NBITS 6          /* bits de cada chave */
+
+typedef struct pat *ptpat;
+struct pat {
+    int bit;             /* interno: bit; externo: 0 */
+    ptpat esq, dir;      /* interno: os filhos */
+    char nome;           /* externo: o nome */
+    char k[NBITS + 1];   /* externo: os bits */
+};
+
+/* o bit i (de 1 a NBITS) de k */
+int bit(char *k, int i) {
+    return k[i - 1] - '0';
+}
+```
+:::
+::: {.column width="45%"}
+- Chaves de `NBITS` bits, escritas com caracteres `0` e `1`, com um nome de uma letra.
+- Nó **interno**: `bit` de 1 a `NBITS`, filhos `esq` e `dir`.
+- Nó **externo**: `bit` vale 0; `nome` e `k` guardam a chave.
+- `externo` e `interno` criam os nós.
+- Numa aplicação real, só `bit` mudaria (deslocamentos e "e" bit a bit).
+:::
+::::
+
+::: {.oculto}
+```{.c #pat-no}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define NBITS 6                 /* bits de cada chave */
+
+typedef struct pat *ptpat;
+struct pat {
+    int bit;                    /* interno: bit testado; externo: 0 */
+    ptpat esq, dir;             /* interno: os filhos */
+    char nome;                  /* externo: o nome da chave */
+    char k[NBITS + 1];          /* externo: os bits da chave */
+};
+
+/* o bit i (de 1 a NBITS, da esquerda para a direita) de k */
+int bit(char *k, int i) {
+    return k[i - 1] - '0';
+}
+
+ptpat externo(char nome, char *k) {
+    ptpat p = malloc(sizeof(struct pat));
+    p->bit = 0;
+    p->esq = p->dir = NULL;
+    p->nome = nome;
+    strcpy(p->k, k);
+    return p;
+}
+
+ptpat interno(int i, ptpat esq, ptpat dir) {
+    ptpat p = malloc(sizeof(struct pat));
+    p->bit = i;
+    p->esq = esq;
+    p->dir = dir;
+    return p;
+}
+```
+
+```{.c #pat-op}
+/* desce testando os bits de k e devolve o no externo alcancado */
+ptpat desce(ptpat t, char *k) {
+    if (t == NULL)
+        return NULL;
+    while (t->bit != 0)
+        t = bit(k, t->bit) ? t->dir : t->esq;
+    return t;
+}
+
+int busca(ptpat t, char *k) {
+    ptpat p = desce(t, k);
+    return p != NULL && strcmp(p->k, k) == 0;
+}
+
+/* poe o novo no interno, que testa o bit i, no lugar certo */
+ptpat insereentre(ptpat t, char nome, char *k, int i) {
+    ptpat n;
+    if (t->bit == 0 || i < t->bit) {
+        n = externo(nome, k);
+        return bit(k, i) ? interno(i, t, n) : interno(i, n, t);
+    }
+    if (bit(k, t->bit))
+        t->dir = insereentre(t->dir, nome, k, i);
+    else
+        t->esq = insereentre(t->esq, nome, k, i);
+    return t;
+}
+
+ptpat insere(ptpat t, char nome, char *k) {
+    ptpat p;
+    int i = 1;
+    if (t == NULL)
+        return externo(nome, k);
+    p = desce(t, k);
+    while (i <= NBITS && bit(k, i) == bit(p->k, i))
+        i++;                           /* primeiro bit diferente */
+    if (i > NBITS)
+        return t;                      /* k ja esta na arvore */
+    printf("  %c chega a %c, diferem no bit %d\n", nome, p->nome, i);
+    return insereentre(t, nome, k, i);
+}
+
+ptpat retira(ptpat t, char *k) {
+    ptpat f, o;
+    if (t == NULL)
+        return NULL;
+    if (t->bit == 0) {                 /* no externo */
+        if (strcmp(t->k, k) != 0)
+            return t;                  /* k nao esta na arvore */
+        free(t);
+        return NULL;
+    }
+    if (bit(k, t->bit)) {
+        t->dir = retira(t->dir, k);
+        f = t->dir;
+        o = t->esq;
+    } else {
+        t->esq = retira(t->esq, k);
+        f = t->esq;
+        o = t->dir;
+    }
+    if (f == NULL) {                   /* t ficou com um so filho */
+        free(t);
+        return o;
+    }
+    return t;
+}
+```
+
+```{.c #pat-util}
+/* a arvore deitada: internos com o bit testado, externos
+   com o nome e os bits da chave */
+void mostra(ptpat t, int nivel) {
+    int i;
+    if (t == NULL)
+        return;
+    mostra(t->dir, nivel + 1);
+    for (i = 0; i < nivel; i++)
+        printf("      ");
+    if (t->bit != 0)
+        printf("(%d)\n", t->bit);
+    else
+        printf("%c %s\n", t->nome, t->k);
+    mostra(t->esq, nivel + 1);
+}
+
+void destroi(ptpat t) {
+    if (t != NULL) {
+        destroi(t->esq);
+        destroi(t->dir);
+        free(t);
+    }
+}
+```
+:::
+
+## Pesquisa e inserção
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+ptpat desce(ptpat t, char *k) {
+    if (t == NULL)
+        return NULL;
+    while (t->bit != 0)
+        t = bit(k, t->bit) ? t->dir
+                           : t->esq;
+    return t;
+}
+
+int busca(ptpat t, char *k) {
+    ptpat p = desce(t, k);
+    return p != NULL &&
+           strcmp(p->k, k) == 0;
+}
+```
+
+- `desce`: segue os bits até um **nó externo**; `busca` **compara** a chave dele.
+:::
+::: {.column width="50%"}
+```c
+ptpat insere(ptpat t, char nome, char *k) {
+    ptpat p;
+    int i = 1;
+    if (t == NULL)
+        return externo(nome, k);
+    p = desce(t, k);
+    while (i <= NBITS &&
+           bit(k, i) == bit(p->k, i))
+        i++;          /* 1o bit diferente */
+    if (i > NBITS)
+        return t;     /* ja esta */
+    return insereentre(t, nome, k, i);
+}
+```
+
+- Primeira descida com `desce`; a segunda, com `insereentre`.
+:::
+::::
+
+## A segunda descida e a remoção
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+ptpat insereentre(ptpat t, char nome,
+                  char *k, int i) {
+    ptpat n;
+    if (t->bit == 0 || i < t->bit) {
+        n = externo(nome, k);
+        return bit(k, i) ? interno(i, t, n)
+                         : interno(i, n, t);
+    }
+    if (bit(k, t->bit))
+        t->dir = insereentre(t->dir,
+                             nome, k, i);
+    else
+        t->esq = insereentre(t->esq,
+                             nome, k, i);
+    return t;
+}
+```
+:::
+::: {.column width="50%"}
+- `i < t->bit`: o novo nó fica **acima** de qualquer nó que teste um bit maior.
+- Em `retira`, a recursão desce pelo lado do bit da chave.
+- Se o filho desse lado **volta vazio**, era o nó externo retirado: `t` é liberado e
+  substituído pelo **outro filho**, `o`.
+
+```c
+if (f == NULL) {   /* um so filho */
+    free(t);
+    return o;
+}
+```
+:::
+::::
+
+## O programa da PATRICIA
+
+::: {.alto}
+```{.c .executavel inclui="pat-no pat-op pat-util" entrada="i B=010010 C=010011 H=011000 J=100001 Q=101000\ni K=100010 W=110110\nb H=011000 X=011111\nr Q=101000"}
+//... incluir aqui as funcoes da arvore PATRICIA
+
+/* uma chave e escrita como B=010010 */
+int valida(char *s) {
+    int i;
+    if (strlen(s) != NBITS + 2 || s[1] != '=')
+        return 0;
+    for (i = 2; s[i] != '\0'; i++)
+        if (s[i] != '0' && s[i] != '1')
+            return 0;
+    return 1;
+}
+
+int main(void) {
+    ptpat T = NULL;
+    char pal[20], op = 'i';
+    while (scanf("%19s", pal) == 1) {
+        if (strlen(pal) == 1) {
+            op = pal[0];               /* i, b ou r */
+            continue;
+        }
+        if (!valida(pal))
+            continue;
+        if (op == 'i') {
+            printf("insere %s\n", pal);
+            T = insere(T, pal[0], pal + 2);
+        } else if (op == 'r') {
+            printf("retira %s\n", pal);
+            T = retira(T, pal + 2);
+        } else
+            printf("busca %s: %s\n", pal,
+                   busca(T, pal + 2) ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(T, 0);
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+K chega a J (bit 5); W chega a K (bit 2). A árvore sai deitada, com a raiz à esquerda.
+:::
+
+## Exercícios
+
+1. Desenhe a árvore digital de $\{$*sereia, serra, serie, seta, sol*$\}$, com os nós
+   terminais, e depois a sua representação filho–irmão. Quantos nós ela tem?
+2. Na árvore do exemplo, quantos nós são visitados na pesquisa de *arara*? E de *orro*?
+   Quantas letras são comparadas na representação filho–irmão?
+3. Escreva `prefixo(T, p)`, que escreve em ordem alfabética as chaves que começam com o
+   prefixo `p` (a base do recurso de completar palavras).
+4. Insira A = 010001 e S = 101011 na *trie* da direita da figura e na última árvore
+   PATRICIA. Compare o número de nós internos.
+5. Na última árvore PATRICIA da figura, retire J e depois H.
+6. Por que a forma da árvore digital, da *trie* e da PATRICIA não depende da ordem de
+   inserção, ao contrário da árvore binária de busca?
+
+## Experimente aqui
+
+::: {.simulador tipo="digital" modo="palavras" controles="completo"}
+Digite uma ou mais palavras e use Inserir (ou Enter), Buscar, Remover e Listar.
+:::
+
+## Experimente aqui: *trie*
+
+::: {.simulador tipo="digital" modo="trie" controles="completo"}
+Chaves de 6 bits: uma letra da tabela (ou A e S), seis bits ou nome e bits, como `K=100010`.
+:::
+
+## Experimente aqui: PATRICIA
+
+::: {.simulador tipo="digital" modo="patricia" controles="completo"}
+Insira as mesmas chaves que na *trie* e compare o número de nós internos.
+:::

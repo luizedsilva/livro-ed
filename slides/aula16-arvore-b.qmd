@@ -1,0 +1,800 @@
+---
+title: "Árvores B"
+subtitle: "Estruturas de Dados · Aula 16"
+---
+
+## Objetivos da aula
+
+- Entender a organização em **páginas** de uma árvore B e por que ela é **baixa**
+- **Buscar** uma chave numa árvore B
+- **Inserir** chaves, com a **divisão** de páginas, e **retirar** chaves, com o
+  **empréstimo** e a **junção** de páginas
+- Ler e testar uma **implementação completa** da árvore B em C
+
+::: {.nota}
+Material completo: [Capítulo 16 do livro](https://luizedsilva.github.io/livro-ed/chapters/15-arvore-b.html)
+:::
+
+## Dados em disco
+
+- SBB, AVL, rubro-negra: árvores **binárias**, ótimas quando tudo cabe na **memória**.
+- Em **disco**, cada nó visitado pode custar uma **leitura**, milhares de vezes mais
+  lenta que um acesso à memória.
+- Árvore binária balanceada com um milhão de chaves: cerca de **20 nós** por busca.
+
+. . .
+
+- O disco lê um **bloco** inteiro, de alguns milhares de bytes.
+- Ideia da **árvore B**: guardar **muitas chaves em cada nó**, trazidas numa só leitura.
+- Muitos filhos por nó: a árvore fica **muito baixa**.
+
+::: {.nota}
+Bayer e McCreight, 1972: até hoje a base dos índices de **bancos de dados** e de
+**sistemas de arquivos**.
+:::
+
+# Definição {background-color="#16343a"}
+
+## Árvore B de ordem $m$
+
+- **Árvore de múltiplos caminhos**: cada nó pode ter várias chaves e mais de dois
+  filhos. Na árvore B, cada nó é uma **página**.
+
+. . .
+
+Uma **árvore B de ordem $m$** é uma árvore de múltiplos caminhos em que:
+
+- cada página tem de **$m$ a $2m$ chaves**, exceto a raiz, que tem de 1 a $2m$;
+- uma página com $k$ chaves que não é folha tem **$k + 1$ filhas**;
+- **todas as folhas estão no mesmo nível**.
+
+. . .
+
+- A primeira condição: cada página está ao menos **pela metade** ocupada.
+- A última: a árvore é **perfeitamente balanceada**.
+
+## Um exemplo
+
+![](images/b-exemplo.png){.nostretch width="85%" fig-align="center"}
+
+- Ordem $m = 2$, com 20 chaves em três níveis: páginas de 2 a 4 chaves; a raiz tem uma só.
+- Entre 10 e 20 sai a ligação para a folha com 11, 13 e 17: as chaves **entre** 10 e 20.
+
+## A página
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/b-pagina.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Chaves em ordem $k_1 < k_2 < \dots < k_n$ e $n + 1$ ponteiros:
+  - $p_0$: chaves **menores** que $k_1$;
+  - $p_i$: chaves **entre** $k_i$ e $k_{i+1}$;
+  - $p_n$: chaves **maiores** que $k_n$.
+- Numa folha, todos os ponteiros são nulos.
+:::
+::::
+
+É a propriedade da árvore binária de busca, com **várias chaves por nó**: a busca
+desce por **um único caminho**.
+
+## A altura da árvore B
+
+- A árvore mais alta tem as páginas **mais vazias**: raiz com 1 chave, as outras com
+  $m$ chaves e $m + 1$ filhas.
+- No nível $k$: $2(m + 1)^{k-1}$ páginas. Somando as chaves:
+
+$$
+n \;\geq\; 1 + 2m \sum_{k=1}^{h} (m + 1)^{k-1} \;=\; 2(m + 1)^h - 1
+\qquad\Rightarrow\qquad
+h \;\leq\; \log_{m+1} \frac{n + 1}{2}
+$$
+
+. . .
+
+- Uma busca lê no máximo $h + 1$ páginas.
+- Ordem $m = 100$ e um milhão de chaves: $h \leq 2$, no máximo **três páginas** (duas
+  do disco, se a raiz fica na memória).
+- A árvore binária balanceada teria cerca de **20 níveis**.
+
+# Busca {background-color="#16343a"}
+
+## Buscando uma chave
+
+- Começa na **raiz**; em cada página, procura $x$ entre as chaves.
+- Se não está, **desce** pelo ponteiro do intervalo em que $x$ se encontra.
+- Ponteiro **nulo**: $x$ não está na árvore.
+
+. . .
+
+Na árvore do exemplo:
+
+- **busca de 25**: raiz 30, esquerda; 25 > 20, último ponteiro; folha com 25 e 28: **achou**;
+- **busca de 14**: desce até a folha com 11, 13 e 17; 14 fica entre 13 e 17, ponteiro
+  nulo: **não está**.
+
+. . .
+
+- Dentro da página: busca **sequencial** ou **binária** (as chaves estão em ordem).
+- Em disco, o tempo dentro da página é pequeno perto do tempo da **leitura**.
+
+# Inserção {background-color="#16343a"}
+
+## Inserção: a divisão de páginas
+
+- Uma chave nova entra sempre numa **folha**, na posição que mantém a ordem.
+- Folha com menos de $2m$ chaves: a inserção **termina**.
+
+. . .
+
+- Folha **cheia**: ficaria com $2m + 1$ chaves e se **divide**:
+  - as $m$ menores ficam na página; as $m$ maiores vão para uma **página nova**, à direita;
+  - a **chave do meio sobe** para o pai, entre as duas.
+- Pai cheio: divide-se também, e a divisão **se propaga** para cima.
+- Se a raiz se divide, a chave do meio forma uma **raiz nova**: a árvore cresce **pela
+  raiz**, e as folhas continuam no mesmo nível.
+
+## Construindo a árvore do exemplo
+
+:::: {.columns}
+::: {.column width="36%"}
+![](images/b-insercao.png){width="100%"}
+:::
+::: {.column width="64%"}
+Chaves 20, 10, 40, 50, 30, 55, 3, 11, 4, 28, 36, 33, 52, 17, 25, 13, 45, 9, 43 e 8:
+
+- as quatro primeiras cabem na raiz, que é também folha;
+- com 30, a raiz se **divide**, e 30 sobe para uma raiz nova;
+- três folhas se dividem, e 10, 40 e 20 **enchem a raiz**;
+- 43 vai para a folha cheia 45, 50, 52, 55: ela se divide e **50 sobe**;
+- a raiz, cheia, também se divide, e **30 sobe** para uma raiz nova;
+- a última chave, 8, entra na folha com 3, 4 e 9.
+:::
+::::
+
+## A inserção de 43 passo a passo
+
+::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9" roteiro="inserir 43"}
+A folha cheia se divide e 50 sobe; a raiz, também cheia, se divide, e 30 sobe para uma
+raiz nova.
+:::
+
+# Remoção {background-color="#16343a"}
+
+## Toda remoção acaba numa folha
+
+- Chave $x$ numa **página interna**: troca-se $x$ pelo seu **antecessor**, a maior chave
+  da subárvore à esquerda.
+- O antecessor está sempre numa **folha**: desce-se pelo ponteiro à esquerda de $x$ e
+  depois sempre pelo **último ponteiro**.
+- No exemplo: o antecessor de 30 é 28; o de 10 é 9.
+
+. . .
+
+- Folha com pelo menos $m$ chaves (ou raiz): **termina**.
+- Folha com $m - 1$ chaves: **deficiente**, corrigida com a ajuda de uma **irmã**
+  (vizinha, filha do mesmo pai).
+
+## Empréstimo e junção
+
+- **Empréstimo**: uma irmã com **mais que $m$** chaves cede uma.
+  - A chave do pai que separa as duas **desce** para a deficiente.
+  - A chave da irmã mais próxima **sobe** para o seu lugar.
+  - O pai não muda de tamanho: a remoção **termina**.
+
+. . .
+
+- **Junção**: as irmãs têm exatamente $m$ chaves.
+  - Deficiente + chave separadora + irmã: $(m - 1) + 1 + m = 2m$ chaves, **cabe**.
+  - O pai perde uma chave e pode ficar **deficiente**: a correção se propaga.
+- Se a raiz perde a última chave, a página da junção vira a raiz: a árvore **diminui
+  um nível**, também **pela raiz**.
+
+## Dois exemplos de remoção
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/b-remocao.png){width="100%"}
+:::
+::: {.column width="50%"}
+- **Remoção de 28**: a folha fica só com 25. A irmã 11, 13, 17 **empresta**: 20 desce
+  e 17 sobe.
+- **Remoção de 52**: a folha fica só com 55; a irmã 43, 45 não pode emprestar.
+  - **Junção** com 50: folha 43, 45, 50, 55; o pai fica só com 40.
+  - A irmã 10, 20 não empresta: **junção** com 30.
+  - A raiz fica vazia: a árvore **diminui um nível**.
+:::
+::::
+
+::: {.nota}
+O código tenta o empréstimo da esquerda, depois o da direita; na junção, prefere a
+esquerda. Outras escolhas também mantêm a árvore B.
+:::
+
+## A remoção de 28 passo a passo
+
+::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8" roteiro="remover 28"}
+A irmã da esquerda, com 3 chaves, empresta: 20 desce para a folha, e 17 sobe.
+:::
+
+## A remoção de 52 passo a passo
+
+::: {.simulador tipo="arvoreb" valores="20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8" roteiro="remover 52"}
+Duas junções, com 50 e com 30: a raiz fica vazia, e a árvore diminui um nível.
+:::
+
+# Implementação {background-color="#16343a"}
+
+## A página em C
+
+:::: {.columns}
+::: {.column width="58%"}
+```c
+#define M 2          /* ordem: de M a 2M chaves */
+
+typedef struct pag *ptpag;
+struct pag {
+    int n;               /* numero de chaves */
+    int r[2 * M];        /* as chaves, em ordem */
+    ptpag p[2 * M + 1];  /* p[i]: entre r[i-1] e r[i] */
+};
+
+ptpag novapag(void) {
+    int i;
+    ptpag a = malloc(sizeof(struct pag));
+    a->n = 0;
+    for (i = 0; i <= 2 * M; i++)
+        a->p[i] = NULL;
+    return a;
+}
+```
+:::
+::: {.column width="42%"}
+- `n`: número de chaves; `r`: as chaves, em ordem.
+- `p`: os ponteiros, **uma posição a mais**.
+- `p[i]` leva às chaves entre `r[i-1]` e `r[i]`.
+- `novapag`: página vazia, ponteiros nulos.
+- A página é uma **folha** quando `p[0]` é nulo.
+:::
+::::
+
+## Busca em C
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+/* a primeira chave >= x (ou n, se nao ha) */
+int pos(ptpag a, int x) {
+    int i = 0;
+    while (i < a->n && a->r[i] < x)
+        i++;
+    return i;
+}
+
+int busca(ptpag a, int x) {
+    int i;
+    while (a != NULL) {
+        i = pos(a, x);
+        if (i < a->n && a->r[i] == x)
+            return 1;
+        a = a->p[i];   /* desce pelo intervalo */
+    }
+    return 0;
+}
+```
+:::
+::: {.column width="45%"}
+- `pos`: posição da primeira chave **maior ou igual** a `x`.
+- Se a chave nessa posição é `x`, **achou**.
+- Senão, `x` fica entre `r[i-1]` e `r[i]`: desce por `p[i]`.
+- Basta um **laço**, sem recursão.
+:::
+::::
+
+::: {.oculto}
+```{.c #b-pag}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define M 2                     /* ordem: de M a 2M chaves */
+
+typedef struct pag *ptpag;
+struct pag {
+    int n;                      /* numero de chaves */
+    int r[2 * M];               /* as chaves, em ordem */
+    ptpag p[2 * M + 1];         /* p[i]: chaves entre r[i-1] e r[i] */
+};
+
+ptpag novapag(void) {
+    int i;
+    ptpag a = malloc(sizeof(struct pag));
+    a->n = 0;
+    for (i = 0; i <= 2 * M; i++)
+        a->p[i] = NULL;
+    return a;
+}
+```
+
+```{.c #b-busca}
+/* a posicao da primeira chave >= x (ou n, se nao ha) */
+int pos(ptpag a, int x) {
+    int i = 0;
+    while (i < a->n && a->r[i] < x)
+        i++;
+    return i;
+}
+
+int busca(ptpag a, int x) {
+    int i;
+    while (a != NULL) {
+        i = pos(a, x);
+        if (i < a->n && a->r[i] == x)
+            return 1;
+        a = a->p[i];            /* desce pelo intervalo de x */
+    }
+    return 0;
+}
+```
+
+```{.c #b-insere}
+/* poe x na posicao i de a, com d a sua direita; a tem espaco */
+void poe(ptpag a, int i, int x, ptpag d) {
+    int j;
+    for (j = a->n; j > i; j--) {
+        a->r[j] = a->r[j - 1];
+        a->p[j + 1] = a->p[j];
+    }
+    a->r[i] = x;
+    a->p[i + 1] = d;
+    a->n++;
+}
+
+/* insere x na subarvore a. Se a se divide, devolve 1, com a
+   chave do meio em *sobe e a nova pagina da direita em *nova */
+int insere1(ptpag a, int x, int *sobe, ptpag *nova) {
+    int i, j, r[2 * M + 1];
+    ptpag p[2 * M + 2], d;
+    if (a == NULL) {            /* abaixo de uma folha */
+        *sobe = x;
+        *nova = NULL;
+        return 1;
+    }
+    i = pos(a, x);
+    if (i < a->n && a->r[i] == x)
+        return 0;               /* x ja esta na arvore */
+    if (!insere1(a->p[i], x, sobe, nova))
+        return 0;
+    if (a->n < 2 * M) {         /* cabe na pagina */
+        poe(a, i, *sobe, *nova);
+        return 0;
+    }
+    /* a pagina esta cheia: as 2M+1 chaves vao para r e p */
+    for (j = 0; j < 2 * M; j++) {
+        r[j] = a->r[j];
+        p[j + 1] = a->p[j + 1];
+    }
+    p[0] = a->p[0];
+    for (j = 2 * M; j > i; j--) {
+        r[j] = r[j - 1];
+        p[j + 1] = p[j];
+    }
+    r[i] = *sobe;
+    p[i + 1] = *nova;
+    d = novapag();              /* a metade da direita */
+    for (j = 0; j < M; j++) {
+        a->r[j] = r[j];
+        a->p[j] = p[j];
+        d->r[j] = r[M + 1 + j];
+        d->p[j] = p[M + 1 + j];
+        a->p[M + 1 + j] = NULL;
+    }
+    a->p[M] = p[M];
+    d->p[M] = p[2 * M + 1];
+    a->n = d->n = M;
+    *sobe = r[M];               /* a chave do meio sobe */
+    *nova = d;
+    printf("  divide, sobe %d\n", r[M]);
+    return 1;
+}
+
+ptpag insere(ptpag t, int x) {
+    int sobe;
+    ptpag nova, raiz;
+    if (!insere1(t, x, &sobe, &nova))
+        return t;
+    raiz = novapag();           /* a arvore cresce pela raiz */
+    raiz->n = 1;
+    raiz->r[0] = sobe;
+    raiz->p[0] = t;
+    raiz->p[1] = nova;
+    return raiz;
+}
+```
+
+```{.c #b-corrige}
+/* junta a->p[i], a chave a->r[i] e a->p[i+1] numa so pagina */
+void junta(ptpag a, int i) {
+    int j;
+    ptpag e = a->p[i], d = a->p[i + 1];
+    printf("  junta, desce %d\n", a->r[i]);
+    e->r[e->n] = a->r[i];
+    for (j = 0; j < d->n; j++) {
+        e->r[e->n + 1 + j] = d->r[j];
+        e->p[e->n + 1 + j] = d->p[j];
+    }
+    e->p[e->n + 1 + d->n] = d->p[d->n];
+    e->n += 1 + d->n;
+    free(d);
+    for (j = i; j < a->n - 1; j++) {
+        a->r[j] = a->r[j + 1];
+        a->p[j + 1] = a->p[j + 2];
+    }
+    a->p[a->n] = NULL;
+    a->n--;
+}
+
+/* a->p[i] ficou com M-1 chaves: empresta de uma irma ou junta */
+void corrige(ptpag a, int i) {
+    int j;
+    ptpag f = a->p[i], e, d;
+    if (i > 0 && a->p[i - 1]->n > M) {
+        e = a->p[i - 1];        /* empresta da irma da esquerda */
+        printf("  empresta %d da esquerda\n", e->r[e->n - 1]);
+        f->p[f->n + 1] = f->p[f->n];
+        for (j = f->n; j > 0; j--) {
+            f->r[j] = f->r[j - 1];
+            f->p[j] = f->p[j - 1];
+        }
+        f->r[0] = a->r[i - 1];
+        f->p[0] = e->p[e->n];
+        e->p[e->n] = NULL;
+        a->r[i - 1] = e->r[e->n - 1];
+        e->n--;
+        f->n++;
+    } else if (i < a->n && a->p[i + 1]->n > M) {
+        d = a->p[i + 1];        /* empresta da irma da direita */
+        printf("  empresta %d da direita\n", d->r[0]);
+        f->r[f->n] = a->r[i];
+        f->p[f->n + 1] = d->p[0];
+        f->n++;
+        a->r[i] = d->r[0];
+        for (j = 0; j < d->n - 1; j++) {
+            d->r[j] = d->r[j + 1];
+            d->p[j] = d->p[j + 1];
+        }
+        d->p[d->n - 1] = d->p[d->n];
+        d->p[d->n] = NULL;
+        d->n--;
+    } else if (i > 0)
+        junta(a, i - 1);        /* junta com a irma da esquerda */
+    else
+        junta(a, i);            /* junta com a irma da direita */
+}
+```
+
+```{.c #b-retira}
+/* retira x da subarvore a; devolve 1 se a ficou com menos
+   de M chaves */
+int retira1(ptpag a, int x) {
+    int i, j;
+    ptpag f;
+    if (a == NULL)
+        return 0;               /* x nao esta na arvore */
+    i = pos(a, x);
+    if (i < a->n && a->r[i] == x) {
+        if (a->p[0] == NULL) {  /* x esta numa folha */
+            for (j = i; j < a->n - 1; j++)
+                a->r[j] = a->r[j + 1];
+            a->n--;
+            return a->n < M;
+        }
+        f = a->p[i];            /* troca x pelo antecessor */
+        while (f->p[f->n] != NULL)
+            f = f->p[f->n];
+        x = a->r[i] = f->r[f->n - 1];
+        printf("  troca pelo antecessor %d\n", x);
+    }
+    if (retira1(a->p[i], x))
+        corrige(a, i);
+    return a->n < M;
+}
+
+ptpag retira(ptpag t, int x) {
+    ptpag raiz;
+    retira1(t, x);
+    if (t != NULL && t->n == 0) {   /* a raiz ficou vazia */
+        raiz = t->p[0];
+        free(t);
+        return raiz;
+    }
+    return t;
+}
+```
+
+```{.c #b-util}
+/* uma pagina por linha, recuada conforme o nivel */
+void mostra(ptpag a, int nivel) {
+    int i;
+    if (a == NULL)
+        return;
+    for (i = 0; i < nivel; i++)
+        printf("    ");
+    printf("[");
+    for (i = 0; i < a->n; i++)
+        printf(i > 0 ? " %d" : "%d", a->r[i]);
+    printf("]\n");
+    for (i = 0; i <= a->n; i++)
+        mostra(a->p[i], nivel + 1);
+}
+
+int altura(ptpag a) {
+    return a == NULL ? -1 : 1 + altura(a->p[0]);
+}
+
+void destroi(ptpag a) {
+    int i;
+    if (a != NULL) {
+        for (i = 0; i <= a->n; i++)
+            destroi(a->p[i]);
+        free(a);
+    }
+}
+```
+:::
+
+## Inserção: `insere1`
+
+:::: {.columns}
+::: {.column width="58%"}
+```c
+int insere1(ptpag a, int x, int *sobe, ptpag *nova) {
+    int i, j, r[2 * M + 1];
+    ptpag p[2 * M + 2], d;
+    if (a == NULL) {     /* abaixo de uma folha */
+        *sobe = x;
+        *nova = NULL;
+        return 1;
+    }
+    i = pos(a, x);
+    if (i < a->n && a->r[i] == x)
+        return 0;        /* x ja esta na arvore */
+    if (!insere1(a->p[i], x, sobe, nova))
+        return 0;
+    if (a->n < 2 * M) {  /* cabe na pagina */
+        poe(a, i, *sobe, *nova);
+        return 0;
+    }
+    /* cheia: divide (proximo slide) */
+```
+:::
+::: {.column width="42%"}
+- Desce até **abaixo de uma folha** e devolve 1, com `x` em `*sobe`: é como se `x`
+  **subisse** para a folha.
+- De volta em cada página, se a chamada devolveu 1, `*sobe` e `*nova` entram na
+  posição `i`.
+- Com espaço, `poe` desloca as chaves e os ponteiros maiores para a direita (como na
+  **ordenação por inserção**) e a propagação **para**.
+:::
+::::
+
+## Inserção: a divisão
+
+:::: {.columns}
+::: {.column width="60%"}
+```c
+    for (j = 0; j < 2 * M; j++) {
+        r[j] = a->r[j];  p[j + 1] = a->p[j + 1];
+    }
+    p[0] = a->p[0];
+    for (j = 2 * M; j > i; j--) {
+        r[j] = r[j - 1];  p[j + 1] = p[j];
+    }
+    r[i] = *sobe;  p[i + 1] = *nova;
+    d = novapag();          /* a metade da direita */
+    for (j = 0; j < M; j++) {
+        a->r[j] = r[j];  a->p[j] = p[j];
+        d->r[j] = r[M + 1 + j];  d->p[j] = p[M + 1 + j];
+        a->p[M + 1 + j] = NULL;
+    }
+    a->p[M] = p[M];  d->p[M] = p[2 * M + 1];
+    a->n = d->n = M;
+    *sobe = r[M];  *nova = d;   /* o meio sobe */
+    return 1;
+}
+```
+:::
+::: {.column width="40%"}
+- Página cheia: as $2m$ chaves e a nova vão para os vetores locais `r` e `p`, com uma
+  posição a mais.
+- A página fica com as $m$ **primeiras**; a página nova `d`, com as $m$ **últimas**.
+- A chave do meio, `r[M]`, **sobe** com `d`: o pai faz a inserção.
+- Se a divisão chega à raiz, `insere` cria uma **raiz nova** com `sobe`, a raiz antiga
+  e `nova`: a árvore **cresce pela raiz**.
+:::
+::::
+
+## Remoção: `retira1` e `retira`
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+int retira1(ptpag a, int x) {
+    int i, j;
+    ptpag f;
+    if (a == NULL)
+        return 0;          /* x nao esta */
+    i = pos(a, x);
+    if (i < a->n && a->r[i] == x) {
+        if (a->p[0] == NULL) {  /* folha */
+            for (j = i; j < a->n - 1; j++)
+                a->r[j] = a->r[j + 1];
+            a->n--;
+            return a->n < M;
+        }
+```
+
+- Devolve 1 se `a` ficou **deficiente**; o pai a corrige com `corrige`.
+:::
+::: {.column width="50%"}
+```c
+        f = a->p[i];   /* o antecessor */
+        while (f->p[f->n] != NULL)
+            f = f->p[f->n];
+        x = a->r[i] = f->r[f->n - 1];
+    }
+    if (retira1(a->p[i], x))
+        corrige(a, i);
+    return a->n < M;
+}
+```
+
+- Numa página interna, `x` é trocado pelo **antecessor** `y`, e a remoção continua em
+  `a->p[i]`, agora para retirar `y`.
+- `retira`: se a raiz ficou **sem chaves**, a sua única filha vira a raiz.
+:::
+::::
+
+## Remoção: `corrige` e `junta`
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+/* a->p[i] ficou com M-1 chaves */
+void corrige(ptpag a, int i) {
+    ...
+    if (i > 0 && a->p[i - 1]->n > M) {
+        /* empresta da esquerda */
+    } else if (i < a->n &&
+               a->p[i + 1]->n > M) {
+        /* empresta da direita */
+    } else if (i > 0)
+        junta(a, i - 1);
+    else
+        junta(a, i);
+}
+```
+
+- Empréstimo da esquerda: as chaves de `f` vão uma posição à direita, `a->r[i-1]`
+  **desce** para a posição 0 e a última chave da irmã **sobe**.
+:::
+::: {.column width="50%"}
+```c
+void junta(ptpag a, int i) {
+    int j;
+    ptpag e = a->p[i], d = a->p[i + 1];
+    e->r[e->n] = a->r[i];
+    for (j = 0; j < d->n; j++) {
+        e->r[e->n + 1 + j] = d->r[j];
+        e->p[e->n + 1 + j] = d->p[j];
+    }
+    e->p[e->n + 1 + d->n] = d->p[d->n];
+    e->n += 1 + d->n;
+    free(d);
+    for (j = i; j < a->n - 1; j++) {
+        a->r[j] = a->r[j + 1];
+        a->p[j + 1] = a->p[j + 2];
+    }
+    a->p[a->n] = NULL;
+    a->n--;
+}
+```
+:::
+::::
+
+## O programa completo
+
+::: {.alto}
+```{.c .executavel inclui="b-pag b-busca b-insere b-corrige b-retira b-util" entrada="i 20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8\nb 28 14\nr 28 52"}
+//... incluir aqui as funcoes da arvore B
+
+#include <ctype.h>
+
+int main(void) {
+    ptpag T = NULL;
+    char pal[20], op = 'i';
+    int x;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            T = insere(T, x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            T = retira(T, x);
+        } else
+            printf("busca %d: %s\n", x,
+                   busca(T, x) ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(T, 0);
+    printf("\naltura %d\n", altura(T));
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Remoções feitas uma depois da outra: depois do empréstimo de 28, a remoção de 52 termina
+com a raiz 10, 17, 30 e 40. `mostra` escreve uma página por linha.
+:::
+
+## A construção, inserção por inserção
+
+::: {.simulador tipo="arvoreb" roteiro="inserir 20 10 40 50 30 55 3 11 4 28 36 33 52 17 25 13 45 9 43 8"}
+As vinte chaves do exemplo, a partir da árvore vazia: observe as duas divisões da raiz.
+:::
+
+# Árvores B+ {background-color="#16343a"}
+
+## Árvore B+
+
+![](images/b-mais.png){.nostretch width="95%" fig-align="center"}
+
+- Todas as chaves (com os registros) ficam nas **folhas**.
+- As páginas internas guardam só **cópias** de chaves, que servem de **índice**: cada
+  uma é a menor chave da subárvore à sua direita.
+- Cada folha aponta para a **seguinte**: as folhas formam uma **lista encadeada** em ordem.
+
+## Vantagens da árvore B+
+
+- A busca sempre desce até uma **folha**: a busca de 20 passa pela raiz e chega à folha
+  com 20, 25, 28 e 30.
+
+. . .
+
+- Páginas internas sem registros: cabem **mais chaves**, a árvore fica **mais baixa**.
+- **Consulta por intervalo** ("de 11 a 36"): desce uma vez até a primeira chave e segue
+  a **lista de folhas**.
+
+. . .
+
+- Folha que se divide: uma **cópia** da menor chave da folha nova sobe, e a chave
+  continua na folha.
+- Página interna que se divide: a chave do meio sobe, como na árvore B.
+- Na remoção, a chave sai só da **folha**.
+
+## Exercícios
+
+1. Por que a árvore B é mais adequada que uma árvore AVL para um índice em disco?
+2. Qual é o número mínimo e o máximo de chaves de uma árvore B de ordem $m = 2$ com três
+   níveis?
+3. Desenhe a árvore B de ordem 2 obtida com a inserção de 20, 40, 10, 30, 15, 35, 7,
+   26, 18, 22, 5, 42, 13, 46, 27, 8, 32, 38, 24, 45 e 25, mostrando cada divisão.
+4. Na árvore do exemplo, remova a chave 30, que está na raiz. Depois, a partir da
+   mesma árvore, remova 36, que não tem irmã à esquerda.
+5. Uma árvore B de ordem 1 é uma **árvore 2-3**. Desenhe a árvore 2-3 obtida com as
+   chaves 1 a 10, em ordem crescente, e compare com a árvore SBB.
+6. Altere `pos` para fazer uma **busca binária** na página. A partir de que ordem
+   compensa?
+
+## Experimente aqui
+
+::: {.simulador tipo="arvoreb" controles="completo"}
+Insira, busque e remova chaves numa árvore de ordem 1, 2 ou 3 (mudar a ordem esvazia a
+árvore). Use-o para conferir os exercícios.
+:::

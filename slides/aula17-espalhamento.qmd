@@ -1,0 +1,992 @@
+---
+title: "Espalhamento (*hashing*)"
+subtitle: "Estruturas de Dados · Aula 17"
+---
+
+## Objetivos da aula
+
+- Entender o **espalhamento** como a divisão das chaves em **classes** por uma função
+- Construir **funções de espalhamento** para chaves numéricas e de texto
+- Implementar tabelas com **encadeamento externo** e com **endereço aberto**
+- Avaliar o **custo médio** das operações em função do **fator de carga**
+- Conhecer o **MD5**, uma função de espalhamento criptográfica
+
+::: {.nota}
+Material completo: [Capítulo 17 do livro](https://luizedsilva.github.io/livro-ed/chapters/16-espalhamento.html)
+:::
+
+## Calcular em vez de comparar
+
+- Até aqui, a busca sempre foi feita por **comparações**: numa árvore AVL ou numa árvore
+  B, uma busca custa $O(\log n)$ comparações.
+- O **espalhamento** (*hashing*) **calcula**, a partir da própria chave, a posição da
+  tabela onde ela deve estar.
+
+. . .
+
+- Com um cálculo bem feito, busca, inserção e remoção levam, em média, **tempo
+  constante**, qualquer que seja o número de chaves.
+
+::: {.nota}
+Em algumas traduções, a operação *splay* também é chamada de "espalhamento". Aqui,
+espalhamento é sempre *hashing*: transformar a chave num endereço de uma tabela.
+:::
+
+# Fundamentos {background-color="#16343a"}
+
+## Espalhamento e função de espalhamento
+
+- $P$: o conjunto de **todas as chaves possíveis** (inteiros não negativos, nomes de
+  pessoas...), possivelmente infinito.
+- Um **espalhamento** divide $P$ num número finito de **classes**
+  $P_0, P_1, \ldots, P_{N-1}$: cada chave pertence a **exatamente uma** classe.
+
+. . .
+
+- A **função de espalhamento** (função *hash*) $h$ diz a classe: $k$ pertence a
+  $P_{h(k)}$.
+- $h(k)$, entre $0$ e $N - 1$, é o **valor de espalhamento** de $k$.
+
+## A tabela de espalhamento
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/hash-ideia.png){width="100%"}
+:::
+::: {.column width="45%"}
+- Um vetor $T$ com $N$ posições, os **encaixes** (*slots* ou *buckets*).
+- $T[i]$ guarda as chaves da classe $P_i$.
+- Para inserir ou buscar $k$: calcula $h(k)$ e vai **direto** a $T[h(k)]$, sem olhar
+  os outros encaixes.
+- 21 e 46 vão para o mesmo encaixe: uma **colisão**.
+:::
+::::
+
+## Colisões
+
+- $P$ costuma ser muito maior que a tabela: colisões são **inevitáveis**.
+- $k_1 \neq k_2$ com $h(k_1) = h(k_2)$: chaves **sinônimas**; guardar ambas no mesmo
+  encaixe é uma **colisão**.
+
+. . .
+
+Duas formas principais de tratar as colisões:
+
+- **encadeamento externo**: cada encaixe guarda uma **lista encadeada** com as
+  sinônimas, fora do vetor;
+- **endereço aberto** (espalhamento interno): todas as chaves ficam **no próprio
+  vetor**; com o encaixe ocupado, procura-se outro, segundo uma regra fixa.
+
+## Avaliando um espalhamento
+
+- Função **ótima** para um conjunto: as cardinalidades de quaisquer duas classes
+  diferem de **no máximo 1**.
+- Espalhamento **perfeito**: **sem colisões**, cada classe com no máximo uma chave.
+
+. . .
+
+- O **fator de carga** da tabela, com $n$ chaves e $N$ encaixes:
+$$
+\alpha = \frac{n}{N}
+$$
+- Com uma boa função, cada encaixe recebe em média $\alpha$ chaves, e o custo depende
+  de **$\alpha$**, e não de $n$.
+
+# Funções de espalhamento {background-color="#16343a"}
+
+## O método da divisão
+
+$$
+h(k) = k \bmod N
+$$
+
+- Uma boa função é **rápida de calcular** e espalha as chaves de modo **uniforme**.
+- Com $N = 5$: 54, 21, 15, 46, 7, 33, 78, 9, 14, 62 e 95.
+
+| Encaixe | 0 | 1 | 2 | 3 | 4 |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| Classe | $\{15, 95\}$ | $\{21, 46\}$ | $\{7, 62\}$ | $\{33, 78\}$ | $\{9, 14, 54\}$ |
+
+- Classes com duas ou três chaves: a função é **ótima**; 9, 14 e 54 são **sinônimas**.
+
+## A escolha de $N$
+
+- O método da divisão funciona melhor com $N$ **primo**, não muito próximo de uma
+  potência de 2.
+
+. . .
+
+- $N = 10$ ou $100$: o encaixe depende só dos **últimos dígitos**.
+  - Telefones de uma mesma região, preços terminados em 99: concentrados em **poucos
+    encaixes**.
+- $N$ potência de 2: o encaixe depende só dos **últimos bits**.
+
+## Chaves de texto: a soma dos códigos
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+int soma(char *s) {
+    int i, soma = 0;
+    for (i = 0; s[i] != '\0'; i++)
+        soma = soma + (unsigned char) s[i];
+    return soma;
+}
+```
+
+- Antes, a chave de texto vira **número**: somam-se os códigos dos caracteres.
+- THAIS: $84 + 72 + 65 + 73 + 83 = 377$; com $N = 7$, encaixe $377 \bmod 7 = 6$.
+:::
+::: {.column width="50%"}
+| | | | | | | |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **A** 65 | **B** 66 | **C** 67 | **D** 68 | **E** 69 | **F** 70 | **G** 71 |
+| **H** 72 | **I** 73 | **J** 74 | **K** 75 | **L** 76 | **M** 77 | **N** 78 |
+| **O** 79 | **P** 80 | **Q** 81 | **R** 82 | **S** 83 | **T** 84 | **U** 85 |
+| **V** 86 | **W** 87 | **X** 88 | **Y** 89 | **Z** 90 | | |
+:::
+::::
+
+## Permutações e pesos
+
+- A soma **não depende da ordem** das letras: ABC, BCA e CBA somam 198 e **colidem
+  sempre**.
+- Nomes curtos têm somas numa **faixa estreita**: numa tabela grande, muitos encaixes
+  nunca seriam usados.
+
+. . .
+
+- Solução: um **peso** que dependa da posição. Com peso $i + 1$ para a posição $i$:
+  - ABC: $65 \cdot 1 + 66 \cdot 2 + 67 \cdot 3 = 398$;
+  - BCA: $66 + 2 \cdot 67 + 3 \cdot 65 = 395$;
+  - CBA: $67 + 2 \cdot 66 + 3 \cdot 65 = 394$.
+
+## A função `hashCode` do Java
+
+$$
+h(s) = s[0] \cdot 31^{n-1} + s[1] \cdot 31^{n-2} + \cdots + s[n-1]
+$$
+
+- Usada por `HashMap` e `HashSet`; contas em **32 bits**: o resultado é o resto da soma
+  por $2^{32}$.
+- $h(\mathrm{EDU}) = 69 \cdot 31^2 + 68 \cdot 31 + 85 = 66309 + 2108 + 85 = 68502$.
+
+. . .
+
+- **Esquema de Horner**, sem potências: $\mathit{soma} \leftarrow 31 \cdot \mathit{soma} + s[i]$.
+  - EDU: 69, depois $31 \cdot 69 + 68 = 2207$ e $31 \cdot 2207 + 85 = 68502$.
+  - Com $N = 11$, o encaixe de EDU é $68502 \bmod 11 = 5$.
+- Em C, a soma usa `unsigned int`: o estouro **dá a volta** de forma bem definida (com
+  `int`, o comportamento é indefinido).
+
+# Encadeamento externo {background-color="#16343a"}
+
+## Uma lista por encaixe
+
+:::: {.columns}
+::: {.column width="52%"}
+![](images/hash-externo.png){width="100%"}
+:::
+::: {.column width="48%"}
+- Cada encaixe: o **tamanho** e o **começo** da lista das sinônimas.
+- Listas em **ordem crescente**: a busca para numa chave **maior** que a procurada.
+- Inserção e remoção percorrem só **a lista do encaixe**.
+- A tabela **nunca fica cheia**: $\alpha$ pode passar de 1, e as listas só ficam mais
+  longas.
+:::
+::::
+
+## A tabela em C
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+#define N 5         /* numero de encaixes */
+
+typedef struct no *ptno;
+struct no {
+    int chave;
+    ptno prox;
+};
+
+struct lista {
+    ptno com;       /* o comeco da lista */
+    int tamanho;    /* o numero de chaves */
+};
+```
+:::
+::: {.column width="50%"}
+```c
+/* o metodo da divisao, para chaves
+   nao negativas */
+int h(int k) {
+    return k % N;
+}
+```
+
+- A tabela é um vetor de `N` listas.
+- `inicia` deixa todas as listas vazias: `com` nulo e `tamanho` 0.
+:::
+::::
+
+::: {.oculto}
+```{.c #hext-tab}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define N 5                     /* numero de encaixes */
+
+typedef struct no *ptno;
+struct no {
+    int chave;
+    ptno prox;
+};
+
+struct lista {
+    ptno com;                   /* o comeco da lista */
+    int tamanho;                /* o numero de chaves */
+};
+
+/* o metodo da divisao, para chaves nao negativas */
+int h(int k) {
+    return k % N;
+}
+
+void inicia(struct lista T[]) {
+    int i;
+    for (i = 0; i < N; i++) {
+        T[i].com = NULL;
+        T[i].tamanho = 0;
+    }
+}
+```
+
+```{.c #hext-op}
+/* insere k na lista do seu encaixe, em ordem crescente */
+void insere(struct lista T[], int k) {
+    struct lista *L = &T[h(k)];
+    ptno ant = NULL, aux = L->com, p;
+    while (aux != NULL && aux->chave < k) {
+        ant = aux;
+        aux = aux->prox;
+    }
+    if (aux != NULL && aux->chave == k)
+        return;                 /* k ja esta na tabela */
+    p = malloc(sizeof(struct no));
+    p->chave = k;
+    p->prox = aux;
+    if (ant == NULL)
+        L->com = p;             /* entra no comeco da lista */
+    else
+        ant->prox = p;          /* entra depois de ant */
+    L->tamanho++;
+}
+
+int busca(struct lista T[], int k) {
+    ptno aux = T[h(k)].com;
+    while (aux != NULL && aux->chave < k)
+        aux = aux->prox;        /* a lista esta em ordem */
+    return aux != NULL && aux->chave == k;
+}
+
+void retira(struct lista T[], int k) {
+    struct lista *L = &T[h(k)];
+    ptno ant = NULL, aux = L->com;
+    while (aux != NULL && aux->chave < k) {
+        ant = aux;
+        aux = aux->prox;
+    }
+    if (aux == NULL || aux->chave != k)
+        return;                 /* k nao esta na tabela */
+    if (ant == NULL)
+        L->com = aux->prox;
+    else
+        ant->prox = aux->prox;
+    free(aux);
+    L->tamanho--;
+}
+```
+
+```{.c #hext-util}
+void mostra(struct lista T[]) {
+    ptno aux;
+    int i;
+    for (i = 0; i < N; i++) {
+        printf("%2d (%d):", i, T[i].tamanho);
+        for (aux = T[i].com; aux != NULL; aux = aux->prox)
+            printf(" %d", aux->chave);
+        printf("\n");
+    }
+}
+
+void destroi(struct lista T[]) {
+    ptno aux;
+    int i;
+    for (i = 0; i < N; i++)
+        while (T[i].com != NULL) {
+            aux = T[i].com;
+            T[i].com = aux->prox;
+            free(aux);
+        }
+}
+```
+:::
+
+## Inserção, busca e retirada
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+void insere(struct lista T[], int k) {
+    struct lista *L = &T[h(k)];
+    ptno ant = NULL, aux = L->com, p;
+    while (aux != NULL && aux->chave < k) {
+        ant = aux;
+        aux = aux->prox;
+    }
+    if (aux != NULL && aux->chave == k)
+        return;            /* k ja esta */
+    p = malloc(sizeof(struct no));
+    p->chave = k;
+    p->prox = aux;
+    if (ant == NULL)
+        L->com = p;        /* no comeco */
+    else
+        ant->prox = p;     /* depois de ant */
+    L->tamanho++;
+}
+```
+:::
+::: {.column width="45%"}
+- Como a inserção numa **lista ordenada**: `aux` é o nó examinado; `ant`, o anterior.
+- Em `aux` maior ou igual a `k`, ou no fim, o novo nó entra **entre `ant` e `aux`**.
+- `retira` faz o mesmo percurso e **desliga** o nó de `k`.
+- `busca` não precisa de `ant`:
+
+```c
+ptno aux = T[h(k)].com;
+while (aux != NULL && aux->chave < k)
+    aux = aux->prox;
+return aux != NULL && aux->chave == k;
+```
+:::
+::::
+
+## O programa completo
+
+::: {.alto}
+```{.c .executavel inclui="hext-tab hext-op hext-util" entrada="i 54 21 15 46 7 33 78 9 14 62 95\nb 14 8\nr 21 9"}
+//... incluir aqui as funcoes da tabela com encadeamento externo
+
+#include <ctype.h>
+
+int main(void) {
+    struct lista T[N];
+    char pal[20], op = 'i';
+    int k;
+    inicia(T);
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        k = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d: encaixe %d\n", k, h(k));
+            insere(T, k);
+        } else if (op == 'r') {
+            printf("retira %d: encaixe %d\n", k, h(k));
+            retira(T, k);
+        } else {
+            printf("busca %d: encaixe %d, %s\n", k, h(k),
+                   busca(T, k) ? "achou" : "nao achou");
+        }
+    }
+    printf("\n");
+    mostra(T);
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+A busca de 8 vai ao encaixe 3 e para logo no primeiro nó, com 33, maior que 8.
+:::
+
+## Encadeamento externo passo a passo
+
+::: {.simulador tipo="hash" modo="externo" tamanho="5" roteiro="inserir 54 21 15 46 7 33 78 9 14 62 95; buscar 14 8"}
+As inserções com os ponteiros `ant` e `aux`; as buscas de 14 e 8 percorrem só a lista
+do seu encaixe.
+:::
+
+# Endereço aberto {background-color="#16343a"}
+
+## Tentativa linear
+
+- As chaves ficam **no próprio vetor**, uma por encaixe: $\alpha$ não passa de 1.
+- Encaixe $h(k)$ ocupado: tenta-se outro, numa **sequência fixa**.
+- **Tentativa linear** (*linear probing*):
+$$
+h(k),\quad (h(k) + 1) \bmod N,\quad (h(k) + 2) \bmod N,\quad \ldots
+$$
+
+. . .
+
+- A **busca** segue o mesmo caminho, até encontrar $k$ ou um encaixe **vazio**.
+- Encaixe vazio: $k$ **não está**; se estivesse, a inserção o teria posto ali ou antes.
+
+## Um exemplo com $N = 11$
+
+![](images/hash-aberto.png){.nostretch width="75%" fig-align="center"}
+
+- THAIS, EDU, BIA, NEUSA, ALEXANDRE, ANA, GIL e LUIZ, com o `hashCode`: encaixes
+  iniciais 8, 5, 7, 0, 8, 4, 5 e 6.
+- ALEXANDRE colide com THAIS e vai para o 9; GIL colide com EDU e vai para o 6.
+- LUIZ encontra ocupados 6, 7, 8 e 9: fica no **10**, depois de **quatro colisões**.
+
+## Agrupamento primário
+
+- Os encaixes de 4 a 10 formam um **bloco contínuo** de ocupados: o **agrupamento
+  primário**.
+- Uma chave cujo encaixe inicial caia no bloco vai para o **fim** dele e o aumenta.
+- Blocos grandes crescem **cada vez mais depressa**: o custo cresce muito com a tabela
+  cheia.
+
+. . .
+
+Outras regras espalham melhor as tentativas:
+
+- **tentativa quadrática**: a tentativa $i$ examina $(h(k) + i^2) \bmod N$;
+- **espalhamento duplo**: examina $(h(k) + i \cdot h_2(k)) \bmod N$, com uma segunda
+  função $h_2$; sinônimas seguem caminhos **diferentes**.
+
+## A remoção: o encaixe RETIRADO
+
+- Se o encaixe de EDU voltasse a ficar vazio, a busca de GIL (que começa no 5) pararia
+  nele e diria que GIL **não está**, embora esteja no 6.
+- A remoção **não esvazia** o encaixe: marca-o como **RETIRADO**.
+
+. . .
+
+Três estados: **VAZIO** (nunca ocupado), **ocupado** ou **RETIRADO**.
+
+- A **busca** trata RETIRADO como ocupado e continua; só para num VAZIO.
+- A **inserção** percorre o caminho até um VAZIO (a chave pode estar adiante) e, se não
+  encontrar a chave, a guarda no **primeiro RETIRADO** do caminho, ou no VAZIO.
+
+::: {.nota}
+Os RETIRADO nunca voltam a ficar vazios: depois de muitas remoções, a tabela é
+**reconstruída**, com as chaves inseridas numa tabela limpa.
+:::
+
+## A tabela com endereço aberto em C
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+#define N 11           /* numero de encaixes */
+
+char retirado[] = ".";
+#define VAZIO NULL     /* nunca ocupado */
+#define RETIRADO retirado
+
+/* o hashCode do Java, metodo da divisao */
+int h(char *s) {
+    unsigned int soma = 0;  /* da a volta */
+    int i;
+    for (i = 0; s[i] != '\0'; i++)
+        soma = 31 * soma + (unsigned char) s[i];
+    return soma % N;
+}
+```
+:::
+::: {.column width="45%"}
+- Chaves: **cadeias de caracteres**; a tabela é um vetor de `N` ponteiros.
+- VAZIO é o ponteiro `NULL`.
+- RETIRADO é um ponteiro para a cadeia global `retirado`: conta o **endereço**, não o
+  conteúdo, e nenhuma chave verdadeira se confunde com ele.
+- `h` é o `hashCode` do Java com o método da divisão.
+:::
+::::
+
+::: {.oculto}
+```{.c #hab-tab}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define N 11                    /* numero de encaixes */
+
+char retirado[] = ".";
+#define VAZIO NULL              /* encaixe nunca ocupado */
+#define RETIRADO retirado       /* encaixe de uma chave retirada */
+
+/* o hashCode do Java, em 32 bits sem sinal, pelo metodo da divisao */
+int h(char *s) {
+    unsigned int soma = 0;      /* o estouro da a volta */
+    int i;
+    for (i = 0; s[i] != '\0'; i++)
+        soma = 31 * soma + (unsigned char) s[i];
+    return soma % N;
+}
+
+void inicia(char *T[]) {
+    int i;
+    for (i = 0; i < N; i++)
+        T[i] = VAZIO;
+}
+```
+
+```{.c #hab-op}
+/* devolve o encaixe de s, ou -1 se s nao esta na tabela */
+int busca(char *T[], char *s) {
+    int i, e = h(s);
+    for (i = 0; i < N && T[e] != VAZIO; i++) {
+        if (T[e] != RETIRADO && strcmp(T[e], s) == 0)
+            return e;
+        e = (e + 1) % N;        /* tentativa linear */
+    }
+    return -1;                  /* achou um VAZIO ou deu a volta */
+}
+
+/* devolve o encaixe onde s fica, ou -1 se a tabela esta cheia */
+int insere(char *T[], char *s) {
+    int i, e = h(s), livre = -1;
+    for (i = 0; i < N && T[e] != VAZIO; i++) {
+        if (T[e] == RETIRADO) {
+            if (livre < 0)
+                livre = e;      /* o primeiro RETIRADO do caminho */
+        } else if (strcmp(T[e], s) == 0)
+            return e;           /* s ja esta na tabela */
+        e = (e + 1) % N;
+    }
+    if (livre < 0) {
+        if (i == N)
+            return -1;          /* nenhum encaixe livre */
+        livre = e;              /* o VAZIO onde o caminho parou */
+    }
+    T[livre] = malloc(strlen(s) + 1);
+    strcpy(T[livre], s);
+    return livre;
+}
+
+void retira(char *T[], char *s) {
+    int e = busca(T, s);
+    if (e >= 0) {
+        free(T[e]);
+        T[e] = RETIRADO;        /* e nao VAZIO */
+    }
+}
+```
+
+```{.c #hab-util}
+void mostra(char *T[]) {
+    int i;
+    for (i = 0; i < N; i++)
+        printf("%2d  %s\n", i, T[i] == VAZIO ? "-" : T[i]);
+}
+
+void destroi(char *T[]) {
+    int i;
+    for (i = 0; i < N; i++)
+        if (T[i] != VAZIO && T[i] != RETIRADO)
+            free(T[i]);
+}
+```
+:::
+
+## Busca, inserção e retirada
+
+:::: {.columns}
+::: {.column width="52%"}
+```c
+int insere(char *T[], char *s) {
+    int i, e = h(s), livre = -1;
+    for (i = 0; i < N && T[e] != VAZIO; i++) {
+        if (T[e] == RETIRADO) {
+            if (livre < 0)
+                livre = e;  /* 1o RETIRADO */
+        } else if (strcmp(T[e], s) == 0)
+            return e;       /* ja esta */
+        e = (e + 1) % N;
+    }
+    if (livre < 0) {
+        if (i == N)
+            return -1;      /* cheia */
+        livre = e;          /* o VAZIO */
+    }
+    T[livre] = malloc(strlen(s) + 1);
+    strcpy(T[livre], s);
+    return livre;
+}
+```
+:::
+::: {.column width="48%"}
+```c
+int busca(char *T[], char *s) {
+    int i, e = h(s);
+    for (i = 0; i < N && T[e] != VAZIO;
+         i++) {
+        if (T[e] != RETIRADO &&
+            strcmp(T[e], s) == 0)
+            return e;
+        e = (e + 1) % N;
+    }
+    return -1;
+}
+```
+
+- `i` limita as tentativas a `N`, caso não haja VAZIO.
+- `insere` guarda uma **cópia** da chave; `retira` libera a cópia e marca o encaixe
+  como **RETIRADO**.
+:::
+::::
+
+## O programa com endereço aberto
+
+::: {.alto}
+```{.c .executavel inclui="hab-tab hab-op hab-util" entrada="i THAIS EDU BIA NEUSA ALEXANDRE ANA GIL LUIZ\nr EDU\nb GIL EDU\ni GIL"}
+//... incluir aqui as funcoes da tabela com enderecamento aberto
+
+int main(void) {
+    char *T[N], pal[40], op = 'i';
+    int e;
+    inicia(T);
+    while (scanf("%39s", pal) == 1) {
+        if (strlen(pal) == 1 && strchr("ibr", pal[0]) != NULL) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        if (op == 'i') {
+            e = insere(T, pal);
+            if (e < 0)
+                printf("insere %s: h = %d, tabela cheia\n",
+                       pal, h(pal));
+            else
+                printf("insere %s: h = %d, encaixe %d\n",
+                       pal, h(pal), e);
+        } else if (op == 'r') {
+            printf("retira %s\n", pal);
+            retira(T, pal);
+        } else {
+            e = busca(T, pal);
+            if (e < 0)
+                printf("busca %s: h = %d, nao achou\n", pal, h(pal));
+            else
+                printf("busca %s: h = %d, encaixe %d\n",
+                       pal, h(pal), e);
+        }
+    }
+    printf("\n");
+    mostra(T);
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+`mostra` escreve `-` nos encaixes VAZIO e `.` nos RETIRADO.
+:::
+
+## Endereço aberto passo a passo
+
+::: {.simulador tipo="hash" modo="aberto" tamanho="11" valores="THAIS EDU BIA NEUSA ALEXANDRE ANA GIL" roteiro="inserir LUIZ; remover EDU; buscar GIL; inserir GIL"}
+LUIZ colide quatro vezes; EDU fica RETIRADO, a busca de GIL passa por ele, e a nova
+inserção encontra GIL no encaixe 6.
+:::
+
+## Permutações com a soma dos códigos
+
+::: {.simulador tipo="hash" modo="aberto" tamanho="7" funcao="soma" roteiro="inserir ABC BCA CBA"}
+ABC, BCA e CBA somam 198 e colidem; a tentativa linear as põe em encaixes seguidos.
+:::
+
+# O custo médio {background-color="#16343a"}
+
+## O custo depende de $\alpha$
+
+- Pior caso: todas as chaves no mesmo encaixe, busca $O(n)$, como numa lista.
+- Com distribuição **uniforme** e **independente**, o custo médio depende só de
+  $\alpha = n/N$.
+
+. . .
+
+- **Encadeamento externo**: listas com $\alpha$ chaves em média.
+  - sem sucesso: cerca de $\alpha$ nós; com sucesso: cerca de $1 + \alpha/2$ nós.
+- **Tentativa linear**:
+  - com sucesso: $\frac{1}{2}\left(1 + \frac{1}{1 - \alpha}\right)$ encaixes;
+  - sem sucesso, ou inserção: $\frac{1}{2}\left(1 + \frac{1}{(1 - \alpha)^2}\right)$.
+
+## O número médio de nós ou encaixes examinados
+
+| Fator de carga $\alpha$ | 0,5 | 0,75 | 0,9 |
+|:--|:-:|:-:|:-:|
+| Encadeamento externo, com sucesso | 1,25 | 1,38 | 1,45 |
+| Encadeamento externo, sem sucesso | 0,5 | 0,75 | 0,9 |
+| Tentativa linear, com sucesso | 1,5 | 2,5 | 5,5 |
+| Tentativa linear, sem sucesso | 2,5 | 8,5 | 50,5 |
+
+. . .
+
+- Com $\alpha$ fixo, o custo é **constante**: um milhão de chaves com $\alpha = 0{,}5$ é
+  tão rápido quanto mil.
+- O encadeamento se degrada **devagar**; a tentativa linear fica **muito lenta** perto
+  de cheia: usa-se com $\alpha$ de no máximo 0,5 a 0,7.
+
+## Redimensionamento e limitações
+
+- Quando $\alpha$ passa de um limite, a tabela é **redimensionada**: um vetor com cerca do
+  **dobro** de encaixes recebe de novo todas as chaves.
+- Custa $O(n)$, mas só se repete quando o número de chaves dobrar:
+  $n + n/2 + n/4 + \cdots < 2n$, e cada inserção continua **constante** em média.
+- O `HashMap` do Java usa encadeamento externo e dobra a tabela com $\alpha > 0{,}75$.
+
+. . .
+
+- Limitações em relação às árvores de busca: as chaves ficam **sem ordem**.
+- Listar em ordem, achar a **menor** chave ou as chaves de um **intervalo** exige examinar
+  a tabela inteira.
+
+# Espalhamento criptográfico: o MD5 {background-color="#16343a"}
+
+## Funções criptográficas
+
+- Transformam uma **mensagem** de tamanho qualquer num **resumo** (*message digest*) de
+  tamanho fixo: uma "**impressão digital**" da mensagem.
+- Usos: verificar se um arquivo baixado **não foi alterado**, assinaturas digitais.
+- Exigem mais que boa distribuição: deve ser inviável achar duas mensagens com o
+  **mesmo resumo**, ou uma mensagem com um resumo escolhido.
+
+. . .
+
+- **MD5** (*Message Digest 5*), de Ronald Rivest (RFC 1321): resumo de **128 bits**.
+- Opera sobre **palavras** de 32 bits, com somas módulo $2^{32}$.
+
+## Os cinco passos do MD5
+
+1. **Preenchimento**: um bit 1 e bits 0 até o comprimento deixar resto 448 na divisão
+   por 512.
+2. **Comprimento**: o comprimento original, em 64 bits; a mensagem vira blocos de 512
+   bits (16 palavras).
+3. **Inicialização**: $A$, $B$, $C$ e $D$ recebem `67452301`, `efcdab89`, `98badcfe` e
+   `10325476`.
+4. **Processamento**: cada bloco passa por quatro **rodadas** de 16 passos.
+5. **Saída**: os bytes de $A$, $B$, $C$ e $D$, cada palavra a partir do byte **menos
+   significativo**.
+
+## As rodadas
+
+$$
+\begin{aligned}
+F(X, Y, Z) &= (X \land Y) \lor (\neg X \land Z), &
+G(X, Y, Z) &= (X \land Z) \lor (Y \land \neg Z), \\
+H(X, Y, Z) &= X \oplus Y \oplus Z, &
+I(X, Y, Z) &= Y \oplus (X \lor \neg Z).
+\end{aligned}
+$$
+
+- O passo $i$ calcula $b + ((a + f(b, c, d) + X[g] + T[i]) \lll s)$:
+  - $f$: a função da rodada; $X[g]$: uma palavra do bloco;
+  - $\lll s$: rotação circular de $s$ bits para a esquerda;
+  - $T[i]$: parte inteira de $2^{32} \cdot |\mathrm{sen}(i + 1)|$.
+- O valor vira $b$, e as palavras **giram**: $a \leftarrow d$, $d \leftarrow c$,
+  $c \leftarrow b$ antigo. No fim do bloco, os valores anteriores são **somados**.
+
+## O MD5 em C
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+for (i = 0; i < 64; i++) {
+    switch (i / 16) {        /* a rodada */
+    case 0: f = (b & c) | (~b & d);
+            g = i;                 break;
+    case 1: f = (b & d) | (c & ~d);
+            g = (5 * i + 1) % 16;  break;
+    case 2: f = b ^ c ^ d;
+            g = (3 * i + 5) % 16;  break;
+    default: f = c ^ (b | ~d);
+            g = 7 * i % 16;
+    }
+    t = d;
+    d = c;
+    c = b;
+    b = b + rot(a + f + X[g] + T[i],
+                S[i / 16][i % 4]);
+    a = t;
+}
+```
+:::
+::: {.column width="45%"}
+- Palavras do tipo `uint32_t` (`stdint.h`), com **exatamente** 32 bits.
+- A tabela `T` vem **escrita** no programa, como na RFC: com `sin`, um bit errado
+  mudaria todo o resumo.
+- A matriz `S` guarda as **rotações** de cada rodada.
+- `md5` copia a mensagem, acrescenta `0x80` e o comprimento, e converte cada bloco de
+  64 bytes em 16 palavras.
+:::
+::::
+
+::: {.oculto}
+```{.c #md5-const}
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* T[i] = parte inteira de 2^32 |sen(i + 1)|, como na RFC 1321 */
+const uint32_t T[64] = {
+    0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+    0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+    0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+    0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+    0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+    0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+    0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+    0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+    0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+    0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+    0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
+    0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+    0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+    0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+    0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+    0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+};
+
+/* os deslocamentos de cada rodada */
+const int S[4][4] = {
+    {7, 12, 17, 22}, {5, 9, 14, 20}, {4, 11, 16, 23}, {6, 10, 15, 21}
+};
+
+/* rotacao circular de x, s bits para a esquerda */
+uint32_t rot(uint32_t x, int s) {
+    return (x << s) | (x >> (32 - s));
+}
+```
+
+```{.c #md5-fun}
+/* o resumo MD5 dos n bytes de msg, em r[0..15] */
+void md5(const unsigned char *msg, size_t n, unsigned char r[]) {
+    uint32_t A[4] = {0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476};
+    uint32_t a, b, c, d, f, t, X[16];
+    size_t tam = (n + 8) / 64 * 64 + 64;   /* multiplo de 64 */
+    unsigned char *m = calloc(tam, 1);
+    size_t bl;
+    int i, g;
+    memcpy(m, msg, n);
+    m[n] = 0x80;                /* passo 1: o bit 1 e os zeros */
+    for (i = 0; i < 8; i++)     /* passo 2: o comprimento em bits */
+        m[tam - 8 + i] = (unsigned char) ((uint64_t) n * 8 >> 8 * i);
+    for (bl = 0; bl < tam; bl += 64) {     /* passo 4 */
+        for (i = 0; i < 16; i++)           /* bytes em palavras */
+            X[i] = (uint32_t) m[bl + 4 * i]
+                 | (uint32_t) m[bl + 4 * i + 1] << 8
+                 | (uint32_t) m[bl + 4 * i + 2] << 16
+                 | (uint32_t) m[bl + 4 * i + 3] << 24;
+        a = A[0]; b = A[1]; c = A[2]; d = A[3];
+        for (i = 0; i < 64; i++) {
+            switch (i / 16) {              /* a rodada */
+            case 0:                        /* F */
+                f = (b & c) | (~b & d);
+                g = i;
+                break;
+            case 1:                        /* G */
+                f = (b & d) | (c & ~d);
+                g = (5 * i + 1) % 16;
+                break;
+            case 2:                        /* H */
+                f = b ^ c ^ d;
+                g = (3 * i + 5) % 16;
+                break;
+            default:                       /* I */
+                f = c ^ (b | ~d);
+                g = 7 * i % 16;
+            }
+            t = d;
+            d = c;
+            c = b;
+            b = b + rot(a + f + X[g] + T[i], S[i / 16][i % 4]);
+            a = t;
+        }
+        A[0] += a; A[1] += b; A[2] += c; A[3] += d;
+    }
+    for (i = 0; i < 16; i++)    /* passo 5: os bytes de A, B, C, D */
+        r[i] = (unsigned char) (A[i / 4] >> (8 * (i % 4)));
+    free(m);
+}
+```
+:::
+
+## Resumos MD5
+
+::: {.baixo}
+```{.c .executavel inclui="md5-const md5-fun"}
+//... incluir aqui as funcoes do MD5
+
+int main(void) {
+    const char *teste[] = {"", "a", "abc", "acb", "message digest",
+                           "abcdefghijklmnopqrstuvwxyz",
+                           "Estruturas de Dados"};
+    unsigned char r[16];
+    int i, j;
+    for (i = 0; i < 7; i++) {
+        md5((const unsigned char *) teste[i], strlen(teste[i]), r);
+        for (j = 0; j < 16; j++)
+            printf("%02x", r[j]);
+        printf("  \"%s\"\n", teste[i]);
+    }
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+As cinco primeiras cadeias são exemplos da RFC 1321. Escreve o resumo em hexadecimal,
+como o comando `md5sum`.
+:::
+
+## Efeito avalanche e segurança
+
+- "abc" e "acb" diferem só pela troca de duas letras, mas os resumos são
+  **completamente diferentes**.
+- **Efeito avalanche**: uma pequena mudança na mensagem muda, em média, **metade dos
+  bits** do resumo; resolve o problema das permutações da soma dos códigos.
+
+. . .
+
+- **O MD5 não é mais seguro**: desde 2004 há métodos eficientes para produzir duas
+  mensagens com o **mesmo resumo**.
+- Não deve ser usado em assinaturas digitais ou para guardar senhas: usam-se funções
+  como as da família **SHA-2** (SHA-256).
+- Ainda serve para detectar **alterações acidentais** e como exemplo didático.
+
+## Exercícios
+
+1. Espalhe 54, 21, 15, 46, 7, 33, 78, 9, 14, 62 e 95 numa tabela com $N = 7$ pelo
+   método da divisão. A função é ótima? Quais chaves são sinônimas?
+2. Por que $N = 100$ é uma má escolha para números de telefone? E $N = 64$, para
+   números pares?
+3. Calcule a soma dos códigos, a soma com pesos e o `hashCode` de ROMA e AMOR. Em qual
+   função elas colidem?
+4. Insira os nomes do exemplo numa tabela com $N = 11$ e encadeamento externo, com o
+   `hashCode`. Qual é a maior lista? Compare com as tentativas de LUIZ.
+5. Na tabela depois da remoção de EDU, em que encaixe fica ANA, se for retirado e
+   inserido de novo? E DAVI, cujo encaixe inicial é 2?
+6. Altere o endereço aberto para usar a **tentativa quadrática**.
+
+## Experimente aqui
+
+::: {.simulador tipo="hash" modo="aberto" controles="completo"}
+Escolha $N$ e a função (`hashCode`, soma ou pesos) e insira, busque e remova nomes.
+Com "pesos", ABC, BCA e CBA vão para encaixes diferentes.
+:::
+
+## Experimente aqui: encadeamento externo
+
+::: {.simulador tipo="hash" modo="externo" controles="completo"}
+Escolha $N$ e insira, busque e remova chaves inteiras (mudar $N$ esvazia a tabela).
+:::

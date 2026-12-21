@@ -62,6 +62,43 @@ Na versão HTML:
 
 No PDF e no EPUB os programas são impressos como código comum e os simuladores não aparecem. Os programas em C rodam tanto no site quanto abrindo o HTML de `_book/` direto do disco.
 
+## Slides das aulas
+
+A pasta `slides/` tem os slides das 17 aulas, uma por capítulo (`aula01-tipos-dados.qmd` …
+`aula17-espalhamento.qmd`; a Aula 8 corresponde a `chapters/7b-arvore-busca.qmd`), feitos a
+partir do livro, como nos livros `livro-alg`, `livro-pl` e `livro-pdi`. É um projeto Quarto
+separado, no formato [reveal.js](https://quarto.org/docs/presentations/revealjs/) (HTML), com
+os mesmos programas em C executáveis e os mesmos simuladores do livro.
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `slides/_quarto.yml` | Configuração: tamanho do slide (1280×720), tema, rodapé e os filtros `../c-executavel.lua` e `../simuladores.lua`. |
+| `slides/index.qmd` | Página inicial, com a lista das aulas (ED I e ED II) e os links para os capítulos. |
+| `slides/slides.scss` | Tema: cores da capa, títulos, editor de C (código à esquerda, entrada e terminal à direita) e simuladores. |
+| `slides/xcc-reveal.html` | Redesenha os editores ao trocar de slide e corrige a posição do cursor quando o slide é ampliado ou reduzido. |
+| `slides/copia-recursos.py` | Depois da renderização, copia `xcc/` e `simuladores/` para `slides/_site` (o Quarto não segue os links dessas pastas). |
+| `slides/images`, `slides/xcc`, `slides/simuladores` | Links para as pastas do livro: os slides usam as mesmas figuras, compilador e simuladores. |
+
+Para gerar, rode os comandos **na pasta do livro** (`livro-ed`), não dentro de `slides/`:
+
+```bash
+quarto render slides                          # todas as aulas em slides/_site/
+quarto render slides/aula08-arvore-busca.qmd  # só uma aula
+quarto preview slides                         # com atualização automática
+```
+
+Para abrir sem o preview, use `xdg-open slides/_site/index.html`; os programas em C também
+rodam assim, direto do disco. Na apresentação, `F` põe em tela cheia, `S` abre as notas do apresentador e `M` abre o menu.
+
+Para uma aula nova, copie uma das existentes: cada uma começa com os objetivos e termina com
+*Exercícios* e *Experimente aqui*. Os slides de seção usam `# Título {background-color="#16343a"}`.
+Um programa executável longo vai dentro de `::: {.alto}` (editor mais alto), e um curto, de
+`::: {.baixo}`. Um bloco `{.c #id}` usado só pelo atributo `inclui` vai dentro de
+`::: {.oculto}`, no mesmo arquivo da aula.
+
+No GitHub, o workflow gera os slides depois do livro e os copia para `_book/slides`; por isso
+eles ficam em `…/livro-ed/slides/`.
+
 ## Publicação
 
 O workflow `.github/workflows/publish.yml` renderiza o HTML e publica no GitHub Pages. Enquanto o repositório for privado, a publicação automática está desligada: o workflow só roda manualmente (Actions → Publish Quarto Book → Run workflow), e falha enquanto o Pages não estiver ativado. Para publicar a cada push na `main`, torne o repositório público, ative o Pages (Settings → Pages → Source: GitHub Actions) e descomente o gatilho `push` no workflow.

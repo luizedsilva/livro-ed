@@ -1,0 +1,625 @@
+---
+title: "Abstração e tipos de dados"
+subtitle: "Estruturas de Dados · Aula 1"
+---
+
+## Objetivos da aula
+
+- Entender o que são **tipos de dados**, **tipos abstratos de dados** e **estruturas de dados**
+- Distinguir a **abstração procedural** da **abstração de dados**
+- Conhecer os **tipos primitivos** da linguagem C, seus limites e suas armadilhas
+- Usar os mecanismos de construção de tipos: **vetor**, **registro** e **ponteiro**
+- Implementar um TAD de **duas maneiras**, sem mudar o programa que o usa
+
+::: {.nota}
+Material completo: [Capítulo 1 do livro](https://luizedsilva.github.io/livro-ed/chapters/1-tipos-dados.html)
+:::
+
+## Um programa de desenho
+
+- Na tela: pincéis, uma paleta, uma figura colorida. Na memória: **só bytes**.
+- Alguém decidiu **como representar** cada cor, cada pixel e a figura...
+- ...e **que operações** são possíveis: misturar cores, clarear um pixel, pintar uma região.
+
+. . .
+
+- Um **algoritmo** computa uma **saída** a partir de uma **entrada**, manipulando dados
+  que representam o problema.
+- A escolha da representação decide se o algoritmo é **simples** ou complicado,
+  **rápido** ou lento.
+- **Estruturas de dados**: formas de organizar os dados na memória, e os algoritmos
+  que as manipulam.
+
+::: {.nota}
+A **cor** do programa de desenho é o exemplo da aula, do começo ao fim.
+:::
+
+## Tipos de dados
+
+Um **tipo de dados** é um **conjunto de valores** acompanhado de um **conjunto de
+operações** sobre esses valores.
+
+. . .
+
+- `int`: um **intervalo** dos inteiros, com soma, subtração, multiplicação, divisão
+  inteira, resto e comparações.
+- Saber o tipo é saber **o que** a variável guarda e **o que** se pode fazer com ela.
+- O compilador recusa `x % 2` se `x` for `float`: o resto não é operação do tipo real em C.
+
+. . .
+
+- As linguagens oferecem tipos **primitivos**...
+- ...e **mecanismos de construção** que combinam tipos existentes em tipos novos.
+
+# Abstração {background-color="#16343a"}
+
+## Esconder detalhes
+
+**Abstração**: lidar com um problema complexo **escondendo detalhes** que não importam
+no momento.
+
+- Quem dirige usa volante e pedais sem pensar na injeção eletrônica.
+- Quem programa usa `printf` sem pensar em como os caracteres chegam à tela.
+
+. . .
+
+**Abstração procedural**: separa **o que** uma função faz de **como** ela faz.
+
+- `sqrt` devolve a raiz quadrada; o método numérico usado não importa.
+- Quem implementa pode **trocar o método** sem que os programas que a usam mudem.
+
+## Abstração de dados
+
+Esconde **como um dado é representado** e o descreve só pelas **operações**.
+
+- Exemplo em C: o tipo `FILE`, de `stdio.h`.
+- O programa usa `fopen`, `fgetc`, `fscanf`, `fprintf` e `fclose`, sempre com um `FILE *`.
+- O que há **dentro** de um `FILE` (*buffers*, posições, indicadores de erro) muda de um
+  sistema para outro, e o programa **não depende disso**.
+
+## Tipo abstrato de dados
+
+Um **tipo abstrato de dados** (TAD) é um **modelo matemático** com um **conjunto de
+operações**, especificado **sem referência** à forma como os valores ficam na memória.
+
+. . .
+
+- **Estrutura de dados**: uma forma de representar na memória os valores de um TAD.
+- O TAD diz **o que** se pode fazer; a estrutura de dados diz **como**.
+- Um mesmo TAD pode ter **várias** estruturas de dados.
+
+. . .
+
+- A **pilha**: empilhar, desempilhar e consultar o topo.
+- Pode ser guardada num **vetor** ou numa **lista encadeada**, sem que o programa
+  perceba a diferença.
+
+# Tipos primitivos da linguagem C {background-color="#16343a"}
+
+## Inteiros
+
+- Quase todas as linguagens: inteiro, real, caractere, lógico e literal.
+- Em C, cada tipo ocupa um **número fixo de bytes**, que **limita** os valores.
+
+. . .
+
+Com $n$ bits:
+
+- com sinal: de $-2^{n-1}$ a $2^{n-1}-1$;
+- sem sinal (`unsigned`): de 0 a $2^n-1$.
+
+. . .
+
+- `char`, `short`, `int`, `long`, `long long`: o padrão fixa só **tamanhos mínimos**.
+- Os tamanhos reais dependem do **compilador** e da **máquina**.
+
+## Tamanhos e limites
+
+::: {.alto}
+```{.c .executavel}
+#include <stdio.h>
+#include <limits.h>
+#include <float.h>
+
+int main(void) {
+    printf("char:   %d byte,   de %d a %d\n",
+           (int) sizeof(char), CHAR_MIN, CHAR_MAX);
+    printf("short:  %d bytes,  de %d a %d\n",
+           (int) sizeof(short), SHRT_MIN, SHRT_MAX);
+    printf("int:    %d bytes,  de %d a %d\n",
+           (int) sizeof(int), (int) INT_MIN, (int) INT_MAX);
+    printf("long:   %d bytes,  de %ld a %ld\n",
+           (int) sizeof(long), (long) LONG_MIN, (long) LONG_MAX);
+    printf("float:  %d bytes,  %d digitos significativos\n",
+           (int) sizeof(float), FLT_DIG);
+    printf("double: %d bytes,  %d digitos significativos\n",
+           (int) sizeof(double), DBL_DIG);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Aqui o programa roda num ambiente de **32 bits**; num computador de 64 bits, `long` costuma ter 8 bytes.
+:::
+
+## Operações e estouro
+
+- Soma, subtração, multiplicação, **divisão inteira** (`/`), que despreza a parte
+  fracionária, e **resto** (`%`).
+- O intervalo é limitado: o resultado pode **não caber** no tipo.
+
+. . .
+
+- Sem sinal: o resultado é tomado **módulo** $2^n$.
+  Num `unsigned char`, de 8 bits, $250 + 10 = 260 \bmod 256 = 4$.
+- Com sinal: o estouro (*overflow*) é um erro de **efeito indefinido**, que o programa
+  deve evitar.
+
+## Reais
+
+- `float` e `double`: **ponto flutuante**, com sinal, mantissa e expoente, em base 2.
+- Na maioria das máquinas, padrão **IEEE 754**, com 4 e 8 bytes.
+
+. . .
+
+- A maior parte dos reais **não tem representação exata**.
+- 0,1 é uma **dízima periódica** em base 2, como 1/3 em base 10.
+- Os cálculos **acumulam pequenos erros**.
+
+. . .
+
+- Dois reais raramente devem ser comparados com `==`: compara-se a **diferença** com
+  uma **tolerância**.
+
+## Caracteres e lógico
+
+- Em C, `char` é um **inteiro pequeno**, de um byte, com o **código** do caractere (ASCII).
+- `'a'` é 97, `'b'` é 98, `'0'` é 48: os códigos são **consecutivos**.
+- `c + 1` é o caractere seguinte; `c - '0'` converte um dígito no seu valor.
+
+. . .
+
+- Lógico: **verdadeiro** e **falso**, com `&&`, `||` e `!`.
+- Em C, uma condição é um **inteiro**: qualquer valor diferente de zero é verdadeiro.
+- Desde o C99, `stdbool.h` define `bool`, `true` e `false`, que são, por baixo, 1 e 0.
+
+## As surpresas
+
+::: {.alto}
+```{.c .executavel}
+#include <stdio.h>
+
+int main(void) {
+    unsigned char brilho = 250;
+    float x = 0.1f;
+    char c = 'a';
+
+    brilho = brilho + 10;     /* 260 nao cabe em 8 bits */
+    printf("250 + 10 = %d\n", brilho);
+    printf("7 / 2 = %d   7 %% 2 = %d   -7 / 2 = %d\n",
+           7 / 2, 7 % 2, -7 / 2);
+    printf("7.0 / 2 = %.1f\n", 7.0 / 2);
+    printf("0.1 + 0.2 = %.17f\n", 0.1 + 0.2);
+    printf("0.1 + 0.2 == 0.3? %s\n",
+           0.1 + 0.2 == 0.3 ? "sim" : "nao");
+    printf("0.1f = %.10f\n", x);
+    printf("'%c' + 1 = '%c' (codigo %d)\n", c, c + 1, c + 1);
+    printf("'7' - '0' = %d\n", '7' - '0');
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Execute e **explique cada linha** da saída.
+:::
+
+## Literais (cadeias de caracteres)
+
+- Em C, a cadeia é **construída**: um vetor de `char` terminado por `'\0'` (código 0).
+- `"lilas"` ocupa **seis** bytes; `strlen`, `strcpy`, `strcmp` percorrem o vetor até o `'\0'`.
+
+::: {.baixo}
+```{.c .executavel}
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    char nome[20] = "lilas";
+    int i;
+
+    printf("\"%s\" tem %d letras e ocupa %d bytes\n",
+           nome, (int) strlen(nome), (int) sizeof(nome));
+    for (i = 0; i <= (int) strlen(nome); i++)
+        printf("nome[%d] = %3d '%c'\n", i, nome[i],
+               nome[i] ? nome[i] : ' ');
+    return 0;
+}
+```
+:::
+
+## Resumo dos tipos primitivos
+
+| Tipo     | Em C                          | Tamanho típico | Operações                         |
+|:---------|:------------------------------|:--------------:|:----------------------------------|
+| inteiro  | `short`, `int`, `long`        | 2, 4, 4 ou 8   | `+ - * / %`, comparações          |
+| real     | `float`, `double`             | 4, 8           | `+ - * /`, comparações            |
+| caractere| `char`                        | 1              | as dos inteiros (é um inteiro)    |
+| lógico   | `int` ou `bool` (`stdbool.h`) | 4 ou 1         | e (`&&`), ou (&#124;&#124;), não (`!`) |
+| literal  | vetor de `char` com `'\0'`    | $n + 1$        | funções de `string.h`             |
+
+::: {.nota}
+O vetor `nome` tem 20 bytes, mas a cadeia ocupa 6. Esquecer o terminador, ou guardar uma
+cadeia maior que o vetor, é um dos erros mais comuns em C.
+:::
+
+# Mecanismos de construção de tipos {background-color="#16343a"}
+
+## Vetor
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+float temp[7];
+temp[2] = 19.5;   /* terceiro dia */
+```
+
+- Quantidade fixa de elementos **do mesmo tipo**, identificados por um **índice**.
+- Em C, os índices vão de 0 a $n-1$.
+- Posições **consecutivas** na memória:
+
+$$\text{end}(\texttt{temp[i]}) = b + i \cdot t$$
+:::
+::: {.column width="50%"}
+![](images/vetor.png){width="100%"}
+
+::: {.fragment}
+
+- Acesso a **qualquer** elemento no mesmo tempo.
+- Por isso o índice começa em 0: o primeiro está no próprio $b$.
+- C **não confere** os limites: `temp[7]` e `temp[-1]` acessam a memória vizinha.
+:::
+:::
+::::
+
+## Registro
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+struct cor {
+    unsigned char r, g, b;
+};
+struct cor fundo;
+fundo.r = 34;  fundo.g = 139;  fundo.b = 34;
+
+typedef struct {
+    unsigned char r, g, b;
+} cor;
+cor paleta[16];   /* paleta[3].g */
+```
+
+![](images/registro.png){width="60%"}
+:::
+::: {.column width="50%"}
+- Elementos de **tipos diferentes**, os **campos**, cada um com um nome.
+- Uma cor: intensidades de **vermelho**, **verde** e **azul**, de 0 a 255.
+- Acesso com o operador **ponto**: `fundo.g`. Aqui, um verde-floresta.
+
+::: {.fragment}
+- `typedef` dá um **nome** ao tipo.
+- Os construtores se **combinam**: um vetor de registros.
+:::
+:::
+::::
+
+## Referência (ponteiro)
+
+- Vetores e registros têm **tamanho fixo**, decidido quando o programa é escrito.
+- O programa de desenho só sabe o tamanho da figura quando o usuário a **abre**.
+
+. . .
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+cor fundo, *p;
+p = &fundo;    /* p aponta para fundo */
+(*p).r = 0;    /* o mesmo que fundo.r = 0 */
+p->r = 0;      /* forma abreviada de (*p).r */
+```
+:::
+::: {.column width="45%"}
+- Um **ponteiro** guarda o **endereço** de outra variável.
+- `*p`: a variável apontada; `p->r`: o campo `r` do registro apontado.
+:::
+::::
+
+. . .
+
+- **Alocação dinâmica**: `malloc` reserva uma área com o número de bytes pedido e
+  devolve o seu endereço, ou `NULL`; `free` a devolve.
+
+## A figura alocada
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/ponteiro.png){width="100%"}
+:::
+::: {.column width="50%"}
+- A figura, uma matriz de pixels, fica **linha após linha** numa única área.
+- O pixel da linha $i$, coluna $j$: posição $i \cdot \text{larg} + j$.
+
+::: {.fragment}
+
+- O tamanho pedido usa `sizeof(cor)`, e não um número escrito à mão.
+- `img[k]` é o mesmo que `*(img + k)`: a soma avança `k` **elementos**, não `k` bytes.
+- Toda área alocada é liberada com `free` **uma única vez**.
+:::
+:::
+::::
+
+## Um degradê
+
+::: {.alto}
+```{.c .executavel entrada="4 3"}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct {
+    unsigned char r, g, b;
+} cor;
+
+int main(void) {
+    int larg, alt, i, j;
+    cor *img, *p;
+
+    scanf("%d %d", &larg, &alt);
+    img = malloc(larg * alt * sizeof(cor));
+    if (img == NULL) {
+        printf("Memoria insuficiente\n");
+        return 1;
+    }
+    for (i = 0; i < alt; i++)
+        for (j = 0; j < larg; j++) {
+            p = &img[i * larg + j];    /* linha i, coluna j */
+            p->r = 255 * j / larg;
+            p->g = 255 * i / alt;
+            p->b = 128;
+        }
+    for (i = 0; i < alt; i++) {
+        for (j = 0; j < larg; j++) {
+            p = &img[i * larg + j];
+            printf(" #%02X%02X%02X", p->r, p->g, p->b);
+        }
+        printf("\n");
+    }
+    printf("%d pixels, %d bytes alocados\n",
+           larg * alt, (int) (larg * alt * sizeof(cor)));
+    free(img);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+A alocação dinâmica é a base das **listas encadeadas** e das **árvores**.
+:::
+
+# Um tipo abstrato de dados: cor {background-color="#16343a"}
+
+## As operações do TAD `cor`
+
+O programa de desenho precisa de cores, mas não deveria depender de **como** elas
+estão guardadas.
+
+- `cor criaCor(int r, int g, int b)`: a cor com as intensidades dadas, de 0 a 255;
+- `int vermelho(cor c)`, `int verde(cor c)`, `int azul(cor c)`: as intensidades.
+
+. . .
+
+Sobre essas quatro, outras operações que **não sabem** como a cor é representada:
+
+- `mistura`: a média de duas cores, componente a componente;
+- `cinza`: o brilho percebido, que pesa mais o verde;
+- `escreveCor`: a cor no formato hexadecimal `#RRGGBB`.
+
+## Primeira representação: registro
+
+:::: {.columns}
+::: {.column width="50%"}
+```{.c #cor-registro}
+typedef struct {
+    unsigned char r, g, b;
+} cor;
+
+cor criaCor(int r, int g, int b) {
+    cor c;
+    c.r = r;
+    c.g = g;
+    c.b = b;
+    return c;
+}
+
+int vermelho(cor c) { return c.r; }
+int verde(cor c)    { return c.g; }
+int azul(cor c)     { return c.b; }
+```
+:::
+::: {.column width="50%"}
+- O registro da seção anterior.
+- `criaCor` preenche os três campos.
+- As consultas devolvem um campo cada.
+:::
+::::
+
+## Operações que usam o TAD
+
+```{.c #cor-uso}
+#include <stdio.h>
+
+cor mistura(cor a, cor b) {
+    return criaCor((vermelho(a) + vermelho(b)) / 2,
+                   (verde(a) + verde(b)) / 2,
+                   (azul(a) + azul(b)) / 2);
+}
+
+int cinza(cor c) {          /* brilho percebido, de 0 a 255 */
+    return (299 * vermelho(c) + 587 * verde(c)
+            + 114 * azul(c)) / 1000;
+}
+
+void escreveCor(cor c) {
+    printf("#%02X%02X%02X", vermelho(c), verde(c), azul(c));
+}
+```
+
+::: {.nota}
+Nenhuma delas acessa os campos: só usam `criaCor`, `vermelho`, `verde` e `azul`.
+:::
+
+## Misturando duas cores (registro)
+
+::: {.alto}
+```{.c .executavel inclui="cor-registro cor-uso" entrada="255 140 0\n0 70 160"}
+//... incluir aqui a representacao e as funcoes de cor
+int main(void) {
+    int r, g, b;
+    cor a, c, m;
+
+    scanf("%d %d %d", &r, &g, &b);
+    a = criaCor(r, g, b);
+    scanf("%d %d %d", &r, &g, &b);
+    c = criaCor(r, g, b);
+    m = mistura(a, c);
+    escreveCor(a);
+    printf(" + ");
+    escreveCor(c);
+    printf(" = ");
+    escreveCor(m);
+    printf("\nbrilho da mistura: %d\n", cinza(m));
+    printf("bytes por cor: %d\n", (int) sizeof(cor));
+    return 0;
+}
+```
+:::
+
+## Segunda representação: um inteiro
+
+:::: {.columns}
+::: {.column width="55%"}
+```{.c #cor-inteiro}
+typedef unsigned int cor;          /* 0xRRGGBB */
+
+cor criaCor(int r, int g, int b) {
+    return (r << 16) | (g << 8) | b;
+}
+
+int vermelho(cor c) { return (c >> 16) & 0xFF; }
+int verde(cor c)    { return (c >> 8) & 0xFF; }
+int azul(cor c)     { return c & 0xFF; }
+```
+:::
+::: {.column width="45%"}
+- Cada componente cabe em 8 bits: as três cabem num **inteiro sem sinal** de 32 bits.
+- Vermelho nos bits 16 a 23, verde nos 8 a 15, azul nos 0 a 7: `0xRRGGBB`.
+- `<<` e `>>` deslocam bits, `|` junta, `& 0xFF` isola os 8 bits da direita.
+:::
+::::
+
+## Misturando duas cores (inteiro)
+
+::: {.alto}
+```{.c .executavel inclui="cor-inteiro cor-uso" entrada="255 140 0\n0 70 160"}
+//... incluir aqui a representacao e as funcoes de cor
+int main(void) {
+    int r, g, b;
+    cor a, c, m;
+
+    scanf("%d %d %d", &r, &g, &b);
+    a = criaCor(r, g, b);
+    scanf("%d %d %d", &r, &g, &b);
+    c = criaCor(r, g, b);
+    m = mistura(a, c);
+    escreveCor(a);
+    printf(" + ");
+    escreveCor(c);
+    printf(" = ");
+    escreveCor(m);
+    printf("\nbrilho da mistura: %d\n", cinza(m));
+    printf("bytes por cor: %d\n", (int) sizeof(cor));
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+O mesmo programa, **sem nenhuma alteração**. Só muda a última linha: 3 bytes contra 4.
+:::
+
+## Qual representação é melhor?
+
+- **Registro**: mais econômico, acesso direto a cada componente.
+- **Inteiro**: copiado, comparado com `==` e usado como índice de tabela **de uma vez**;
+  é o formato de muitas bibliotecas gráficas.
+
+. . .
+
+- A escolha pode ser feita, e refeita, **sem mexer no resto do programa**...
+- ...desde que ele use **apenas as operações** do TAD.
+
+. . .
+
+O padrão do curso: cada estrutura aparece primeiro como **tipo abstrato**, pelas
+operações, e depois por uma ou mais **representações**, comparadas quanto a **espaço**
+e **tempo**.
+
+## Exercícios
+
+1. Explique a diferença entre um TAD e uma estrutura de dados. Dê um exemplo de TAD e de
+   duas estruturas que poderiam representá-lo.
+2. Explique cada linha da saída do programa de surpresas. Por que `-7 / 2` dá `-3`, e
+   não `-4`? Quanto dá `-7 % 2`?
+3. Escreva `int iguais(double a, double b)`, que compara dois reais com tolerância
+   relativa de $10^{-9}$, e compare `0.1 + 0.2` com `0.3`.
+4. Em `float temp[7];`, quantos bytes são reservados? Se `temp` começa no endereço 2000,
+   em que endereço está `temp[5]`?
+5. Acrescente ao TAD `cor` as operações `clareia` e `negativo`, usando só `criaCor`,
+   `vermelho`, `verde` e `azul`, e confira com as duas representações.
+6. Guarde os pixels do degradê numa matriz de ponteiros, uma linha alocada de cada vez.
+   Quantas chamadas a `malloc` e a `free` o programa passa a fazer?
+
+## Experimente aqui
+
+::: {.alto}
+```{.c .executavel inclui="cor-registro cor-uso" entrada="34 139 34\n60"}
+//... incluir aqui a representacao e as funcoes de cor
+cor clareia(cor c, int k) {
+    return c;                /* complete */
+}
+
+cor negativo(cor c) {
+    return c;                /* complete */
+}
+
+int main(void) {
+    int r, g, b, k;
+    cor c;
+    scanf("%d %d %d %d", &r, &g, &b, &k);
+    c = criaCor(r, g, b);
+    escreveCor(c);
+    printf("  clareada: ");
+    escreveCor(clareia(c, k));
+    printf("  negativo: ");
+    escreveCor(negativo(c));
+    printf("\n");
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Complete `clareia` (soma `k` a cada componente, sem passar de 255) e `negativo` (troca
+cada componente $x$ por $255 - x$), usando só as operações do TAD.
+:::

@@ -1,0 +1,881 @@
+---
+title: "Árvores"
+subtitle: "Estruturas de Dados · Aula 7"
+---
+
+## Objetivos da aula
+
+- Conhecer a terminologia: **raiz**, **filho**, **folha**, **grau**, **nível** e **altura**
+- Representar **árvores binárias** em C e percorrê-las em **pré-ordem**, **em ordem**,
+  **pós-ordem** e **em largura**
+- **Construir** uma árvore binária a partir da sua descrição em pré-ordem e usar
+  árvores para representar e calcular **expressões aritméticas**
+- Compactar textos com o **algoritmo de Huffman**
+
+::: {.nota}
+Material completo: [Capítulo 7 do livro](https://luizedsilva.github.io/livro-ed/chapters/7-arvores.html)
+:::
+
+## Dados em hierarquia
+
+- Pilha, fila e lista são **lineares**: cada elemento tem no máximo **um** antecessor e
+  **um** sucessor.
+
+. . .
+
+- Muitos dados são organizados em **hierarquia**:
+  - o organograma de uma empresa;
+  - a árvore genealógica de uma família;
+  - capítulos, seções e subseções de um livro;
+  - pastas e subpastas de um disco.
+- A **árvore** é a estrutura de dados que representa essa hierarquia.
+
+# O que é uma árvore {background-color="#16343a"}
+
+## Definição
+
+:::: {.columns}
+::: {.column width="45%"}
+![](images/arvore.png){width="100%"}
+:::
+::: {.column width="55%"}
+- Cada círculo é um **nó**; as linhas, os **ramos**, ligam cada nó aos nós
+  imediatamente abaixo dele.
+- A raiz fica **em cima**.
+
+::: {.fragment}
+
+Uma **árvore** é um conjunto finito de nós que é **vazio** ou tem um nó especial, a
+**raiz**, e os demais nós divididos em $m \geq 0$ conjuntos disjuntos, cada um deles
+uma árvore: as **subárvores** da raiz.
+
+::: {.nota}
+A definição é **recursiva**, como as pastas de um disco.
+:::
+:::
+:::
+::::
+
+## Terminologia
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/arvore.png){width="100%"}
+:::
+::: {.column width="60%"}
+- As raízes das subárvores de um nó são os seus **filhos**; ele é o **pai** deles:
+  `d` e `e` são filhos de `b`.
+- Nós com o mesmo pai são **irmãos**: `i`, `j` e `k`.
+- O número de filhos é o **grau**: `a` tem grau 2; `f`, grau 3.
+- Nó de grau zero: **folha** (como `d`); os demais são nós **internos**.
+:::
+::::
+
+## Caminho, nível e altura
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/arvore.png){width="100%"}
+:::
+::: {.column width="60%"}
+- **Caminho**: cada nó é pai do seguinte, como `a`, `b`, `e`, `h`.
+- **Ancestrais**: os nós do caminho da raiz até o nó; **descendentes**: os nós da sua
+  subárvore.
+- **Nível**: a raiz tem nível 0; `e` tem nível 2.
+- **Altura**: o maior nível de uma folha; aqui, **3**.
+- **Floresta**: conjunto de árvores disjuntas (retirando a raiz, sobra uma).
+- Se a ordem das subárvores importa, a árvore é **ordenada**.
+:::
+::::
+
+# Árvore binária {background-color="#16343a"}
+
+## Árvore binária
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/arvorebinaria.png){width="100%"}
+:::
+::: {.column width="60%"}
+Uma **árvore binária** é vazia ou é formada por um nó, a raiz, e duas árvores binárias,
+a **subárvore esquerda** e a **subárvore direita**.
+
+::: {.fragment}
+
+- O nó `c` só tem a subárvore **direita**, de raiz `f`.
+- Com `f` como filho **esquerdo**, seria **outra** árvore binária, embora as duas fossem
+  iguais como árvores comuns.
+:::
+:::
+::::
+
+## Número de nós e altura
+
+- O nível $k$ tem no máximo $2^k$ nós: 1, 2, 4, ...
+- Altura $h$: no máximo $1 + 2 + \cdots + 2^h = 2^{h+1} - 1$ nós.
+- Com $n$ nós, a altura é **pelo menos** $\lfloor \log_2 n \rfloor$: com mil nós, pelo
+  menos 9.
+
+. . .
+
+**Árvore completa**: todos os níveis cheios, exceto talvez o último, com os nós o mais
+à **esquerda** possível.
+
+- Os nós são numerados nível a nível, a partir de 0, e guardados num **vetor**, sem
+  ponteiros.
+- Filhos do nó $i$: $2i + 1$ e $2i + 2$; pai: $\lfloor (i - 1) / 2 \rfloor$.
+
+::: {.nota}
+Essa representação é usada pelo *heapsort*.
+:::
+
+## O nó em C
+
+```c
+typedef struct no *ptno;
+struct no {
+    char info;
+    ptno esq, dir;
+};
+```
+
+- Nas demais árvores, cada nó é um registro **alocado dinamicamente**.
+- A informação e **dois ponteiros**, um para cada subárvore, como os nós das listas
+  encadeadas.
+- A subárvore **vazia** é o ponteiro `NULL`.
+
+## Árvores de expressões
+
+:::: {.columns}
+::: {.column width="45%"}
+![](images/expressao.png){width="100%"}
+
+::: {.nota}
+A expressão $(3 + 4) \cdot (5 - 2)$.
+:::
+:::
+::: {.column width="55%"}
+- A multiplicação é a **última** operação; os seus operandos são os resultados de outras
+  duas.
+- Cada **operador** é um nó interno, com os dois operandos como subárvores; cada
+  **número** é uma folha.
+- A ordem das operações está na **forma** da árvore: sem parênteses.
+
+::: {.fragment}
+
+- Valor de uma **folha**: o seu número.
+- Valor de um nó **interno**: a operação aplicada aos valores das **duas subárvores**.
+:::
+:::
+::::
+
+# Percursos em árvore binária {background-color="#16343a"}
+
+## Três percursos recursivos
+
+**Percorrer** é visitar todos os nós, cada um **uma única vez**. Os três só diferem no
+momento em que a **raiz** é visitada:
+
+- **pré-ordem**: visitar a raiz, percorrer a esquerda, percorrer a direita;
+- **em ordem**: percorrer a esquerda, visitar a raiz, percorrer a direita;
+- **pós-ordem**: percorrer a esquerda, percorrer a direita, visitar a raiz.
+
+. . .
+
+A recursão termina na subárvore **vazia**, em que não há nada a fazer.
+
+## As três notações
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/expressao.png){width="100%"}
+:::
+::: {.column width="60%"}
+| Percurso | Ordem | Notação |
+|---|---|---|
+| pré-ordem | `* + 3 4 - 5 2` | **prefixa** |
+| em ordem | `3 + 4 * 5 - 2` | **infixa** |
+| pós-ordem | `3 4 + 5 2 - *` | **posfixa** |
+:::
+::::
+
+- A posfixa é a que a **calculadora** do capítulo de pilhas avalia com uma pilha.
+- A infixa sai **sem parênteses**: precisam ser acrescentados, senão a expressão é lida
+  como $3 + 4 \cdot 5 - 2$.
+
+## Percursos passo a passo
+
+::: {.simulador tipo="arvore" modo="caminhamento" metodo="em" valores="*+3..4..-5..2.." controles="completo"}
+Em amarelo, os nós com chamadas pendentes; em laranja, a chamada atual. Clique em
+Pré-ordem ou Pós-ordem para ver os outros percursos.
+:::
+
+## Percurso em largura
+
+- Também chamado **nível a nível**: a raiz, depois os nós do nível 1, da esquerda para a
+  direita, depois os do nível 2...
+- Na árvore de expressão: `* + - 3 4 5 2`.
+
+. . .
+
+- Não segue a recursão: usa uma **fila** de nós, como no preenchimento de regiões do
+  capítulo de filas.
+  - a raiz entra na fila;
+  - enquanto a fila não estiver vazia, **retira-se** um nó, que é visitado, e os seus
+    **filhos entram** na fila.
+- A fila atende na ordem de chegada: os filhos de um nível saem **antes** dos netos.
+
+## Árvores para praticar
+
+:::: {.columns}
+::: {.column width="25%"}
+![](images/exercicio1.png){width="100%"}
+:::
+::: {.column width="25%"}
+![](images/exercicio2.png){width="100%"}
+:::
+::: {.column width="25%"}
+![](images/exercicio3.png){width="100%"}
+:::
+::: {.column width="25%"}
+![](images/exercicio4.png){width="100%"}
+:::
+::::
+
+::: {.nota}
+Escreva os percursos em pré-ordem, em ordem, pós-ordem e em largura de cada uma.
+:::
+
+# Construção de uma árvore binária {background-color="#16343a"}
+
+## Descrição em pré-ordem
+
+- Os nós em **pré-ordem**, com um ponto (`.`) no lugar de cada **subárvore vazia**:
+
+```text
+*+3..4..-5..2..
+```
+
+. . .
+
+- `*` é a raiz; depois vem a subárvore esquerda, que começa com `+`.
+- A esquerda de `+` é a folha `3`, com as suas duas subárvores vazias: `..`
+- Depois, a direita de `+`, a folha `4`, com os seus `..`
+- Termina a esquerda de `*`; a direita, com `-`, é descrita da mesma forma.
+
+::: {.nota}
+Com $n$ nós, há $n + 1$ subárvores vazias: $2n + 1$ símbolos.
+:::
+
+## A função `constroi`
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+ptno constroi(void) {
+    int c;
+    do
+        c = getchar();
+    while (c == ' ' || c == '\n');
+    if (c == '.' || c == EOF)
+        return NULL;
+    else {
+        ptno A = malloc(sizeof(struct no));
+        A->info = c;
+        A->esq = constroi();
+        A->dir = constroi();
+        return A;
+    }
+}
+```
+:::
+::: {.column width="45%"}
+A leitura é naturalmente **recursiva**:
+
+- lê um símbolo;
+- se for um **ponto**, devolve a árvore **vazia**;
+- senão, cria um nó com o símbolo e constrói, com **duas chamadas recursivas**, a
+  subárvore esquerda e a direita, nessa ordem.
+:::
+::::
+
+## Construção passo a passo
+
+::: {.simulador tipo="arvore" modo="construcao" valores="*+3..4..-5..2.." controles="completo"}
+Em cima, a entrada, com o símbolo lido em laranja; em amarelo, os nós cujas chamadas de
+`constroi` ainda não terminaram.
+:::
+
+## Os percursos em C
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+void preordem(ptno A) {
+    if (A) {
+        printf("%c ", A->info);
+        preordem(A->esq);
+        preordem(A->dir);
+    }
+}
+
+void emordem(ptno A) {
+    if (A) {
+        emordem(A->esq);
+        printf("%c ", A->info);
+        emordem(A->dir);
+    }
+}
+```
+:::
+::: {.column width="50%"}
+```c
+void posordem(ptno A) {
+    if (A) {
+        posordem(A->esq);
+        posordem(A->dir);
+        printf("%c ", A->info);
+    }
+}
+```
+
+- A tradução **direta** dos três percursos.
+- Só muda a posição do `printf` em relação às **duas chamadas** recursivas.
+:::
+::::
+
+## Em largura, `mostra` e `destroi`
+
+:::: {.columns}
+::: {.column width="52%"}
+```c
+void emlargura(ptno A) {
+    ptno fila[100];
+    int com = 0, fim = 0;
+    if (A)
+        fila[fim++] = A;
+    while (com < fim) {
+        ptno p = fila[com++];
+        printf("%c ", p->info);
+        if (p->esq)
+            fila[fim++] = p->esq;
+        if (p->dir)
+            fila[fim++] = p->dir;
+    }
+}
+```
+:::
+::: {.column width="48%"}
+- `emlargura`: uma fila de ponteiros num vetor; cada nó entra **uma única vez**, e a
+  fila não precisa ser circular.
+- `mostra` desenha a árvore **deitada**: subárvore direita, o nó (recuado pelo nível) e
+  a esquerda.
+- `destroi` faz um percurso em **pós-ordem**: um nó só pode ser liberado **depois** das
+  suas subárvores.
+:::
+::::
+
+## Escrever e calcular a expressão
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+void infixa(ptno A) {
+    if (A->esq == NULL)  /* folha */
+        printf("%c", A->info);
+    else {
+        printf("(");
+        infixa(A->esq);
+        printf(" %c ", A->info);
+        infixa(A->dir);
+        printf(")");
+    }
+}
+```
+
+- Todo nó interno tem **dois** filhos: sem filho esquerdo, é **folha**.
+:::
+::: {.column width="50%"}
+```c
+int avalia(ptno A) {
+    int x, y;
+    if (A->esq == NULL)
+        return A->info - '0';
+    x = avalia(A->esq);
+    y = avalia(A->dir);
+    switch (A->info) {
+        case '+': return x + y;
+        case '-': return x - y;
+        case '*': return x * y;
+        default:  return x / y;
+    }
+}
+```
+
+- As subárvores são calculadas **antes** da raiz, como na **pós-ordem**.
+:::
+::::
+
+## O programa completo
+
+::: {.oculto}
+```{.c #arvore}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no *ptno;
+struct no {
+    char info;
+    ptno esq, dir;
+};
+
+ptno constroi(void) {
+    int c;
+    do
+        c = getchar();
+    while (c == ' ' || c == '\n');
+    if (c == '.' || c == EOF)
+        return NULL;
+    else {
+        ptno A = malloc(sizeof(struct no));
+        A->info = c;
+        A->esq = constroi();
+        A->dir = constroi();
+        return A;
+    }
+}
+
+void preordem(ptno A) {
+    if (A) {
+        printf("%c ", A->info);
+        preordem(A->esq);
+        preordem(A->dir);
+    }
+}
+
+void emordem(ptno A) {
+    if (A) {
+        emordem(A->esq);
+        printf("%c ", A->info);
+        emordem(A->dir);
+    }
+}
+
+void posordem(ptno A) {
+    if (A) {
+        posordem(A->esq);
+        posordem(A->dir);
+        printf("%c ", A->info);
+    }
+}
+
+/* nivel a nivel, com uma fila de ponteiros num vetor */
+void emlargura(ptno A) {
+    ptno fila[100];
+    int com = 0, fim = 0;
+    if (A)
+        fila[fim++] = A;
+    while (com < fim) {
+        ptno p = fila[com++];      /* retira da fila */
+        printf("%c ", p->info);
+        if (p->esq)
+            fila[fim++] = p->esq;
+        if (p->dir)
+            fila[fim++] = p->dir;
+    }
+}
+
+/* desenha a arvore deitada, com a raiz a esquerda */
+void mostra(ptno A, int nivel) {
+    int i;
+    if (A) {
+        mostra(A->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("    ");
+        printf("%c\n", A->info);
+        mostra(A->esq, nivel + 1);
+    }
+}
+
+void destroi(ptno A) {
+    if (A) {
+        destroi(A->esq);
+        destroi(A->dir);
+        free(A);
+    }
+}
+```
+
+```{.c #expressao}
+/* escreve a expressao com todos os parenteses */
+void infixa(ptno A) {
+    if (A->esq == NULL)            /* folha: um digito */
+        printf("%c", A->info);
+    else {
+        printf("(");
+        infixa(A->esq);
+        printf(" %c ", A->info);
+        infixa(A->dir);
+        printf(")");
+    }
+}
+
+/* calcula o valor da expressao */
+int avalia(ptno A) {
+    int x, y;
+    if (A->esq == NULL)
+        return A->info - '0';      /* o valor do digito */
+    x = avalia(A->esq);
+    y = avalia(A->dir);
+    switch (A->info) {
+        case '+': return x + y;
+        case '-': return x - y;
+        case '*': return x * y;
+        default:  return x / y;
+    }
+}
+```
+:::
+
+::: {.alto}
+```{.c .executavel inclui="arvore expressao" entrada="*+3..4..-5..2.."}
+//... incluir aqui a arvore binaria e as funcoes de expressao
+
+int main(void) {
+    ptno T = constroi();
+    mostra(T, 0);
+    printf("\npre-ordem:  ");
+    preordem(T);
+    printf("\nem ordem:   ");
+    emordem(T);
+    printf("\npos-ordem:  ");
+    posordem(T);
+    printf("\nem largura: ");
+    emlargura(T);
+    printf("\n\n");
+    infixa(T);
+    printf(" = %d\n", avalia(T));
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Experimente `/-*7..6..2..+1..3..`, que é $(7 \cdot 6 - 2) / (1 + 3)$.
+:::
+
+# Algoritmo de Huffman {background-color="#16343a"}
+
+## Códigos de tamanho variável
+
+- Em ASCII, cada caractere ocupa **8 bits**, seja ele frequente, como *a*, ou raro, como *z*.
+- O **algoritmo de Huffman** constrói um código em que os símbolos **frequentes** têm
+  códigos **curtos**, e os raros, códigos mais longos.
+- O texto ocupa o **menor número de bits** possível entre os códigos desse tipo.
+
+. . .
+
+- Os códigos vêm de uma **árvore binária**: cada símbolo é uma **folha**, e o seu código
+  é o **caminho** da raiz até ela: **0** à esquerda, **1** à direita.
+- Os símbolos frequentes devem ficar **perto da raiz**.
+
+::: {.nota}
+A ideia é usada, com outras técnicas, no ZIP, no PNG e no JPEG.
+:::
+
+## Construção de baixo para cima
+
+1. Cada símbolo é uma árvore de **um só nó**, com a sua **frequência** no texto.
+2. Enquanto houver **mais de uma** árvore, as duas de **menor frequência** são retiradas
+   e se tornam as subárvores de um nó novo, cuja frequência é a **soma** das duas; a
+   nova árvore volta para o conjunto.
+3. A árvore que sobra é a **árvore de Huffman**.
+
+. . .
+
+Com $n$ símbolos, são feitas $n - 1$ **fusões**: cada uma diminui em um o número de
+árvores.
+
+## Exemplo
+
+:::: {.columns}
+::: {.column width="30%"}
+| Símbolo | Frequência |
+|:-:|:-:|
+| a | 3 |
+| b | 4 |
+| c | 9 |
+| d | 3 |
+| e | 2 |
+:::
+::: {.column width="70%"}
+- **Passo 1**: `e` (2) e `a` (3) formam uma árvore de frequência 5.
+- **Passo 2**: `d` (3) e `b` (4) formam uma de frequência 7.
+- **Passo 3**: as árvores 5 e 7 formam uma de frequência 12.
+- **Passo 4**: `c` (9) e a árvore 12 formam a árvore final, de frequência **21**, o
+  número de símbolos do texto.
+:::
+::::
+
+## A árvore de Huffman
+
+![](images/huffman.png){width="100%" fig-align="center"}
+
+::: {.nota}
+Folhas: símbolo e frequência; nós internos: a soma das frequências.
+:::
+
+## Os códigos
+
+:::: {.columns}
+::: {.column width="40%"}
+| Símbolo | Freq. | Código |
+|:-:|:-:|:-:|
+| a | 3 | 101 |
+| b | 4 | 111 |
+| c | 9 | 0 |
+| d | 3 | 110 |
+| e | 2 | 100 |
+:::
+::: {.column width="60%"}
+- `c`: uma descida à esquerda, `0`; `a`: direita, esquerda, direita, `101`.
+- O texto ocupa $3 \cdot 3 + 4 \cdot 3 + 9 \cdot 1 + 3 \cdot 3 + 2 \cdot 3 = 45$ bits,
+  contra $21 \cdot 3 = 63$ bits de um código fixo de 3 bits.
+
+::: {.fragment}
+
+- **Nenhum código é prefixo de outro**: os símbolos estão todos nas folhas.
+- O texto compactado é lido **sem separadores**: desce-se a árvore seguindo os bits e, a
+  cada folha, escreve-se o símbolo e volta-se à raiz.
+:::
+:::
+::::
+
+::: {.nota}
+Com empates nas frequências, os códigos podem mudar, mas não o **total de bits**.
+:::
+
+## Huffman passo a passo
+
+::: {.simulador tipo="arvore" modo="huffman" valores="c:9 b:4 d:3 a:3 e:2"}
+A construção do exemplo, com as árvores na ordem da lista de prioridade `F` do programa.
+:::
+
+## A lista de prioridade
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+struct no {
+    char simb;     /* nas folhas */
+    int freq;
+    ptno esq, dir; /* na arvore */
+    ptno prox;     /* na lista F */
+};
+
+ptno huffman(ptno F) {
+    ptno p, q;
+    while (F->prox != NULL) {
+        p = retira(&F);
+        q = retira(&F);
+        insere(&F, novono(0,
+               p->freq + q->freq, p, q));
+    }
+    return F;
+}
+```
+:::
+::: {.column width="45%"}
+- As árvores esperam numa **lista encadeada** `F`, em ordem **crescente** de frequência,
+  como a lista ordenada do capítulo de listas.
+- As duas menores são sempre as **duas primeiras**.
+- `insere` põe uma árvore na posição da sua frequência; `retira` tira a primeira.
+- `huffman` funde as duas primeiras até sobrar **uma**: a raiz.
+:::
+::::
+
+## Códigos e descompactação
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+void codigos(ptno A, char *cod, int k,
+             char tab[][MAXBITS]) {
+    if (A->esq == NULL) {     /* folha */
+        cod[k] = '\0';
+        strcpy(tab[(unsigned char) A->simb],
+               cod);
+        return;
+    }
+    cod[k] = '0';
+    codigos(A->esq, cod, k + 1, tab);
+    cod[k] = '1';
+    codigos(A->dir, cod, k + 1, tab);
+}
+```
+:::
+::: {.column width="45%"}
+- `codigos` percorre a árvore em **pré-ordem**, guardando em `cod` o **caminho** desde a
+  raiz.
+- Numa folha, copia o caminho para a tabela `tab`, indexada pelo **próprio símbolo**.
+- `descompacta` desce a árvore a partir da raiz, **seguindo os bits**.
+:::
+::::
+
+## O programa de Huffman
+
+::: {.oculto}
+```{.c #huffman}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAXBITS 40
+
+typedef struct no *ptno;
+struct no {
+    char simb;                     /* o simbolo, nas folhas */
+    int freq;
+    ptno esq, dir;                 /* os filhos, na arvore */
+    ptno prox;                     /* o proximo, na lista F */
+};
+
+ptno novono(char simb, int freq, ptno esq, ptno dir) {
+    ptno p = malloc(sizeof(struct no));
+    p->simb = simb;
+    p->freq = freq;
+    p->esq = esq;
+    p->dir = dir;
+    p->prox = NULL;
+    return p;
+}
+
+/* insere p na lista F, em ordem crescente de frequencia */
+void insere(ptno *F, ptno p) {
+    ptno ant = NULL, aux = *F;
+    while (aux != NULL && aux->freq < p->freq) {
+        ant = aux;
+        aux = aux->prox;
+    }
+    p->prox = aux;
+    if (ant == NULL)
+        *F = p;
+    else
+        ant->prox = p;
+}
+
+/* retira o primeiro de F, o de menor frequencia */
+ptno retira(ptno *F) {
+    ptno p = *F;
+    *F = p->prox;
+    return p;
+}
+
+/* funde as arvores de F, ate sobrar uma: a raiz */
+ptno huffman(ptno F) {
+    ptno p, q;
+    while (F->prox != NULL) {
+        p = retira(&F);
+        q = retira(&F);
+        insere(&F, novono(0, p->freq + q->freq, p, q));
+    }
+    return F;
+}
+
+/* percorre a arvore guardando, em cod[0..k-1], o caminho */
+void codigos(ptno A, char *cod, int k, char tab[][MAXBITS]) {
+    if (A->esq == NULL) {          /* folha */
+        cod[k] = '\0';
+        strcpy(tab[(unsigned char) A->simb], cod);
+        return;
+    }
+    cod[k] = '0';
+    codigos(A->esq, cod, k + 1, tab);
+    cod[k] = '1';
+    codigos(A->dir, cod, k + 1, tab);
+}
+
+/* desce a arvore seguindo os bits; em cada folha, um simbolo */
+void descompacta(ptno raiz, char *bits) {
+    ptno p = raiz;
+    for (; *bits; bits++) {
+        p = *bits == '0' ? p->esq : p->dir;
+        if (p->esq == NULL) {
+            printf("%c", p->simb);
+            p = raiz;
+        }
+    }
+    printf("\n");
+}
+```
+:::
+
+::: {.alto}
+```{.c .executavel inclui="huffman" entrada="ABAACBACCAAABACDEAABAABEDABAACAABCCABBBACABBBACABBABABAA"}
+//... incluir aqui as funcoes do algoritmo de Huffman
+
+int main(void) {
+    char texto[200], alfa[256], bits[2000] = "";
+    static char tab[256][MAXBITS];
+    int freq[256] = {0}, n = 0, i, total = 0;
+    ptno F = NULL, raiz;
+    char cod[MAXBITS];
+
+    if (fgets(texto, sizeof texto, stdin) == NULL)
+        return 1;
+    texto[strcspn(texto, "\n")] = '\0';
+    for (i = 0; texto[i]; i++) {   /* conta as frequencias */
+        unsigned char c = texto[i];
+        if (freq[c]++ == 0)
+            alfa[n++] = c;         /* alfabeto, na ordem do texto */
+    }
+    for (i = 0; i < n; i++)        /* uma folha por simbolo */
+        insere(&F, novono(alfa[i], freq[(unsigned char) alfa[i]],
+                          NULL, NULL));
+    raiz = huffman(F);
+    codigos(raiz, cod, 0, tab);
+
+    printf("simb  freq  codigo\n");
+    for (i = 0; i < n; i++) {
+        unsigned char c = alfa[i];
+        printf("%4c %5d  %s\n", c, freq[c], tab[c]);
+        total += freq[c] * strlen(tab[c]);
+    }
+    for (i = 0; texto[i]; i++)
+        strcat(bits, tab[(unsigned char) texto[i]]);
+    printf("\n%s\n", bits);
+    printf("%d bits, contra %d em ASCII\n", total,
+           8 * (int) strlen(texto));
+    printf("\nDescompactado:\n");
+    descompacta(raiz, bits);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+56 símbolos; o `A` aparece 26 vezes e recebe o código `0`: 103 bits, contra 448 em ASCII.
+:::
+
+## Exercícios
+
+1. Para a árvore com raiz `a` desta aula, dê o grau e o nível de cada nó, as folhas e a
+   raiz.
+2. Desenhe as árvores das sequências em pré-ordem `a b . . c d . . e . .` e
+   `a b d . . . c . e . .`, e confira com o programa de construção.
+3. Escreva funções recursivas que devolvam o número de **nós**, o número de **folhas** e
+   a **altura** de uma árvore binária. Qual é a altura da árvore vazia?
+4. Desenhe a árvore cujos percursos são `a b d e c f` (pré-ordem) e `d b e a c f`
+   (em ordem).
+5. Desenhe a árvore e escreva a sequência em pré-ordem de $8 / (4 - 2) \cdot (1 + 5)$;
+   confira com o programa.
+6. Construa a árvore de Huffman para `a`, `b`, `c`, `d`, `e` e `f`, com frequências 45,
+   13, 12, 16, 9 e 5. Quantos bits ocupa o texto, compactado e com código fixo?
+
+## Experimente aqui
+
+::: {.simulador tipo="arvore" modo="huffman" valores="ABAACBACCAAABACDEAABAABEDABAACAABCCABBBACABBBACABBABABAA" controles="completo"}
+Digite outro texto, ou símbolos e frequências como `a:45 b:13 c:12`, e clique em
+Construir; use-o para conferir os exercícios de Huffman.
+:::

@@ -1,0 +1,799 @@
+---
+title: "Árvores AVL"
+subtitle: "Estruturas de Dados · Aula 12"
+---
+
+## Objetivos da aula
+
+- Entender o objetivo das **árvores de busca balanceadas**
+- Definir a propriedade de balanceamento da **árvore AVL** e o **fator de balanceamento**
+- Aplicar as rotações **direita**, **esquerda**, **esquerda-direita** e **direita-esquerda**
+- Implementar a **inserção** e a **remoção** numa árvore AVL em C
+
+::: {.nota}
+Material completo: [Capítulo 12 do livro](https://luizedsilva.github.io/livro-ed/chapters/11-arvore-avl.html)
+:::
+
+## Por que balancear?
+
+- Na árvore binária de busca, o custo de uma busca é proporcional à **altura**.
+- No pior caso, a altura chega a $n - 1$: chaves em ordem crescente formam uma **lista**.
+
+. . .
+
+As árvores **balanceadas** mantêm a altura proporcional a $\log n$:
+
+- uma busca custa $O(\log n)$ comparações;
+- depois de cada inserção ou remoção, a propriedade de balanceamento é
+  restabelecida com **operações locais**, também em $O(\log n)$.
+
+::: {.nota}
+Na aula anterior vimos a árvore SBB. A árvore AVL é a **primeira** árvore balanceada
+proposta na literatura.
+:::
+
+# Árvore AVL {background-color="#16343a"}
+
+## Definição
+
+Proposta pelos matemáticos russos **A**del'son-**V**el'skii e **L**andis (1962).
+
+. . .
+
+Uma árvore binária de busca $T$ é uma **árvore AVL** se, para **qualquer** nó $v$,
+
+$$
+|h_E(v) - h_D(v)| \leq 1,
+$$
+
+em que $h_E(v)$ e $h_D(v)$ são as alturas das subárvores esquerda e direita de $v$.
+
+. . .
+
+- A altura de uma árvore vazia é $-1$; a raiz está no nível 0.
+- Nó que satisfaz a propriedade: **regulado**; que não satisfaz: **desregulado**.
+- Um nó desregulado pede uma **transformação** a partir dele.
+
+## A altura fica limitada
+
+- Seja $N(h)$ o **menor** número de nós de uma árvore AVL de altura $h$.
+- A árvore mais "magra" tem uma subárvore de altura $h - 1$ e outra de altura $h - 2$:
+
+$$
+N(h) = N(h-1) + N(h-2) + 1, \qquad N(0) = 1,\ N(1) = 2
+$$
+
+. . .
+
+- A recorrência lembra a de **Fibonacci**: $N(h)$ cresce como $1{,}618^h$.
+- Uma árvore AVL com $n$ nós tem altura menor que $1{,}44 \log_2(n + 2)$.
+- No máximo **44% maior** que a de uma árvore completa.
+
+## Fator de balanceamento
+
+- Calcular as alturas a cada operação seria **caro**: percorre as subárvores inteiras.
+- Cada nó guarda o seu **fator de balanceamento**, atualizado quando a árvore muda:
+
+$$
+fb(v) = h_E(v) - h_D(v)
+$$
+
+. . .
+
+| $fb(v)$ | Situação |
+|---|---|
+| $-1$, $0$ ou $1$ | $v$ está **regulado** |
+| $2$ | a esquerda está dois níveis mais alta |
+| $-2$ | a direita está dois níveis mais alta |
+
+::: {.nota}
+Nas figuras, o fator aparece ao lado de cada nó.
+:::
+
+# Rotações {background-color="#16343a"}
+
+## As quatro rotações
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/avl-rotacoes.png){width="100%"}
+:::
+::: {.column width="60%"}
+- **Rotação direita** (D) e **rotação esquerda** (E): simples.
+- **Esquerda-direita** (ED) e **direita-esquerda** (DE): duplas.
+- O nó desregulado é $A$; os triângulos são subárvores (podem ser vazias), com a
+  **altura** abaixo de cada uma.
+
+::: {.fragment}
+
+- Todas **preservam a ordem** das chaves: o percurso em ordem da subárvore não muda.
+:::
+:::
+::::
+
+## Rotações simples
+
+**Rotação direita**: $A$ tem $fb = 2$ e o filho esquerdo $E$ tem $fb = 1$ — os dois
+desequilíbrios estão **para o mesmo lado**.
+
+- $E$ **sobe** e passa a ser a raiz da subárvore;
+- $A$ desce para a **direita** de $E$;
+- a subárvore 2, à direita de $E$, passa a ser a **esquerda** de $A$.
+
+. . .
+
+- $E$ e $A$ ficam com $fb = 0$, e a subárvore volta à altura $h + 2$.
+- A **rotação esquerda** é simétrica: $A$ tem $fb = -2$, o filho direito $D$ tem
+  $fb = -1$, e $D$ sobe.
+
+## Rotações duplas
+
+**Esquerda-direita**: $A$ tem $fb = 2$, mas o filho $E$ tem $fb = -1$ — uma rotação
+direita **não resolveria**.
+
+- Sobe o **neto** $D$, dois níveis; $E$ e $A$ passam a ser seus filhos.
+- Equivale a uma rotação esquerda em $E$ seguida de uma rotação direita em $A$.
+
+. . .
+
+| $fb(D)$ antes | $fb(E)$ | $fb(A)$ |
+|---|---|---|
+| $1$ | $0$ | $-1$ |
+| $-1$ | $1$ | $0$ |
+| $0$ | $0$ | $0$ |
+
+Nos três casos, $D$ fica com $fb = 0$. A **direita-esquerda** é simétrica.
+
+## Qual rotação usar?
+
+Olhe o filho do **lado mais alto** do nó desregulado:
+
+- fator de **mesmo sinal** que o do nó: rotação **simples** (D ou E);
+- fator de sinal **contrário**: rotação **dupla** (ED ou DE).
+
+. . .
+
+Um caso que **só aparece na remoção**: o filho com $fb = 0$.
+
+- Usa-se a rotação simples, mas os fatores finais **não são zero**.
+- Na rotação direita, $A$ fica com $fb = 1$ e $E$ com $fb = -1$.
+- A subárvore **mantém** a altura que tinha antes.
+
+# Inserção {background-color="#16343a"}
+
+## Atualizando os fatores na volta
+
+- Insere-se como na árvore de busca: um nó novo com $fb = 0$.
+- Só os nós do **caminho** podem mudar de fator. Na volta, para cada $v$, se o lado
+  da inserção cresceu:
+
+. . .
+
+| Antes | Depois | Continua? |
+|---|---|---|
+| $fb(v) = 0$ | $1$ (esq.) ou $-1$ (dir.) | **sim**: a altura de $v$ aumentou |
+| lado mais **baixo** cresceu | $0$ | **não**: a altura não mudou |
+| lado mais **alto** cresceu | $\pm 2$: **rotação** | **não** |
+
+. . .
+
+- A rotação devolve à subárvore a altura de **antes** da inserção.
+- Na inserção, **uma única rotação**, simples ou dupla, basta.
+
+## Exemplo de inserção
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/avl-insercao.png){width="100%"}
+:::
+::: {.column width="60%"}
+Chaves 74, 31, 18, 32, 62, 96, 20, 82, 52, 13, 66 e 26.
+
+- **18**: 74 com $fb = 2$, filho 31 com $fb = 1$: **D em 74**.
+- **62**: 74 com $fb = 2$, filho 32 com $fb = -1$: **ED em 74**; o neto 62 sobe.
+- **96**: raiz 31 com $fb = -2$, filho 62 com $fb = -1$: **E em 31**.
+- **82**: 74 com $fb = -2$, filho 96 com $fb = 1$: **DE em 74**.
+- As demais só atualizam fatores.
+
+::: {.nota}
+Verde: nó inserido; amarelo: nó desregulado. A árvore final tem 12 nós e altura 4,
+sem nenhum nó desregulado.
+:::
+:::
+::::
+
+## Inserção passo a passo
+
+::: {.simulador tipo="avl" roteiro="inserir 74 31 18 32 62 96 20 82 52 13 66 26"}
+**A sequência do exemplo.** O número ao lado de cada nó é o seu fator (em vermelho, se
+desregulado); na volta, os fatores mudam enquanto `mudou` vale 1.
+:::
+
+## Chaves em ordem crescente
+
+::: {.simulador tipo="avl" roteiro="inserir 1 2 3 4 5 6 7 8"}
+**As chaves de 1 a 8 em ordem crescente**, o pior caso da árvore de busca: só
+rotações esquerdas (em 1, 3, 2 e 5), e a árvore continua baixa.
+:::
+
+# Remoção {background-color="#16343a"}
+
+## Remoção: as regras
+
+- Começa como na árvore de busca: no máximo um filho, o filho ocupa o lugar; dois
+  filhos, o nó recebe a chave do **sucessor**, que é retirado.
+- Uma subárvore fica **um nível mais baixa**. Na volta, para cada $v$:
+
+. . .
+
+| Antes | Depois | Continua? |
+|---|---|---|
+| $fb(v) = 0$ | $-1$ (esq.) ou $1$ (dir.) | **não**: a altura não mudou |
+| lado mais **alto** diminuiu | $0$ | **sim**: a altura diminuiu |
+| lado mais **baixo** diminuiu | **rotação** | **sim**, salvo filho com $fb = 0$ |
+
+. . .
+
+- A rotação é escolhida pelo filho do **outro** lado, o mais alto.
+- Uma remoção pode exigir rotações em **vários nós** do caminho, mas custa $O(\log n)$.
+
+## Exemplo de remoção
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/avl-remocao.png){width="100%"}
+:::
+::: {.column width="50%"}
+Remoção de 96, 31 e 52 da árvore anterior.
+
+- **96**: 82 com $fb = 2$, filho 74 com $fb = 1$: **D em 82**. A altura diminuiu, e a
+  raiz 62 fica com $fb = 2$: **D em 62**. Duas rotações!
+- **31** (raiz, dois filhos): recebe o sucessor 32; ninguém fica desregulado.
+- **52**: 62 com $fb = -2$, filho 74 com $fb = 0$: **E em 62**; 74 fica com
+  $fb = 1$ e 62 com $fb = -1$.
+:::
+::::
+
+## Remoção passo a passo
+
+::: {.simulador tipo="avl" valores="74 31 18 32 62 96 20 82 52 13 66 26" roteiro="remover 96 31 52"}
+**A remoção do exemplo.** Depois da primeira rotação, a atualização continua e
+provoca uma segunda.
+:::
+
+# Implementação {background-color="#16343a"}
+
+::: {.oculto}
+```{.c #avl-no}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no *ptno;
+struct no {
+    int info;
+    int fb;                        /* altura esq - altura dir */
+    ptno esq, dir;
+};
+
+int mudou;                     /* 1: a altura da subarvore mudou */
+
+ptno novo(int x) {
+    ptno p = malloc(sizeof(struct no));
+    p->info = x;
+    p->fb = 0;
+    p->esq = p->dir = NULL;
+    return p;
+}
+```
+
+```{.c #avl-rotacoes}
+/* A tem fb = 2 e o filho E, fb = 1 ou 0 */
+ptno rotdir(ptno A) {
+    ptno E = A->esq;
+    A->esq = E->dir;
+    E->dir = A;
+    if (E->fb == 0) {              /* so na remocao */
+        A->fb = 1;
+        E->fb = -1;
+    } else
+        A->fb = E->fb = 0;
+    return E;
+}
+
+/* A tem fb = -2 e o filho D, fb = -1 ou 0 */
+ptno rotesq(ptno A) {
+    ptno D = A->dir;
+    A->dir = D->esq;
+    D->esq = A;
+    if (D->fb == 0) {              /* so na remocao */
+        A->fb = -1;
+        D->fb = 1;
+    } else
+        A->fb = D->fb = 0;
+    return D;
+}
+
+/* A tem fb = 2, o filho E, fb = -1, e o neto D sobe */
+ptno rotesqdir(ptno A) {
+    ptno E = A->esq, D = E->dir;
+    E->dir = D->esq;
+    D->esq = E;
+    A->esq = D->dir;
+    D->dir = A;
+    A->fb = D->fb == 1 ? -1 : 0;
+    E->fb = D->fb == -1 ? 1 : 0;
+    D->fb = 0;
+    return D;
+}
+
+/* A tem fb = -2, o filho D, fb = 1, e o neto E sobe */
+ptno rotdiresq(ptno A) {
+    ptno D = A->dir, E = D->esq;
+    D->esq = E->dir;
+    E->dir = D;
+    A->dir = E->esq;
+    E->esq = A;
+    A->fb = E->fb == -1 ? 1 : 0;
+    D->fb = E->fb == 1 ? -1 : 0;
+    E->fb = 0;
+    return E;
+}
+
+/* a esquerda de a ficou 2 niveis mais alta: escolhe a rotacao */
+ptno balesq(ptno a) {
+    if (a->esq->fb >= 0) {
+        printf("  D em %d\n", a->info);
+        return rotdir(a);
+    }
+    printf("  ED em %d\n", a->info);
+    return rotesqdir(a);
+}
+
+/* a direita de a ficou 2 niveis mais alta */
+ptno baldir(ptno a) {
+    if (a->dir->fb <= 0) {
+        printf("  E em %d\n", a->info);
+        return rotesq(a);
+    }
+    printf("  DE em %d\n", a->info);
+    return rotdiresq(a);
+}
+```
+
+```{.c #avl-insere}
+ptno insere(ptno a, int x) {
+    if (a == NULL) {
+        mudou = 1;                 /* a folha nova: altura 0 */
+        return novo(x);
+    }
+    if (x < a->info) {
+        a->esq = insere(a->esq, x);
+        if (mudou) {               /* a esquerda cresceu */
+            if (a->fb == -1) {
+                a->fb = 0;
+                mudou = 0;
+            } else if (a->fb == 0)
+                a->fb = 1;
+            else {
+                a = balesq(a);
+                mudou = 0;
+            }
+        }
+    } else if (x > a->info) {
+        a->dir = insere(a->dir, x);
+        if (mudou) {               /* a direita cresceu */
+            if (a->fb == 1) {
+                a->fb = 0;
+                mudou = 0;
+            } else if (a->fb == 0)
+                a->fb = -1;
+            else {
+                a = baldir(a);
+                mudou = 0;
+            }
+        }
+    } else
+        mudou = 0;                 /* x ja esta na arvore */
+    return a;
+}
+```
+
+```{.c #avl-retira}
+/* a esquerda de a diminuiu um nivel */
+ptno esqdiminuiu(ptno a) {
+    if (a->fb == 1)
+        a->fb = 0;                 /* a altura de a diminuiu */
+    else if (a->fb == 0) {
+        a->fb = -1;
+        mudou = 0;
+    } else {
+        if (a->dir->fb == 0)
+            mudou = 0;             /* a rotacao mantem a altura */
+        a = baldir(a);
+    }
+    return a;
+}
+
+/* a direita de a diminuiu um nivel */
+ptno dirdiminuiu(ptno a) {
+    if (a->fb == -1)
+        a->fb = 0;
+    else if (a->fb == 0) {
+        a->fb = 1;
+        mudou = 0;
+    } else {
+        if (a->esq->fb == 0)
+            mudou = 0;
+        a = balesq(a);
+    }
+    return a;
+}
+
+ptno minimo(ptno a) {
+    while (a->esq != NULL)
+        a = a->esq;
+    return a;
+}
+
+ptno retira(ptno a, int x) {
+    ptno p;
+    if (a == NULL) {
+        mudou = 0;                 /* x nao esta na arvore */
+        return NULL;
+    }
+    if (x < a->info) {
+        a->esq = retira(a->esq, x);
+        if (mudou)
+            a = esqdiminuiu(a);
+    } else if (x > a->info) {
+        a->dir = retira(a->dir, x);
+        if (mudou)
+            a = dirdiminuiu(a);
+    } else if (a->esq != NULL && a->dir != NULL) {
+        a->info = minimo(a->dir)->info;   /* o sucessor */
+        a->dir = retira(a->dir, a->info);
+        if (mudou)
+            a = dirdiminuiu(a);
+    } else {                       /* nenhum ou um filho */
+        p = a;
+        a = a->esq != NULL ? a->esq : a->dir;
+        free(p);
+        mudou = 1;
+    }
+    return a;
+}
+
+```
+
+```{.c #avl-util}
+ptno busca(ptno a, int x) {
+    while (a != NULL && x != a->info)
+        a = x < a->info ? a->esq : a->dir;
+    return a;
+}
+
+/* altura da arvore (vazia: -1); conta em *erros os nos cujo fb
+   nao confere com as alturas ou esta fora de -1..1 */
+int altura(ptno a, int *erros) {
+    int he, hd;
+    if (a == NULL)
+        return -1;
+    he = altura(a->esq, erros);
+    hd = altura(a->dir, erros);
+    if (a->fb != he - hd || a->fb < -1 || a->fb > 1)
+        (*erros)++;
+    return 1 + (he > hd ? he : hd);
+}
+
+/* a arvore deitada, com o fb de cada no entre parenteses */
+void mostra(ptno a, int nivel) {
+    int i;
+    if (a != NULL) {
+        mostra(a->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("      ");
+        printf("%d (%d)\n", a->info, a->fb);
+        mostra(a->esq, nivel + 1);
+    }
+}
+
+void destroi(ptno a) {
+    if (a != NULL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
+}
+```
+:::
+
+## O nó e a variável `mudou`
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+typedef struct no *ptno;
+struct no {
+    int info;
+    int fb;              /* altura esq - altura dir */
+    ptno esq, dir;
+};
+
+int mudou;     /* 1: a altura da subarvore mudou */
+
+ptno novo(int x) {
+    ptno p = malloc(sizeof(struct no));
+    p->info = x;
+    p->fb = 0;
+    p->esq = p->dir = NULL;
+    return p;
+}
+```
+:::
+::: {.column width="45%"}
+- Cada nó guarda a chave, o **fator** `fb` e as subárvores.
+- `novo` cria um nó com $fb = 0$.
+- `mudou` indica se a **altura** da subárvore mudou.
+
+::: {.fragment}
+
+- É **global** porque é compartilhada por todas as chamadas recursivas: o valor
+  atribuído numa chamada mais profunda é visto pelas que esperam o seu retorno.
+:::
+:::
+::::
+
+## Rotação simples e dupla
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+/* A tem fb = 2 e o filho E, fb = 1 ou 0 */
+ptno rotdir(ptno A) {
+    ptno E = A->esq;
+    A->esq = E->dir;
+    E->dir = A;
+    if (E->fb == 0) {     /* so na remocao */
+        A->fb = 1;
+        E->fb = -1;
+    } else
+        A->fb = E->fb = 0;
+    return E;
+}
+```
+:::
+::: {.column width="50%"}
+```c
+/* A tem fb = 2, o filho E, fb = -1,
+   e o neto D sobe */
+ptno rotesqdir(ptno A) {
+    ptno E = A->esq, D = E->dir;
+    E->dir = D->esq;
+    D->esq = E;
+    A->esq = D->dir;
+    D->dir = A;
+    A->fb = D->fb == 1 ? -1 : 0;
+    E->fb = D->fb == -1 ? 1 : 0;
+    D->fb = 0;
+    return D;
+}
+```
+:::
+::::
+
+- Recebem o nó desregulado e **devolvem a nova raiz** da subárvore.
+- `rotesq` e `rotdiresq` são as simétricas.
+
+## Escolhendo a rotação
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+/* a esquerda de a ficou 2 niveis mais alta */
+ptno balesq(ptno a) {
+    if (a->esq->fb >= 0) {
+        printf("  D em %d\n", a->info);
+        return rotdir(a);
+    }
+    printf("  ED em %d\n", a->info);
+    return rotesqdir(a);
+}
+
+/* a direita de a ficou 2 niveis mais alta */
+ptno baldir(ptno a) {
+    if (a->dir->fb <= 0) {
+        printf("  E em %d\n", a->info);
+        return rotesq(a);
+    }
+    printf("  DE em %d\n", a->info);
+    return rotdiresq(a);
+}
+```
+:::
+::: {.column width="45%"}
+- Escolhem a rotação pelo fator do **filho** do lado mais alto.
+- Mesmo sinal (ou 0): **simples**; sinal contrário: **dupla**.
+- Escrevem o nome da rotação e a chave do nó desregulado.
+:::
+::::
+
+## `insere`
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+ptno insere(ptno a, int x) {
+    if (a == NULL) {
+        mudou = 1;      /* folha nova */
+        return novo(x);
+    }
+    if (x < a->info) {
+        a->esq = insere(a->esq, x);
+        if (mudou) {   /* esq. cresceu */
+            if (a->fb == -1) {
+                a->fb = 0;
+                mudou = 0;
+            } else if (a->fb == 0)
+                a->fb = 1;
+            else {
+                a = balesq(a);
+                mudou = 0;
+            }
+        }
+    }
+```
+:::
+::: {.column width="50%"}
+```c
+    else if (x > a->info) {
+        /* o simetrico, com baldir */
+        ...
+    } else
+        mudou = 0;   /* x ja esta */
+    return a;
+}
+```
+
+- Na raiz: `T = insere(T, x)`.
+- Uma **rotação**, ou um fator que passa a **0**, encerra os ajustes (`mudou = 0`).
+- Chave repetida não é inserida.
+:::
+::::
+
+## A volta da remoção
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+/* a esquerda de a diminuiu um nivel */
+ptno esqdiminuiu(ptno a) {
+    if (a->fb == 1)
+        a->fb = 0;   /* a altura diminuiu */
+    else if (a->fb == 0) {
+        a->fb = -1;
+        mudou = 0;
+    } else {
+        if (a->dir->fb == 0)
+            mudou = 0;  /* altura mantida */
+        a = baldir(a);
+    }
+    return a;
+}
+```
+:::
+::: {.column width="50%"}
+- Aplica as regras da remoção a um nó cuja subárvore **esquerda** ficou mais baixa.
+- A rotação de `baldir` é escolhida pelo filho **direito**, o lado mais alto.
+- Filho com $fb = 0$: a altura não muda, e `mudou` passa a 0.
+- `dirdiminuiu` é a simétrica.
+:::
+::::
+
+## `retira`
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+ptno retira(ptno a, int x) {
+    ptno p;
+    if (a == NULL) {
+        mudou = 0;    /* x nao esta */
+        return NULL;
+    }
+    if (x < a->info) {
+        a->esq = retira(a->esq, x);
+        if (mudou)
+            a = esqdiminuiu(a);
+    } else if (x > a->info) {
+        a->dir = retira(a->dir, x);
+        if (mudou)
+            a = dirdiminuiu(a);
+    }
+```
+:::
+::: {.column width="50%"}
+```c
+    else if (a->esq != NULL &&
+             a->dir != NULL) {
+        a->info = minimo(a->dir)->info;
+        a->dir = retira(a->dir, a->info);
+        if (mudou)
+            a = dirdiminuiu(a);
+    } else {     /* nenhum ou um filho */
+        p = a;
+        a = a->esq != NULL ? a->esq
+                           : a->dir;
+        free(p);
+        mudou = 1;
+    }
+    return a;
+}
+```
+:::
+::::
+
+- Dois filhos: copia o **sucessor** (`minimo`) e o retira da subárvore direita, que
+  pode ficar mais baixa. Na raiz: `T = retira(T, x)`.
+
+## Programa completo
+
+::: {.nota}
+`i` insere, `r` retira e `b` busca; a saída mostra as rotações e a árvore com os fatores.
+:::
+
+::: {.alto}
+```{.c .executavel inclui="avl-no avl-rotacoes avl-insere avl-retira avl-util" entrada="i 74 31 18 32 62 96 20 82 52 13 66 26\nr 96 31 52\nb 32 96"}
+//... incluir aqui as funcoes da arvore AVL
+
+#include <ctype.h>
+
+int main(void) {
+    ptno T = NULL;
+    char pal[20], op = 'i';
+    int x, h, erros = 0;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            T = insere(T, x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            T = retira(T, x);
+        } else
+            printf("busca %d: %s\n", x,
+                   busca(T, x) != NULL ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(T, 0);
+    h = altura(T, &erros);
+    printf("\naltura %d, %d fb errados\n", h, erros);
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+## Exercícios
+
+1. Insira, numa árvore AVL vazia, 50, 40, 30, 45, 47, 20, 10 e 46, desenhando a
+   árvore e os fatores após cada inserção e indicando as rotações.
+2. Mostre uma inserção que exija uma rotação ED e outra que exija uma DE, em que o
+   neto que sobe **não** seja o nó inserido.
+3. Por que, na inserção, depois de uma rotação, não é preciso atualizar os fatores
+   acima do nó rotacionado? Por que isso não vale na remoção?
+4. Calcule $N(h)$ para $h$ de 0 a 6 e compare com os números de Fibonacci.
+5. Remova 32, 18 e 82, nessa ordem, da árvore final do exemplo de remoção, indicando
+   as rotações. Confira com o programa.
+6. Insira as chaves de 1 a $n$ em ordem crescente e retire-as na mesma ordem,
+   contando as rotações, para $n$ = 100, 1000 e 10000.
+
+## Experimente aqui
+
+::: {.simulador tipo="avl" controles="completo"}
+Digite chaves e use Inserir, Buscar e Remover; acompanhe os fatores e as rotações e
+compare a altura com $\log_2(n + 1) - 1$.
+:::

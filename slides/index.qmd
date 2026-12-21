@@ -1,0 +1,43 @@
+---
+title: "Estruturas de Dados: slides das aulas"
+subtitle: "Uma abordagem interativa com código em C e Java"
+format:
+  html:
+    theme: cosmo
+    toc: false
+---
+
+Slides das aulas de **Estrutura de Dados I e II**, feitos a partir do
+[livro](https://luizedsilva.github.io/livro-ed/). Os programas em C podem ser editados,
+compilados e executados nos próprios slides, e os simuladores animados do livro mostram
+cada operação passo a passo.
+
+Nos slides, tecle **F** para tela cheia, **S** para as notas do apresentador, **M** para
+o menu e **Esc** para a visão geral.
+
+### Estrutura de Dados I
+
+| Aula | Tema | Capítulo do livro |
+|:----:|------|-------------------|
+| 1 | [Abstração e tipos de dados](aula01-tipos-dados.html) | [Capítulo 1](https://luizedsilva.github.io/livro-ed/chapters/1-tipos-dados.html) |
+| 2 | [Matrizes](aula02-matrizes.html) | [Capítulo 2](https://luizedsilva.github.io/livro-ed/chapters/2-matrizes.html) |
+| 3 | [Pilhas](aula03-pilhas.html) | [Capítulo 3](https://luizedsilva.github.io/livro-ed/chapters/3-pilhas.html) |
+| 4 | [Filas](aula04-filas.html) | [Capítulo 4](https://luizedsilva.github.io/livro-ed/chapters/4-filas.html) |
+| 5 | [Recursão](aula05-recursao.html) | [Capítulo 5](https://luizedsilva.github.io/livro-ed/chapters/5-recursao.html) |
+| 6 | [Listas](aula06-listas.html) | [Capítulo 6](https://luizedsilva.github.io/livro-ed/chapters/6-listas.html) |
+| 7 | [Árvores](aula07-arvores.html) | [Capítulo 7](https://luizedsilva.github.io/livro-ed/chapters/7-arvores.html) |
+| 8 | [Árvore binária de busca](aula08-arvore-busca.html) | [Capítulo 8](https://luizedsilva.github.io/livro-ed/chapters/7b-arvore-busca.html) |
+
+### Estrutura de Dados II
+
+| Aula | Tema | Capítulo do livro |
+|:----:|------|-------------------|
+| 9 | [Complexidade de algoritmos](aula09-complexidade.html) | [Capítulo 9](https://luizedsilva.github.io/livro-ed/chapters/8-complexidade.html) |
+| 10 | [Ordenação e pesquisa](aula10-ordenacao-pesquisa.html) | [Capítulo 10](https://luizedsilva.github.io/livro-ed/chapters/9-ordenacao-pesquisa.html) |
+| 11 | [Árvores SBB](aula11-arvore-sbb.html) | [Capítulo 11](https://luizedsilva.github.io/livro-ed/chapters/10-arvore-sbb.html) |
+| 12 | [Árvores AVL](aula12-arvore-avl.html) | [Capítulo 12](https://luizedsilva.github.io/livro-ed/chapters/11-arvore-avl.html) |
+| 13 | [Árvores rubro-negras](aula13-arvore-rubro-negra.html) | [Capítulo 13](https://luizedsilva.github.io/livro-ed/chapters/12-arvore-rubro-negra.html) |
+| 14 | [Árvores *splay*](aula14-arvore-splay.html) | [Capítulo 14](https://luizedsilva.github.io/livro-ed/chapters/13-arvore-splay.html) |
+| 15 | [Árvores digitais](aula15-arvore-digital.html) | [Capítulo 15](https://luizedsilva.github.io/livro-ed/chapters/14-arvore-digital.html) |
+| 16 | [Árvores B](aula16-arvore-b.html) | [Capítulo 16](https://luizedsilva.github.io/livro-ed/chapters/15-arvore-b.html) |
+| 17 | [Espalhamento (*hashing*)](aula17-espalhamento.html) | [Capítulo 17](https://luizedsilva.github.io/livro-ed/chapters/16-espalhamento.html) |

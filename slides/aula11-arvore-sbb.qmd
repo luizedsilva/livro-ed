@@ -1,0 +1,581 @@
+---
+title: "Árvores SBB"
+subtitle: "Estruturas de Dados · Aula 11"
+---
+
+## Objetivos da aula
+
+- Entender a árvore SBB como a **representação binária** de uma **árvore B de ordem 4**
+- Conhecer as **duas propriedades** da árvore SBB e por que elas **limitam a altura**
+- Aplicar as transformações **Direita-Direita**, **Direita-Esquerda**, **Esquerda-Esquerda**
+  e **Esquerda-Direita**
+- Implementar a **inserção** numa árvore SBB em C, no formato `T = insere(T, x)`
+
+::: {.nota}
+Material completo: [Capítulo 11 do livro](https://luizedsilva.github.io/livro-ed/chapters/10-arvore-sbb.html)
+:::
+
+## Árvores que se reorganizam
+
+- Numa árvore binária de busca, o custo da busca é proporcional à **altura**.
+- Inseridas em ordem crescente, as chaves de 1 a 1000 formam **1000 níveis**: uma lista
+  disfarçada, busca $O(n)$.
+
+. . .
+
+- As próximas aulas apresentam árvores que se **reorganizam** a cada inserção para manter
+  a altura proporcional a $\log n$.
+- Com as mesmas 1000 chaves em ordem crescente, a **árvore SBB** tem no máximo **18** níveis.
+
+## A ideia vem das árvores B
+
+- Numa **árvore B**, um nó guarda **várias chaves** em ordem e tem uma subárvore a mais que
+  o número de chaves; todas as folhas ficam no **mesmo nível**.
+- Árvore B de ordem 4 (**árvore 2-3-4**): uma, duas ou três chaves; duas, três ou quatro
+  subárvores.
+
+. . .
+
+- Um nó com mais de uma chave vira nós binários **lado a lado**: 22 e 41 de um mesmo nó
+  ficam ligados por um apontador **horizontal**.
+- Os apontadores que descem para outro nó da árvore B continuam **verticais**.
+- Bayer chamou essa representação de **árvore B binária simétrica**, **SBB**: os
+  horizontais podem estar à **esquerda** ou à **direita**.
+
+# Definição {background-color="#16343a"}
+
+## Árvore SBB
+
+Uma árvore binária de busca cujos apontadores são **verticais** ou **horizontais**, tal que:
+
+1. todos os caminhos da raiz até cada nó externo (um apontador nulo) têm o **mesmo número
+   de apontadores verticais**;
+2. **não** podem existir **dois apontadores horizontais sucessivos**.
+
+. . .
+
+- A primeira: todas as folhas da árvore B equivalente estão no **mesmo nível**.
+- A segunda: nenhum nó da árvore B tem mais de **três chaves**.
+- Um nó pode ter horizontais para os **dois lados**, mas um nó ligado horizontalmente ao
+  pai não pode ter outro horizontal.
+
+## Por que a altura é pequena
+
+Cada caminho tem $k$ apontadores verticais:
+
+- cada horizontal vem antes de um vertical, e o último apontador é vertical: no máximo
+  $k$ horizontais, logo no máximo **$2k$ nós** no caminho;
+- a árvore B equivalente tem as folhas no nível $k - 1$ e pelo menos duas subárvores por
+  nó: $n \geq 2^k - 1$, ou seja, $k \leq \log_2(n + 1)$.
+
+. . .
+
+Uma busca visita no máximo $2\log_2(n + 1)$ nós: a altura é $O(\log n)$.
+
+# Transformações {background-color="#16343a"}
+
+## Inserção e transformações
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/sbb-transformacoes.png){width="100%"}
+:::
+::: {.column width="45%"}
+- O nó novo é uma **folha** ligada ao pai por um **horizontal**: na árvore B, a chave
+  entra num nó que já existe.
+- A primeira propriedade se mantém, mas podem surgir **dois horizontais sucessivos**.
+- Três nós em sequência por horizontais: uma das **quatro transformações** os reorganiza.
+:::
+::::
+
+::: {.nota}
+Horizontais em laranja; $A < B < C$; os triângulos são subárvores que mudam de pai.
+:::
+
+## Os quatro casos
+
+O nome indica a direção dos dois horizontais, a partir do nó mais alto:
+
+- **Direita-Direita** (DD): $A$ → $B$ → $C$, os dois para a direita;
+- **Esquerda-Esquerda** (EE): o mesmo para a esquerda, a partir de $C$;
+- **Direita-Esquerda** (DE): $A$ aponta para a direita para $C$, que aponta para a
+  esquerda para $B$;
+- **Esquerda-Direita** (ED): $C$ aponta para a esquerda para $A$, que aponta para a
+  direita para $B$.
+
+## O resultado é sempre o mesmo
+
+- A chave do meio, $B$, passa a ser a **raiz** da subárvore, com $A$ e $C$ como filhos
+  **verticais**.
+- As subárvores 1 e 2 de $B$ passam para $A$ e $C$: a **ordem** das chaves é mantida.
+
+. . .
+
+- Na árvore B, é a **divisão de um nó cheio**: a chave do meio **sobe** para o pai.
+- Por isso, o apontador do pai para $B$ fica **horizontal**...
+- ...o que pode criar dois horizontais sucessivos **mais acima** e exigir outra
+  transformação.
+
+# Exemplo de inserção {background-color="#16343a"}
+
+## 50, 43, 90, 99, 22, 63, 41 e 61
+
+![](images/sbb-exemplo.png){width="85%" fig-align="center"}
+
+::: {.nota}
+Cada nó fica na linha do seu número de apontadores verticais: as chaves de um mesmo nó da
+árvore B aparecem lado a lado. Em verde, o nó inserido; em vermelho, os horizontais
+sucessivos.
+:::
+
+## As primeiras inserções
+
+- 43 e 90 ficam ligados a 50 por horizontais, à esquerda e à direita: um nó da árvore B
+  com **três chaves**, ainda sem horizontais sucessivos.
+- 99 é ligado a 90, que já está ligado a 50: dois horizontais para a direita. **DD em 50**:
+  90 sobe e é a raiz, com 50 e 99 como filhos.
+
+. . .
+
+- 22 desce até 43, à esquerda; 50 também aponta horizontalmente para 43. **EE em 50**:
+  43 sobe, e o apontador de 90 para 43 fica horizontal.
+- 63 e 41 são ligados a 50 e a 22, **sem** transformações.
+
+## A última inserção: duas transformações
+
+- 61 desce por 43, 50 e 63 e fica à esquerda de 63; 50 aponta horizontalmente para 63.
+- Um horizontal para a direita e outro para a esquerda: **DE em 50**, e 61 sobe.
+
+. . .
+
+- O apontador de 43 para 61 fica horizontal: agora 90 → 43 → 61 são sucessivos.
+- **ED em 90**: 61 sobe até a **raiz**.
+- Na árvore final, todo caminho até um nulo tem **3** verticais, e o único horizontal é o
+  de 22 para 41.
+
+## Inserção passo a passo
+
+::: {.simulador tipo="sbb" roteiro="inserir 50 43 90 99 22 63 41 61; buscar 63"}
+**A sequência da figura.** Horizontais em laranja; em vermelho, os sucessivos que exigem uma
+transformação. Abaixo, os verticais de cada caminho.
+:::
+
+## Chaves em ordem crescente
+
+::: {.simulador tipo="sbb" roteiro="inserir 1 2 3 4 5 6 7 8"}
+**As chaves de 1 a 8.** As inserções de 3, 5 e 7 provocam transformações DD; a de 7, duas
+seguidas, a segunda na raiz.
+:::
+
+# Implementação {background-color="#16343a"}
+
+::: {.oculto}
+```{.c #sbb-no}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no *ptno;
+struct no {
+    int info;
+    ptno esq, dir;
+    char incE, incD;               /* inclinacao: 'V' ou 'H' */
+};
+
+int fim;                           /* 1: a arvore ja esta ajustada */
+```
+
+```{.c #sbb-transf}
+/* A -H-> B -H-> C, para a direita */
+ptno dd(ptno A) {
+    ptno B = A->dir;
+    A->dir = B->esq;
+    A->incD = 'V';
+    B->esq = A;
+    B->incD = 'V';
+    return B;
+}
+
+/* A -H-> C e C <-H- B, para a esquerda */
+ptno de(ptno A) {
+    ptno C = A->dir, B = C->esq;
+    A->dir = B->esq;
+    A->incD = 'V';
+    C->esq = B->dir;
+    C->incE = 'V';
+    B->esq = A;
+    B->dir = C;
+    return B;
+}
+
+/* A <-H- B <-H- C, para a esquerda */
+ptno ee(ptno C) {
+    ptno B = C->esq;
+    C->esq = B->dir;
+    C->incE = 'V';
+    B->dir = C;
+    B->incE = 'V';
+    return B;
+}
+
+/* C <-H- A e A -H-> B, para a direita */
+ptno ed(ptno C) {
+    ptno A = C->esq, B = A->dir;
+    C->esq = B->dir;
+    C->incE = 'V';
+    A->dir = B->esq;
+    A->incD = 'V';
+    B->esq = A;
+    B->dir = C;
+    return B;
+}
+```
+
+```{.c #sbb-insere}
+/* torna horizontal o apontador do pai para o filho */
+void incpai(ptno pai, ptno filho) {
+    if (pai != NULL) {
+        if (filho->info < pai->info)
+            pai->incE = 'H';
+        else
+            pai->incD = 'H';
+    }
+}
+
+ptno inseresbb(ptno pai, ptno f, int x) {
+    if (f == NULL) {               /* a folha nova */
+        f = malloc(sizeof(struct no));
+        f->info = x;
+        f->esq = f->dir = NULL;
+        f->incE = f->incD = 'V';
+        incpai(pai, f);
+        fim = 0;
+    } else if (x < f->info) {
+        f->esq = inseresbb(f, f->esq, x);
+        if (!fim) {
+            if (f->incE == 'V')
+                fim = 1;           /* nada mais a ajustar */
+            else if (f->esq->incE == 'H') {
+                printf("  EE em %d\n", f->info);
+                f = ee(f);
+                incpai(pai, f);
+            } else if (f->esq->incD == 'H') {
+                printf("  ED em %d\n", f->info);
+                f = ed(f);
+                incpai(pai, f);
+            }
+        }
+    } else if (x > f->info) {
+        f->dir = inseresbb(f, f->dir, x);
+        if (!fim) {
+            if (f->incD == 'V')
+                fim = 1;
+            else if (f->dir->incD == 'H') {
+                printf("  DD em %d\n", f->info);
+                f = dd(f);
+                incpai(pai, f);
+            } else if (f->dir->incE == 'H') {
+                printf("  DE em %d\n", f->info);
+                f = de(f);
+                incpai(pai, f);
+            }
+        }
+    } else
+        fim = 1;                   /* x ja esta na arvore */
+    return f;
+}
+
+ptno insere(ptno raiz, int x) {
+    return inseresbb(NULL, raiz, x);
+}
+```
+
+```{.c #sbb-util}
+ptno busca(ptno a, int x) {
+    while (a != NULL && x != a->info)
+        a = x < a->info ? a->esq : a->dir;
+    return a;
+}
+
+/* numero de apontadores verticais em cada caminho da raiz ate
+   um no externo; -1 se a arvore nao satisfaz a definicao */
+int verticais(ptno a) {
+    int e, d;
+    if (a == NULL)
+        return 0;
+    e = verticais(a->esq);
+    d = verticais(a->dir);
+    if (e < 0 || d < 0)
+        return -1;
+    e += a->incE == 'V';
+    d += a->incD == 'V';
+    if (e != d)                    /* fere a 1a propriedade */
+        return -1;
+    if ((a->incE == 'H' && (a->esq->incE == 'H' ||
+                            a->esq->incD == 'H')) ||
+        (a->incD == 'H' && (a->dir->incE == 'H' ||
+                            a->dir->incD == 'H')))
+        return -1;                 /* fere a 2a propriedade */
+    return e;
+}
+
+/* a arvore deitada: o recuo conta so os apontadores verticais,
+   e o no ligado ao pai por um horizontal e marcado com "--" */
+void mostra(ptno a, int nivel, int horiz) {
+    int i;
+    if (a != NULL) {
+        mostra(a->dir, nivel + (a->incD == 'V'), a->incD == 'H');
+        for (i = 0; i < nivel; i++)
+            printf("      ");
+        printf("%s%d\n", horiz ? "--" : "  ", a->info);
+        mostra(a->esq, nivel + (a->incE == 'V'), a->incE == 'H');
+    }
+}
+
+void destroi(ptno a) {
+    if (a != NULL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
+}
+```
+:::
+
+## O nó da árvore SBB
+
+```c
+typedef struct no *ptno;
+struct no {
+    int info;
+    ptno esq, dir;
+    char incE, incD;               /* inclinacao: 'V' ou 'H' */
+};
+
+int fim;                           /* 1: a arvore ja esta ajustada */
+```
+
+- `incE` e `incD`: a **inclinação** de cada apontador, `'V'` (vertical) ou `'H'`
+  (horizontal).
+- Um apontador nulo tem inclinação `'V'`.
+- A variável global `fim` é usada na inserção.
+
+## As transformações em C
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+/* A -H-> B -H-> C */
+ptno dd(ptno A) {
+    ptno B = A->dir;
+    A->dir = B->esq;
+    A->incD = 'V';
+    B->esq = A;
+    B->incD = 'V';
+    return B;
+}
+
+/* A <-H- B <-H- C */
+ptno ee(ptno C) {
+    ptno B = C->esq;
+    C->esq = B->dir;
+    C->incE = 'V';
+    B->dir = C;
+    B->incE = 'V';
+    return B;
+}
+```
+:::
+::: {.column width="50%"}
+```c
+/* A -H-> C e C <-H- B */
+ptno de(ptno A) {
+    ptno C = A->dir, B = C->esq;
+    A->dir = B->esq;
+    A->incD = 'V';
+    C->esq = B->dir;
+    C->incE = 'V';
+    B->esq = A;
+    B->dir = C;
+    return B;
+}
+```
+
+- Recebem o nó **mais alto** da sequência, tornam **verticais** os apontadores corrigidos
+  e devolvem a nova raiz, $B$.
+- `ed` é simétrica de `de`.
+:::
+::::
+
+## A inserção: `inseresbb`
+
+- Desce como numa árvore binária de busca e cria o nó novo como **folha**.
+- `incpai` torna **horizontal** o apontador do pai para o nó novo, decidindo o lado pelas
+  **chaves**: o pai ainda aponta para o filho antigo.
+
+. . .
+
+Na volta da recursão, cada nó `f` testa o apontador por onde a inserção passou:
+
+- **vertical**: nada mais a ajustar, nem acima; `fim` recebe 1;
+- **horizontal**, com o filho também horizontal: **transformação**, e o teste continua no
+  nível de cima.
+
+::: {.nota}
+`fim` é global porque é compartilhada por todas as chamadas recursivas.
+:::
+
+## `inseresbb` em C
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+ptno inseresbb(ptno pai, ptno f, int x) {
+    if (f == NULL) {       /* a folha nova */
+        f = malloc(sizeof(struct no));
+        f->info = x;
+        f->esq = f->dir = NULL;
+        f->incE = f->incD = 'V';
+        incpai(pai, f);
+        fim = 0;
+    } else if (x < f->info) {
+        f->esq = inseresbb(f, f->esq, x);
+        if (!fim) {
+            if (f->incE == 'V')
+                fim = 1;
+            else if (f->esq->incE == 'H') {
+                f = ee(f);
+                incpai(pai, f);
+            } else if (f->esq->incD == 'H') {
+                f = ed(f);
+                incpai(pai, f);
+            }
+        }
+```
+:::
+::: {.column width="50%"}
+```c
+    } else if (x > f->info) {
+        f->dir = inseresbb(f, f->dir, x);
+        if (!fim) {
+            if (f->incD == 'V')
+                fim = 1;
+            else if (f->dir->incD == 'H') {
+                f = dd(f);
+                incpai(pai, f);
+            } else if (f->dir->incE == 'H') {
+                f = de(f);
+                incpai(pai, f);
+            }
+        }
+    } else
+        fim = 1;   /* x ja esta na arvore */
+    return f;
+}
+
+ptno insere(ptno raiz, int x) {
+    return inseresbb(NULL, raiz, x);
+}
+```
+:::
+::::
+
+::: {.nota}
+Como na árvore binária de busca: `T = insere(T, x)`. No programa, cada transformação escreve
+o seu nome.
+:::
+
+## Busca, verificação e desenho
+
+- A **busca** é a da árvore binária de busca: a inclinação não importa.
+- `verticais` confere a definição: devolve o número de apontadores verticais de cada
+  caminho até um nó externo, ou $-1$ se a árvore fere uma das propriedades.
+- `mostra` escreve a árvore **deitada**: o recuo conta só os verticais, e o nó ligado ao
+  pai por um horizontal é marcado com `--`.
+
+. . .
+
+Comandos na entrada: depois de `i`, as chaves são **inseridas**; depois de `b`,
+**procuradas**.
+
+## A árvore do exemplo
+
+::: {.alto}
+```{.c .executavel inclui="sbb-no sbb-transf sbb-insere sbb-util" entrada="i 50 43 90 99 22 63 41 61\nb 63 70"}
+//... incluir aqui as funcoes da arvore SBB
+#include <ctype.h>
+
+int main(void) {
+    ptno T = NULL;
+    char pal[20], op = 'i';
+    int x;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i ou b */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            T = insere(T, x);
+        } else
+            printf("busca %d: %s\n", x,
+                   busca(T, x) != NULL ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(T, 0, 0);
+    printf("\n%d apontadores verticais em cada caminho\n",
+           verticais(T));
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+## Chaves de 1 a $n$
+
+::: {.alto}
+```{.c .executavel inclui="sbb-no sbb-transf sbb-insere sbb-util" entrada="8"}
+//... incluir aqui as funcoes da arvore SBB
+
+int main(void) {
+    ptno T = NULL;
+    int n, x;
+    scanf("%d", &n);
+    for (x = 1; x <= n; x++) {
+        printf("insere %d\n", x);
+        T = insere(T, x);
+    }
+    printf("\n");
+    mostra(T, 0, 0);
+    printf("\n%d apontadores verticais em cada caminho\n",
+           verticais(T));
+    destroi(T);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Com $n = 8$, só transformações DD. Experimente $n = 1000$: 9 verticais em cada caminho, e
+nenhuma busca visita mais de 18 nós.
+:::
+
+## Exercícios
+
+1. Desenhe a árvore B de ordem 4 equivalente à árvore SBB final do exemplo.
+2. Mostre que, com $k$ apontadores verticais em cada caminho, há pelo menos $2^k - 1$ e no
+   máximo $4^k - 1$ chaves. Quais são as árvores dos dois extremos?
+3. Insira 8, 7, 6, 5, 4, 3, 2 e 1 numa árvore SBB vazia, indicando as transformações.
+   Compare com a inserção de 1 a 8.
+4. Insira 10, 20, 15, 5, 8, 30 e 25. Quais transformações DE e ED aparecem? Confira com o
+   programa.
+5. Por que, na volta da recursão, é possível parar (`fim = 1`) quando o apontador para o
+   filho é vertical?
+6. Na transformação DD, por que o apontador esquerdo de $B$ já é vertical antes dela?
+
+## Experimente aqui
+
+::: {.simulador tipo="sbb" controles="completo"}
+Digite uma ou mais chaves e use **Inserir** (ou Enter) e **Buscar**; **Limpar** esvazia a
+árvore. Antes de inserir, **preveja** as transformações.
+:::

@@ -1,0 +1,41 @@
+# Slides das aulas de Estruturas de Dados (Quarto + reveal.js), feitos a partir
+# do livro.
+#
+# Gerar:      quarto render slides         (saída em slides/_site)
+# Publicar:   o workflow do livro copia slides/_site para _book/slides
+project:
+  type: default
+  output-dir: _site
+  # compilador C no navegador e simuladores do livro (ver copia-recursos.py)
+  post-render: copia-recursos.py
+
+lang: pt-BR
+
+# Os mesmos filtros do livro: os blocos {.c .executavel} viram editores em que o
+# programa é compilado e executado no navegador, e os divs {.simulador} viram os
+# simuladores animados.
+filters:
+  - ../c-executavel.lua
+  - ../simuladores.lua
+
+syntax-highlighting: github
+
+author: "Luiz Eduardo da Silva"
+
+format:
+  revealjs:
+    theme: [default, slides.scss]
+    width: 1280
+    height: 720
+    margin: 0.06
+    slide-number: c/t
+    hash: true
+    footer: "Estruturas de Dados · Luiz Eduardo da Silva"
+    menu: true
+    transition: none
+    code-overflow: wrap
+    code-line-numbers: false
+    link-external-newwindow: true
+    # sem auto-stretch: uma figura sozinha num slide com muito texto ficava com altura 0
+    auto-stretch: false
+    include-after-body: xcc-reveal.html

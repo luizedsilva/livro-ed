@@ -1,0 +1,1047 @@
+---
+title: "Ordenação e pesquisa"
+subtitle: "Estruturas de Dados · Aula 10"
+---
+
+## Objetivos da aula
+
+- Conhecer os métodos elementares de ordenação por **troca**, por **seleção** e por **inserção**
+- Estudar três métodos mais eficientes: ***shellsort***, ***quicksort*** e ***heapsort***
+- Resolver a **ordenação parcial** e pesquisar um vetor ordenado com a **busca binária**
+- Entender as restrições da **ordenação externa**: intercalação balanceada e *quicksort* externo
+
+::: {.nota}
+Material completo: [Capítulo 10 do livro](https://luizedsilva.github.io/livro-ed/chapters/9-ordenacao-pesquisa.html)
+:::
+
+## Uma corrida de rua
+
+- Os tempos chegam na ordem em que os atletas cruzam a linha, que **não** é a ordem de
+  classificação.
+- Publicar o resultado: **ordenar** os tempos.
+- Montar o pódio: basta encontrar os **três menores**.
+- Cada atleta consulta o seu resultado: **pesquisar** a lista.
+
+. . .
+
+Os tempos, em segundos, de sete corredores, que todos os métodos vão ordenar:
+
+```text
+41 27 63 18 55 32 9
+```
+
+# Ordenação {background-color="#16343a"}
+
+## O que é ordenar
+
+- Receber $\langle a_1, a_2, \ldots, a_n \rangle$ e produzir uma **permutação**
+  $\langle a'_1, \ldots, a'_n \rangle$ com $a'_1 \leq a'_2 \leq \cdots \leq a'_n$.
+- No exemplo: $\langle 9, 18, 27, 32, 41, 55, 63 \rangle$.
+- Na prática, os valores são as **chaves** de registros maiores (tempo, nome, número).
+
+. . .
+
+- Ordenação **interna**: os dados cabem na memória principal.
+- Ordenação **externa**: os dados estão num arquivo grande demais para ela.
+- **Não há** um método melhor que todos: depende da quantidade de dados, de estarem quase
+  ordenados, de caberem na memória...
+
+## Três classes, com cartas de baralho
+
+- **Troca**: as cartas estão espalhadas na mesa, e pares fora de ordem **trocam** de posição.
+- **Seleção**: a **menor** carta da mesa passa para a mão; depois, a menor das que restam...
+- **Inserção**: as cartas passam, uma a uma, da mão para a mesa, cada uma **na posição
+  correta** entre as que já estão lá.
+
+. . .
+
+- Os métodos **elementares** das três classes são $O(n^2)$: com um milhão de registros,
+  da ordem de $10^{12}$ operações.
+- Depois, um método mais rápido de **cada classe**: *shellsort* (inserção), *quicksort*
+  (troca) e *heapsort* (seleção).
+
+## As funções auxiliares
+
+::: {.oculto}
+```{.c #ord-base}
+#include <stdio.h>
+
+#define MAX 20
+
+/* escreve o vetor, sem mudar de linha, com v[p] entre
+   colchetes (p = -1: nenhum) */
+void mostra(int v[], int n, int p) {
+    int i;
+    for (i = 0; i < n; i++)
+        if (i == p)
+            printf("[%2d]", v[i]);
+        else
+            printf(" %2d ", v[i]);
+}
+
+void troca(int v[], int i, int j) {
+    int t = v[i];
+    v[i] = v[j];
+    v[j] = t;
+}
+
+/* le ate MAX inteiros e devolve quantos foram lidos */
+int le(int v[]) {
+    int n = 0;
+    while (n < MAX && scanf("%d", &v[n]) == 1)
+        n++;
+    mostra(v, n, -1);
+    printf("   inicio\n");
+    return n;
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+void mostra(int v[], int n, int p) {
+    int i;
+    for (i = 0; i < n; i++)
+        if (i == p)
+            printf("[%2d]", v[i]);
+        else
+            printf(" %2d ", v[i]);
+}
+
+void troca(int v[], int i, int j) {
+    int t = v[i];
+    v[i] = v[j];
+    v[j] = t;
+}
+```
+:::
+::: {.column width="45%"}
+- `mostra` escreve o vetor e destaca `v[p]` entre **colchetes**; não muda de linha, para
+  quem chama escrever um rótulo.
+- `troca` troca dois elementos de posição.
+- `le` lê o vetor da entrada e o mostra.
+- Cada método é uma função executada por um `main` de **três linhas**.
+:::
+::::
+
+# Métodos elementares {background-color="#16343a"}
+
+## Método da bolha
+
+- Cada elemento é comparado com o **seguinte**; fora de ordem, os dois são **trocados**.
+- Uma **passagem** compara todos os pares de vizinhos, do começo ao fim.
+- As passagens se repetem até uma **sem trocas** (variável `trocou`).
+
+. . .
+
+- Ao fim da passagem $p$, os $p$ **maiores** estão nas posições definitivas: o 63 sobe
+  como uma **bolha**.
+- O 9 anda **uma posição** por passagem: seis passagens, mais uma para constatar que acabou.
+- Pior caso, vetor decrescente: $O(n^2)$. Melhor caso, já ordenado: **uma** passagem.
+
+## A bolha em C
+
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+void bolha(int v[], int n) {
+    int i, trocou, passagem = 0;
+    do {
+        trocou = 0;
+        for (i = 0; i < n - 1; i++)
+            if (v[i] > v[i + 1]) {
+                troca(v, i, i + 1);
+                trocou = 1;
+            }
+        mostra(v, n, -1);
+        printf("   passagem %d\n", ++passagem);
+    } while (trocou);
+}
+
+int main(void) {
+    int v[MAX], n = le(v);
+    bolha(v, n);
+    return 0;
+}
+```
+
+## A bolha passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="bolha" valores="41 27 63 18 55 32 9"}
+**Método da bolha.** Ao fim de cada passagem, o maior ainda não posicionado chega ao fim (em
+verde).
+:::
+
+## Ordenação por seleção
+
+- Procura o **menor** elemento e o troca com o **primeiro**; depois, o menor de
+  `v[1..n-1]`, trocado com o segundo...
+- Na etapa `i`, `v[0..i-1]` já contém os `i` menores, em ordem.
+
+. . .
+
+- Qualquer que seja a entrada: $(n-1) + (n-2) + \cdots + 1 = \frac{n(n-1)}{2}$
+  comparações, $\Theta(n^2)$.
+- Mas só $n - 1$ **trocas**: interessante quando mover um registro é muito mais caro que
+  comparar duas chaves.
+
+## A seleção em C
+
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+void selecao(int v[], int n) {
+    int i, j, menor;
+    for (i = 0; i < n - 1; i++) {
+        menor = i;
+        for (j = i + 1; j < n; j++)
+            if (v[j] < v[menor])
+                menor = j;
+        troca(v, i, menor);
+        mostra(v, n, i);
+        printf("   i = %d\n", i);
+    }
+}
+
+int main(void) {
+    int v[MAX], n = le(v);
+    selecao(v, n);
+    return 0;
+}
+```
+
+## A seleção passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="selecao" valores="41 27 63 18 55 32 9"}
+**Seleção.** Em azul, o menor encontrado até o momento em `v[i..n-1]`. Compare o número de
+trocas com o da bolha.
+:::
+
+## Ordenação por inserção
+
+- Mantém `v[0..i-1]` **ordenado** e insere nele, a cada etapa, `x = v[i]`.
+- Os maiores que `x` são **deslocados** uma posição para a direita; `x` ocupa o espaço aberto.
+
+. . .
+
+- O 18, na etapa 3, desloca três elementos; o 55, na etapa 4, só o 63.
+- Melhor caso, já ordenado: nada é deslocado, $O(n)$.
+- Pior caso, decrescente: cada elemento desloca todos os anteriores, $O(n^2)$.
+- O melhor dos três para vetores **pequenos** ou **quase ordenados**.
+
+## A inserção em C
+
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+void insercao(int v[], int n) {
+    int i, j, x;
+    for (i = 1; i < n; i++) {
+        x = v[i];
+        j = i - 1;
+        while (j >= 0 && x < v[j]) {
+            v[j + 1] = v[j];       /* desloca para a direita */
+            j--;
+        }
+        v[j + 1] = x;
+        mostra(v, n, j + 1);
+        printf("   i = %d\n", i);
+    }
+}
+
+int main(void) {
+    int v[MAX], n = le(v);
+    insercao(v, n);
+    return 0;
+}
+```
+
+## A inserção passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="insercao" valores="41 27 63 18 55 32 9"}
+**Inserção.** O elemento `x` sai do vetor (tracejado), os maiores são deslocados, e `x` entra
+no espaço aberto.
+:::
+
+# Métodos mais eficientes {background-color="#16343a"}
+
+## *Shellsort*
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/shellsort.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Inserção que começa comparando elementos **distantes** (Shell, 1959).
+- Com **incremento** $h$: $h$ segmentos intercalados, cada um ordenado por inserção.
+- $h$ diminui até $h = 1$, uma inserção comum.
+
+::: {.fragment}
+
+- Com $h = 4$: $\langle 41, 55 \rangle$, $\langle 27, 32 \rangle$, $\langle 63, 9 \rangle$,
+  $\langle 18 \rangle$.
+- A troca de 63 com 9 leva o 9 **quatro posições** de uma vez.
+:::
+:::
+::::
+
+## Os incrementos
+
+- Sequência de Knuth: $1, 4, 13, 40, 121, \ldots$, com $h = 3h + 1$.
+- A primeira repetição calcula o primeiro incremento **maior ou igual** a $n$; cada passada
+  começa com $h = h / 3$.
+- Com $n = 7$: calcula 13, e as passadas usam $h = 4$ e $h = 1$.
+
+. . .
+
+- Nas passadas com $h$ grande, os pequenos chegam **rápido** perto do início.
+- Quando $h$ fica pequeno, o vetor está **quase ordenado**: o melhor caso da inserção.
+- Com Knuth, pior caso $O(n^{3/2})$; na prática, cerca de $n^{1{,}25}$ comparações.
+
+## O *shellsort* em C
+
+::: {.alto}
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+void shellsort(int v[], int n) {
+    int i, j, h, x;
+    h = 1;
+    do                             /* 1, 4, 13, 40, ... */
+        h = 3 * h + 1;
+    while (h < n);
+    do {
+        h = h / 3;
+        for (i = h; i < n; i++) {  /* insercao com passo h */
+            x = v[i];
+            j = i - h;
+            while (j >= 0 && x < v[j]) {
+                v[j + h] = v[j];
+                j -= h;
+            }
+            v[j + h] = x;
+        }
+        mostra(v, n, -1);
+        printf("   h = %d\n", h);
+    } while (h != 1);
+}
+
+int main(void) {
+    int v[MAX], n = le(v);
+    shellsort(v, n);
+    return 0;
+}
+```
+:::
+
+## *Shellsort* passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="shell" valores="41 27 63 18 55 32 9" incrementos="4 1"}
+**O exemplo da figura.** Cada passada ordena por inserção os segmentos a distância $h$ (em azul).
+:::
+
+## Um vetor maior
+
+::: {.simulador tipo="ordenacao" metodo="shell" valores="44 9 31 70 18 3 56 25 61 12 37 50"}
+**Os incrementos do código, com $n = 12$:** o primeiro $h = 3h + 1$ maior ou igual a 12 é 13;
+as passadas usam $h = 4$ e $h = 1$.
+:::
+
+## *Quicksort*
+
+- Método por **troca** (Hoare, 1962), um dos mais rápidos na prática.
+- Escolhe um **pivô** e **particiona** o vetor: à esquerda, os menores ou iguais; à
+  direita, os maiores ou iguais.
+- Os dois segmentos são ordenados **recursivamente**; não é preciso juntar nada depois.
+
+. . .
+
+Partição (Wirth, pivô = elemento **central**):
+
+- `i` avança até um elemento $\geq$ pivô; `j` recua até um $\leq$ pivô;
+- os dois estão do lado errado e são **trocados**;
+- continua até `i` e `j` se **cruzarem**.
+
+## O *quicksort* em C
+
+::: {.alto}
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+int n;                             /* tamanho do vetor, para mostra */
+
+void quicksort(int v[], int esq, int dir) {
+    int i = esq, j = dir;
+    int x = v[(esq + dir) / 2];    /* o pivo: o elemento central */
+    do {
+        while (v[i] < x)
+            i++;
+        while (v[j] > x)
+            j--;
+        if (i <= j) {
+            troca(v, i, j);
+            i++;
+            j--;
+        }
+    } while (i <= j);
+    mostra(v, n, -1);
+    printf("   v[%d..%d], pivo %d\n", esq, dir, x);
+    if (esq < j)
+        quicksort(v, esq, j);
+    if (i < dir)
+        quicksort(v, i, dir);
+}
+
+int main(void) {
+    int v[MAX];
+    n = le(v);
+    quicksort(v, 0, n - 1);
+    return 0;
+}
+```
+:::
+
+## A primeira partição e o custo
+
+- Em `v[0..6]`, o pivô é o **18**. `i` para no 41 e `j` no 9: trocados. Depois, `i` para
+  no 27 e `j` no 18: trocados.
+- Os índices se cruzam: `v[0..1]` = 9, 18 e `v[2..6]` com os maiores.
+
+. . .
+
+- Pivô no **meio**: cerca de $\log_2 n$ níveis de recursão, cada um percorre o vetor:
+  $O(n \log n)$, também o custo **médio**.
+- Pivô sempre o menor ou o maior: $O(n^2)$.
+- O elemento **central** evita esse caso para vetores já ordenados.
+
+## *Quicksort* passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="quick" valores="41 27 63 18 55 32 9"}
+**Wirth.** O colchete marca `v[esq..dir]`; o pivô em roxo; ao fim, `v[esq..j]` em azul e
+`v[i..dir]` em laranja.
+:::
+
+## A partição de Cormen
+
+- Atribuída a N. Lomuto: o pivô é o **último** elemento, `v[r]`.
+- O segmento é percorrido **uma vez**, da esquerda para a direita.
+- `i` marca o fim da região dos $\leq$ pivô; cada `v[j] <= x` é trocado para ela.
+
+. . .
+
+- No fim, o pivô vai para `i + 1`, a sua **posição definitiva**, e fica de fora das
+  chamadas recursivas.
+- Código mais simples que o de Wirth, mas faz **mais trocas**.
+- Pior caso: justamente o vetor **já ordenado**.
+
+## O *quicksort* de Cormen em C
+
+::: {.alto}
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+int n;                             /* tamanho do vetor, para mostra */
+
+/* pivo v[r]; devolve a posicao final do pivo */
+int particao(int v[], int p, int r) {
+    int x = v[r], i = p - 1, j;
+    for (j = p; j < r; j++)
+        if (v[j] <= x)
+            troca(v, ++i, j);
+    troca(v, i + 1, r);
+    return i + 1;
+}
+
+void quickcormen(int v[], int p, int r) {
+    int q;
+    if (p < r) {
+        q = particao(v, p, r);
+        mostra(v, n, q);
+        printf("   v[%d..%d], q = %d\n", p, r, q);
+        quickcormen(v, p, q - 1);
+        quickcormen(v, q + 1, r);
+    }
+}
+
+int main(void) {
+    int v[MAX];
+    n = le(v);
+    quickcormen(v, 0, n - 1);
+    return 0;
+}
+```
+:::
+
+## Cormen passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="cormen" valores="41 27 63 18 55 32 9"}
+**Cormen.** A região dos menores ou iguais ao pivô (em azul) cresce a partir da esquerda; o
+pivô termina logo depois dela.
+:::
+
+## *Heapsort*: a árvore no vetor
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/heapsort1.png){width="100%"}
+:::
+::: {.column width="45%"}
+- Seleção que usa uma árvore binária para achar o **maior** rapidamente.
+- Sem ponteiros: a árvore binária **completa** formada pelas posições do vetor.
+- Filhos da posição $i$: $2i + 1$ e $2i + 2$.
+- Pai da posição $i > 0$: $\lfloor (i - 1) / 2 \rfloor$.
+:::
+::::
+
+## *Heap*
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/heapsort2.png){width="100%"}
+
+::: {.nota}
+Os tempos do exemplo como árvore completa.
+:::
+:::
+::: {.column width="60%"}
+- Um ***heap***: o valor de cada nó é **maior ou igual** aos dos filhos.
+- Logo, cada nó é maior ou igual a toda a sua subárvore, e o **maior** está na **raiz**.
+
+::: {.fragment}
+
+- `refaz`: as duas subárvores de `raiz` já são *heaps*; o valor de `raiz` **desce**,
+  trocado com o maior filho, até o seu lugar.
+:::
+:::
+::::
+
+## Primeira fase: montar o *heap*
+
+![](images/constroiheap.png){width="90%" fig-align="center"}
+
+- `refaz` para cada nó interno, de $\lfloor n/2 \rfloor - 1$ até a raiz: posições 2, 1 e 0.
+- 63 fica; 27 troca com 55; 41 troca com 63. *Heap*: $\langle 63, 55, 41, 18, 27, 32, 9 \rangle$.
+
+## Segunda fase: ordenar
+
+![](images/heapsort3.png){width="75%" fig-align="center"}
+
+- A raiz (o maior) é trocada com o **último** da árvore e sai: a posição é definitiva.
+- `refaz` desce o valor que subiu; a árvore, com um nó a menos, volta a ser *heap*.
+
+## O *heapsort* em C
+
+::: {.alto}
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+/* desce v[raiz] na arvore v[0..folha] ate a sua posicao */
+void refaz(int v[], int raiz, int folha) {
+    int filho;
+    while (2 * raiz + 1 <= folha) {
+        filho = 2 * raiz + 1;          /* o filho esquerdo */
+        if (filho < folha && v[filho + 1] > v[filho])
+            filho++;                   /* o direito e maior */
+        if (v[raiz] >= v[filho])
+            break;                     /* ja esta no lugar */
+        troca(v, raiz, filho);
+        raiz = filho;
+    }
+}
+
+void heapsort(int v[], int n) {
+    int i;
+    for (i = n / 2 - 1; i >= 0; i--)   /* 1a fase: o heap */
+        refaz(v, i, n - 1);
+    mostra(v, n, -1);
+    printf("   heap\n");
+    for (i = n - 1; i > 0; i--) {      /* 2a fase */
+        troca(v, 0, i);                /* o maior vai para v[i] */
+        refaz(v, 0, i - 1);
+        mostra(v, n, i);
+        printf("   i = %d\n", i);
+    }
+}
+
+int main(void) {
+    int v[MAX], n = le(v);
+    heapsort(v, n);
+    return 0;
+}
+```
+:::
+
+## O custo do *heapsort*
+
+- Em `refaz`, `filho` começa no esquerdo e passa para o direito se ele existir e for maior.
+- Para quando o valor já é $\geq$ o maior filho, ou numa folha.
+
+. . .
+
+- A árvore é completa: altura $\lfloor \log_2 n \rfloor$, o máximo de trocas de um `refaz`.
+- $n - 1$ chamadas na segunda fase: $O(n \log n)$; a primeira, no máximo o mesmo.
+- $O(n \log n)$ **mesmo no pior caso**, sem memória extra; na média, mais lento que o
+  *quicksort*.
+
+## *Heapsort* passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="heap" valores="41 27 63 18 55 32 9"}
+**Heapsort.** Na primeira fase, `refaz` monta o *heap*; na segunda, a raiz vai para o fim da
+árvore, que diminui.
+:::
+
+## Comparação dos métodos
+
+| Método | Melhor caso | Caso médio | Pior caso | Estável |
+|:---|:---:|:---:|:---:|:---:|
+| Bolha | $O(n)$ | $O(n^2)$ | $O(n^2)$ | sim |
+| Seleção | $O(n^2)$ | $O(n^2)$ | $O(n^2)$ | não |
+| Inserção | $O(n)$ | $O(n^2)$ | $O(n^2)$ | sim |
+| *Shellsort* | $O(n \log n)$ | — | $O(n^{3/2})$ | não |
+| *Quicksort* | $O(n \log n)$ | $O(n \log n)$ | $O(n^2)$ | não |
+| *Heapsort* | $O(n \log n)$ | $O(n \log n)$ | $O(n \log n)$ | não |
+
+- **Estável**: mantém a ordem relativa das chaves iguais (atletas empatados continuam em
+  ordem alfabética).
+- Inserção para vetores **pequenos**; *quicksort* para os **grandes**; *heapsort* para
+  **garantir** o pior caso. Muitas bibliotecas **combinam** os três.
+
+# Ordenação parcial {background-color="#16343a"}
+
+## Só o pódio
+
+- Coloca nas $k$ primeiras posições os $k$ **menores**, em ordem; o resto, em qualquer ordem.
+- Como numa busca na Internet, que mostra só as **dez** páginas mais relevantes.
+
+. . .
+
+- A seleção se adapta: a repetição externa só **$k$ vezes**.
+- O custo cai de $\Theta(n^2)$ para $\Theta(kn)$.
+- O *heapsort*, com um *heap* de **menor** valor na raiz, pode parar depois de $k$
+  retiradas: $O(n + k \log n)$.
+
+## A seleção parcial em C
+
+```{.c .executavel inclui="ord-base" entrada="41 27 63 18 55 32 9"}
+//... incluir aqui as funcoes mostra, troca e le
+
+void selecaoparcial(int v[], int n, int k) {
+    int i, j, menor;
+    for (i = 0; i < k; i++) {      /* so k vezes */
+        menor = i;
+        for (j = i + 1; j < n; j++)
+            if (v[j] < v[menor])
+                menor = j;
+        troca(v, i, menor);
+        mostra(v, n, i);
+        printf("   i = %d\n", i);
+    }
+}
+
+int main(void) {
+    int v[MAX], n = le(v);
+    selecaoparcial(v, n, 3);
+    return 0;
+}
+```
+
+::: {.nota}
+O pódio é 9, 18 e 27; os outros quatro tempos ficam no fim, fora de ordem.
+:::
+
+## O pódio passo a passo
+
+::: {.simulador tipo="ordenacao" metodo="parcial" valores="41 27 63 18 55 32 9" k="3"}
+**Ordenação parcial com $k = 3$.** A repetição externa da seleção é executada só três vezes.
+:::
+
+# Pesquisa {background-color="#16343a"}
+
+## Busca binária
+
+- A **busca sequencial** faz até $n$ comparações e não aproveita a ordem.
+- A **busca binária** compara a chave com o elemento do **meio**:
+  - igual: **achou**;
+  - menor: continua na metade **esquerda**; maior, na **direita**;
+  - até achar ou sobrar um segmento **vazio**.
+
+. . .
+
+- No capítulo de recursão, ela foi recursiva; aqui, **iterativa**: `esq` e `dir`
+  delimitam o segmento em que a chave ainda pode estar.
+
+## A busca binária em C
+
+```{.c #busca}
+/* procura x em v[0..n-1], em ordem crescente */
+int buscabinaria(int v[], int n, int x) {
+    int esq = 0, dir = n - 1, meio;
+    while (esq <= dir) {
+        meio = (esq + dir) / 2;
+        printf("  v[%d..%d], meio = %d, v[meio] = %d\n",
+               esq, dir, meio, v[meio]);
+        if (x == v[meio])
+            return meio;
+        if (x < v[meio])
+            dir = meio - 1;        /* continua na metade esquerda */
+        else
+            esq = meio + 1;        /* continua na metade direita */
+    }
+    return -1;                     /* nao esta no vetor */
+}
+```
+
+## Procurando tempos
+
+::: {.baixo}
+```{.c .executavel inclui="busca" entrada="32 9 40"}
+#include <stdio.h>
+
+//... incluir aqui a funcao buscabinaria
+
+int main(void) {
+    int v[] = {9, 18, 27, 32, 41, 55, 63};   /* em ordem */
+    int n = 7, x, p;
+    while (scanf("%d", &x) == 1) {
+        printf("busca de %d:\n", x);
+        p = buscabinaria(v, n, x);
+        if (p >= 0)
+            printf("  achou, na posicao %d\n", p);
+        else
+            printf("  nao achou\n");
+    }
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+32 está no meio: uma comparação. 9 precisa de três; 40, que não está no vetor, também.
+:::
+
+## O custo da busca binária
+
+- A cada comparação, o segmento cai **pela metade**: depois de $k$ comparações, restam
+  cerca de $n / 2^k$.
+- Termina com cerca de $\log_2 n$ comparações: $O(\log n)$.
+- Um milhão de elementos: no máximo **20** comparações, contra um milhão da sequencial.
+
+. . .
+
+- O preço: manter o vetor **ordenado**. Cada inserção custa $O(n)$ deslocamentos.
+- A árvore binária de busca e as **árvores balanceadas** das próximas aulas dão a mesma
+  busca $O(\log n)$ com inserções e remoções rápidas.
+
+# Ordenação externa {background-color="#16343a"}
+
+## Arquivos maiores que a memória
+
+- Os dados são um **arquivo sequencial**: só um registro acessado de cada vez.
+- Os métodos de ordenação interna são **inadequados**; os externos devem **diminuir os
+  acessos** à memória externa.
+
+. . .
+
+- O acesso ao disco é **ordens de grandeza** mais caro que à memória principal.
+- O custo principal é a **transferência** entre memória interna e externa.
+- Os métodos dependem da tecnologia: leitura só sequencial (**fita**) ou aleatória (**disco**).
+
+## Intercalação balanceada
+
+**Intercalar**: combinar dois ou mais blocos ordenados num único bloco ordenado.
+
+1. Quebrar o arquivo em blocos do tamanho da **memória interna**.
+2. **Ordenar** cada bloco na memória interna.
+3. **Intercalar** os blocos, em várias passadas sobre o arquivo.
+4. A cada passada, os blocos ficam **maiores**, até o arquivo inteiro estar ordenado.
+
+. . .
+
+- Medida de custo: quantas vezes um item é **lido ou escrito** na memória auxiliar.
+- Os bons métodos fazem, no total, **menos de dez** passadas.
+
+## Exemplo: criação dos blocos
+
+22 registros numa fita; memória para **3** registros; **6** fitas, três para cada passo:
+
+```text
+I N T E R C A L A C A O B A L A N C E A D A
+```
+
+. . .
+
+O arquivo é lido de três em três; cada bloco é ordenado e escrito, alternadamente, nas
+fitas 1, 2 e 3:
+
+```text
+fita 1:  I N T    A C O    A D E
+fita 2:  C E R    A B L    A
+fita 3:  A A L    A C N
+```
+
+## Exemplo: intercalação
+
+- Lê o primeiro registro de cada fita; o **menor** vai para a fita de saída, e lê-se o
+  próximo **da mesma fita**.
+- Lido o terceiro registro de um bloco, a fita fica **inativa** até as outras terminarem
+  os seus blocos: forma-se um bloco de **nove**.
+
+:::: {.columns}
+::: {.column width="50%"}
+Primeira passada:
+
+```text
+fita 4:  A A C E I L N R T
+fita 5:  A A A B C C L N O
+fita 6:  A A D E
+```
+:::
+::: {.column width="50%"}
+Segunda passada:
+
+```text
+fita 1:  A A A A A A A B C C C
+         D E E I L L N N O R T
+```
+:::
+::::
+
+## Quantas passadas?
+
+- A cada passada $p$, blocos de $3^{p+1}$ registros: 9, 27, 81, ...
+- $n$ registros, memória para $m$: a primeira etapa produz $\lceil n/m \rceil$ blocos.
+- Com $f$ fitas de entrada, cada passada divide o número de blocos por $f$:
+
+$$
+P(n) = \left\lceil \log_f \frac{n}{m} \right\rceil
+$$
+
+. . .
+
+No exemplo, $n = 22$, $m = 3$ e $f = 3$:
+$P(n) = \lceil \log_3 \frac{22}{3} \rceil = \lceil 1{,}81 \rceil = 2$ passadas.
+
+## *Quicksort* externo
+
+- Proposto por Monard (1980): **divisão e conquista**, como o *quicksort*.
+- Só $O(\log n)$ unidades de memória interna.
+- Exige um arquivo de **acesso direto** (disco): lê e escreve nas **duas extremidades**.
+
+. . .
+
+Particiona o arquivo $A = \{R_1, \ldots, R_n\}$ em
+
+$$
+\{R_1, \ldots, R_i\} \leq R_{i+1} \leq \cdots \leq R_{j-1} \leq \{R_j, \ldots, R_n\}
+$$
+
+- e ordena recursivamente $A_1 = \{R_1, \ldots, R_i\}$ e $A_2 = \{R_j, \ldots, R_n\}$;
+- os registros do meio já estão nas posições **definitivas**.
+
+## O particionamento
+
+:::: {.columns}
+::: {.column width="40%"}
+- $L_{inf}$, $L_{sup}$: limites das chaves
+- *Area*: memória interna, de tamanho *TamArea*
+- $L_i$, $E_i$: leitura e escrita **inferiores**
+- $L_s$, $E_s$: leitura e escrita **superiores**
+:::
+::: {.column width="60%"}
+1. $L_{inf} = -\infty$, $L_{sup} = +\infty$; $L_i = E_i$ no início, $L_s = E_s$ no fim.
+2. Leituras **alternadas** em $L_i$ e $L_s$, guardadas em ordem na *Area*.
+3. *Area* cheia, chave $C$ lida:
+   - $L_{inf} \leq C \leq L_{sup}$: entra na *Area*;
+   - $C < L_{inf}$: escrita em $A_1$, em $E_i$;
+   - $C > L_{sup}$: escrita em $A_2$, em $E_s$.
+:::
+::::
+
+## O particionamento (continuação)
+
+4. *Area* cheia demais: sai um registro. Se $tam(A_1) < tam(A_2)$, o **menor** vai para
+   $E_i$ e $L_{inf}$ recebe a sua chave; senão, o **maior** vai para $E_s$ e $L_{sup}$
+   recebe a sua chave.
+5. Repete até $L_s < L_i$; o que sobrou na *Area* é escrito, em ordem, entre $E_i$ e $E_s$.
+
+. . .
+
+- Em $A_1$, chaves $\leq L_{inf}$; em $A_2$, chaves $\geq L_{sup}$.
+- O que fica na *Area* está entre os limites: ocupa as posições **definitivas** no meio.
+- A leitura é sempre na extremidade em que a escrita está **mais perto**, para nunca
+  apagar um registro ainda não lido.
+
+## Exemplo: a primeira partição
+
+Arquivo $\langle 5, 3, 10, 6, 1, 7, 4 \rangle$, *Area* de três registros:
+
+| Passo | Chave | Ação | *Area* | Arquivo |
+|:---:|:---:|:---|:---:|:---|
+| 1–3 | 4, 5, 7 | inseridos na *Area* | 4 5 7 | 5 3 10 6 1 7 4 |
+| 4 | 3 | menor que *Area*: $E_i = 0$; $L_{inf} = 3$ | 4 5 7 | **3** 3 10 6 1 7 4 |
+| 5 | 10 | maior que *Area*: $E_s = 6$; $L_{sup} = 10$ | 4 5 7 | 3 3 10 6 1 7 **10** |
+| 6 | 1 | $1 < L_{inf}$: escrito em $E_i = 1$ | 4 5 7 | 3 **1** 10 6 1 7 10 |
+| 7 | 6 | entra na *Area*; o 7 sai para $E_s = 5$ | 4 5 6 | 3 1 10 6 1 **7** 10 |
+| 8 | — | $L_s < L_i$: *Area* nas posições 2 a 4 | — | 3 1 **4 5 6** 7 10 |
+
+::: {.nota}
+No passo 7, $A_1$ tem 2 registros e $A_2$, 1: sai o maior. Depois, $A_1 = \langle 3, 1 \rangle$
+é ordenado pela chamada recursiva: $\langle 1, 3, 4, 5, 6, 7, 10 \rangle$.
+:::
+
+## A simulação em C
+
+::: {.alto}
+```{.c .executavel entrada="5 3 10 6 1 7 4"}
+/* Simulacao do quicksort externo
+   Baseado nos livros de Ziviani, Szwarcfiter e Veloso */
+#include <stdio.h>
+#include <limits.h>
+
+#define TAMARQ 10                  /* registros do arquivo */
+#define TAMAREA 3                  /* registros da area */
+
+typedef struct {
+    int k;                         /* a chave */
+} treg;
+
+treg arquivo[TAMARQ];              /* numa versao real: FILE *arq */
+
+/* leitura direta do registro da posicao p */
+treg ledireto(int p) {
+    return arquivo[p];
+    /* num arquivo real:
+       treg r;
+       fseek(arq, p * sizeof(treg), SEEK_SET);
+       fread(&r, sizeof(treg), 1, arq);
+       return r; */
+}
+
+/* escrita direta do registro r na posicao p */
+void escrevedireto(int p, treg r) {
+    arquivo[p] = r;
+    /* num arquivo real:
+       fseek(arq, p * sizeof(treg), SEEK_SET);
+       fwrite(&r, sizeof(treg), 1, arq); */
+}
+
+/* ordena a[0..n-1] na memoria principal, por selecao */
+void ordenaarea(treg a[], int n) {
+    int x, y, menor;
+    treg t;
+    for (x = 0; x < n - 1; x++) {
+        menor = x;
+        for (y = x + 1; y < n; y++)
+            if (a[y].k < a[menor].k)
+                menor = y;
+        t = a[x];
+        a[x] = a[menor];
+        a[menor] = t;
+    }
+}
+
+void mostravetor(char *s, treg v[], int ini, int fim) {
+    int i;
+    printf("%-10s", s);
+    for (i = ini; i < fim; i++)
+        printf(" %3d", v[i].k);
+    printf("\n");
+}
+
+void quicksortexterno(int a, int b) {
+    int i, j, Li, Ls, Ei, Es, nArea, Linf, Lsup;
+    treg r, area[TAMAREA];
+    while (b > a) {
+        Li = Ei = a;
+        Ls = Es = b;
+        nArea = 0;
+        Linf = INT_MIN;
+        Lsup = INT_MAX;
+        i = a - 1;
+        j = b + 1;
+        while (Ls >= Li) {         /* particao */
+            if (Li - Ei < Es - Ls) /* le do lado mais proximo */
+                r = ledireto(Li++);
+            else
+                r = ledireto(Ls--);
+            if (nArea < TAMAREA) { /* ha espaco na area */
+                area[nArea++] = r;
+                ordenaarea(area, nArea);
+            } else if (r.k > area[TAMAREA - 1].k) {
+                if (r.k > Lsup)    /* maior que todos: vai para A2 */
+                    j = Es;
+                else
+                    Lsup = r.k;
+                escrevedireto(Es--, r);
+            } else if (r.k < area[0].k) {
+                if (r.k < Linf)    /* menor que todos: vai para A1 */
+                    i = Ei;
+                else
+                    Linf = r.k;
+                escrevedireto(Ei++, r);
+            } else if (Ei - a < b - Es) {
+                escrevedireto(Ei++, area[0]);  /* sai o menor */
+                Linf = area[0].k;
+                area[0] = r;
+                ordenaarea(area, TAMAREA);
+            } else {
+                escrevedireto(Es--, area[TAMAREA - 1]); /* o maior */
+                Lsup = area[TAMAREA - 1].k;
+                area[TAMAREA - 1] = r;
+                ordenaarea(area, TAMAREA);
+            }
+            printf("Li=%d Ei=%d Ls=%d Es=%d i=%d j=%d\n",
+                   Li, Ei, Ls, Es, i, j);
+            mostravetor("  area", area, 0, nArea);
+            mostravetor("  arquivo", arquivo, a, b + 1);
+        }
+        while (nArea > 0)          /* descarrega a area */
+            escrevedireto(Es--, area[--nArea]);
+        mostravetor("particao", arquivo, a, b + 1);
+        printf("\n");
+        if (i - a < b - j) {       /* o subarquivo menor primeiro */
+            quicksortexterno(a, i);
+            a = j;
+        } else {
+            quicksortexterno(j, b);
+            b = i;
+        }
+    }
+}
+
+int main(void) {
+    int n = 0;
+    while (n < TAMARQ && scanf("%d", &arquivo[n].k) == 1)
+        n++;
+    quicksortexterno(0, n - 1);
+    mostravetor("final", arquivo, 0, n);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+O arquivo é o vetor `arquivo`, e a *Area*, o vetor `area`, mantido em ordem. Compare a saída com
+a tabela; mude `TAMAREA` e os dados (até 10 registros).
+:::
+
+## Exercícios
+
+1. Mostre, passo a passo, $\langle 21, 32, 45, 12, 8, 57 \rangle$ na bolha, na seleção e na
+   inserção. Quantas comparações e trocas cada método faz?
+2. Por que a seleção não é estável? Dê um exemplo com três elementos, dois com a mesma chave.
+3. Mostre as partições de $\langle 16, 22, 18, 25, 12, 20, 17 \rangle$ no *quicksort* de
+   Wirth e no de Cormen. Para qual entrada cada versão tem o seu pior caso?
+4. Monte o *heap* do mesmo vetor e mostre-o depois de cada troca da segunda fase.
+5. Quantas comparações, no máximo, a busca binária faz num vetor de 1000 elementos? E de
+   1023? E de 1024?
+6. Refaça a intercalação balanceada com memória de quatro registros e quatro fitas de
+   entrada. Quantas passadas são necessárias?
+
+## Experimente aqui
+
+::: {.simulador tipo="ordenacao" controles="completo"}
+Digite o vetor, escolha o método e clique em Ordenar; **Aleatório** gera 8 valores. Compare
+comparações e trocas dos métodos para a mesma entrada.
+:::

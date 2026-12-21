@@ -1,0 +1,562 @@
+---
+title: "Filas"
+subtitle: "Estruturas de Dados · Aula 4"
+---
+
+## Objetivos da aula
+
+- Entender a política de acesso **FIFO** e as operações de uma **fila**
+- Implementar a fila como **TAD** em C, num **vetor circular**, acompanhando os índices
+  a cada operação
+- Usar a fila para **repartir o processador** entre vários programas
+- Usar a fila no **preenchimento de regiões** de uma imagem e entender a **busca em
+  largura**
+
+::: {.nota}
+Material completo: [Capítulo 4 do livro](https://luizedsilva.github.io/livro-ed/chapters/4-filas.html)
+:::
+
+## Quem chega primeiro
+
+- Três documentos enviados à impressora saem **na ordem** em que foram enviados.
+- Pedidos a um servidor da web, pacotes num roteador, mensagens para um programa: a
+  mesma regra.
+
+. . .
+
+- **Quem chega primeiro é atendido primeiro**: a fila do banco.
+- As pessoas entram no **fim** e saem pelo **começo**.
+- O contrário da **pilha**, em que o último a entrar é o primeiro a sair.
+
+# O que é uma fila {background-color="#16343a"}
+
+## Fila
+
+:::: {.columns}
+::: {.column width="30%"}
+![](images/fila.png){width="70%"}
+:::
+::: {.column width="70%"}
+Uma **fila** (*queue*) é uma sequência de elementos em que as inserções são feitas
+numa extremidade, o **fim**, e as remoções na outra, o **começo**.
+
+::: {.fragment}
+
+- O primeiro que entra é o primeiro que sai: ***First-In-First-Out***, ou **FIFO**.
+- Na figura, o 3 entra pelo fim, enquanto o 2, que estava no começo, sai.
+:::
+:::
+::::
+
+## O tipo abstrato de dados fila
+
+1. `iniciafila(f)`: deixa a fila `f` vazia;
+2. `inserefila(f, v)` (*enqueue*): insere `v` no **fim**;
+3. `retirafila(f)` (*dequeue*): retira o valor do **começo** e o devolve;
+4. `filavazia(f)`: diz se a fila está vazia.
+
+. . .
+
+- Operações quase iguais às da pilha, mas com **ordens opostas**.
+- 1, 2 e 3 entram nessa ordem: a pilha devolve 3, 2, 1; a fila, 1, 2, 3.
+- A pilha **inverte** a ordem de chegada; a fila a **preserva**.
+
+# A fila circular {background-color="#16343a"}
+
+## Duas ideias que não funcionam bem
+
+A fila mexe nas **duas** extremidades do vetor.
+
+. . .
+
+- **Começo sempre na posição 0**, como a base da pilha.
+- Cada retirada **desloca** todos os restantes: numa fila de mil, retirar custa mil cópias.
+
+. . .
+
+- **Dois índices**, começo e fim, que avançam a cada retirada e inserção.
+- Nada é deslocado, mas a fila **"anda"** pelo vetor.
+- Num vetor de 6 posições, depois de inserir 6 e retirar 5, sobra um elemento na posição
+  5, e **não cabe mais nada**, com as posições de 0 a 4 livres.
+
+## O vetor circular
+
+- Depois da última posição, vem a **primeira**.
+- Para avançar um índice, em vez de `fim + 1`: `(fim + 1) % TAMFILA`, que dá 0 quando
+  chega a `TAMFILA`.
+- As posições liberadas no início do vetor são **reaproveitadas** pelas inserções
+  seguintes.
+
+## O registro `fila`
+
+::: {.oculto}
+```{.c #fila}
+#include <stdio.h>
+
+#define TAMFILA 100
+
+typedef struct {
+    int com;                     /* indice do primeiro elemento */
+    int fim;                     /* indice do ultimo elemento */
+    int tam;                     /* numero de elementos */
+    int elem[TAMFILA];
+} fila;
+
+void iniciafila(fila *f) {
+    f->com = 0;
+    f->fim = -1;
+    f->tam = 0;
+}
+
+int filavazia(fila *f) {
+    return f->tam == 0;
+}
+
+int filacheia(fila *f) {
+    return f->tam == TAMFILA;
+}
+
+void inserefila(fila *f, int v) {
+    if (filacheia(f))
+        printf("FILA CHEIA!\n");
+    else {
+        f->fim = (f->fim + 1) % TAMFILA;    /* avanco circular */
+        f->elem[f->fim] = v;
+        f->tam++;
+    }
+}
+
+int retirafila(fila *f) {
+    int v;
+    if (filavazia(f)) {
+        printf("FILA VAZIA!\n");
+        return 0;
+    }
+    v = f->elem[f->com];
+    f->com = (f->com + 1) % TAMFILA;        /* avanco circular */
+    f->tam--;
+    return v;
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+#define TAMFILA 100
+
+typedef struct {
+    int com;    /* indice do primeiro */
+    int fim;    /* indice do ultimo */
+    int tam;    /* numero de elementos */
+    int elem[TAMFILA];
+} fila;
+
+void iniciafila(fila *f) {
+    f->com = 0;
+    f->fim = -1;
+    f->tam = 0;
+}
+int filavazia(fila *f) {
+    return f->tam == 0;
+}
+```
+:::
+::: {.column width="50%"}
+- `com`: o índice do **começo**, de onde sai o próximo elemento;
+- `fim`: o índice do **fim**, onde está o último inserido;
+- `tam`: o **número** de elementos na fila;
+- `elem`: o vetor que guarda os elementos.
+
+::: {.fragment}
+
+- `filacheia` compara `tam` com `TAMFILA`.
+:::
+:::
+::::
+
+## Inserir e retirar
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+void inserefila(fila *f, int v) {
+    if (filacheia(f))
+        printf("FILA CHEIA!\n");
+    else {
+        f->fim = (f->fim + 1) % TAMFILA;
+        f->elem[f->fim] = v;
+        f->tam++;
+    }
+}
+```
+:::
+::: {.column width="50%"}
+```c
+int retirafila(fila *f) {
+    int v;
+    if (filavazia(f)) {
+        printf("FILA VAZIA!\n");
+        return 0;
+    }
+    v = f->elem[f->com];
+    f->com = (f->com + 1) % TAMFILA;
+    f->tam--;
+    return v;
+}
+```
+:::
+::::
+
+::: {.nota}
+Nas duas, o índice avança **circularmente**: `(indice + 1) % TAMFILA`.
+:::
+
+## O que cada operação faz
+
+- `iniciafila`: começo em 0, fim "antes" dele, em $-1$, e tamanho 0.
+- `inserefila`: se há espaço, **avança o fim** circularmente, guarda o valor e aumenta
+  o tamanho.
+- `retirafila`: se há elementos, guarda o do começo, **avança o começo**
+  circularmente, diminui o tamanho e o devolve.
+- Todas levam **tempo constante**.
+
+. . .
+
+Para que serve `tam`?
+
+- Numa fila **cheia**, o fim está logo **antes** do começo, como numa fila **vazia**.
+- Só com os dois índices, as duas situações seriam **indistinguíveis**.
+- Outra solução: dispensar `tam` e deixar sempre **uma posição vazia**.
+
+## Os índices a cada operação
+
+| Operação            | `com` | `fim` | `tam` | `elem[0..3]`   | Devolve |
+|---------------------|:-----:|:-----:|:-----:|----------------|:-------:|
+| `iniciafila(&f)`    | 0     | $-1$  | 0     |                |         |
+| `inserefila(&f, 5)` | 0     | 0     | 1     | 5              |         |
+| `inserefila(&f, 9)` | 0     | 1     | 2     | 5 9            |         |
+| `inserefila(&f, 2)` | 0     | 2     | 3     | 5 9 2          |         |
+| `retirafila(&f)`    | 1     | 2     | 2     | (5) 9 2        | 5       |
+| `retirafila(&f)`    | 2     | 2     | 1     | (5 9) 2        | 9       |
+| `inserefila(&f, 7)` | 2     | 3     | 2     | (5 9) 2 7      |         |
+| `inserefila(&f, 4)` | 2     | 0     | 3     | 4 (9) 2 7      |         |
+
+::: {.nota}
+Na última linha, $(3 + 1) \bmod 4 = 0$: o 4 vai para a posição 0. A fila é 2, 7, 4.
+:::
+
+## A fila circular passo a passo
+
+::: {.simulador tipo="fila" tamanho="6" roteiro="iniciar; inserir 10 20 30 40; retirar 3; inserir 50 60 70"}
+Num vetor de 6 posições, a inserção de 70 volta à posição 0, liberada pelas retiradas.
+:::
+
+# Repartir o processador {background-color="#16343a"}
+
+## Alternância circular
+
+- Um computador executa dezenas de programas "ao mesmo tempo". Com um só processador,
+  é uma **ilusão**.
+- O sistema operacional deixa cada programa executar por um curto intervalo, o
+  ***quantum***, e passa para o seguinte.
+
+. . .
+
+**Alternância circular** (*round-robin*), com uma fila de programas prontos:
+
+- o primeiro da fila sai e executa durante um *quantum*;
+- se terminar, sai do sistema; se não, volta para o **fim** da fila;
+- ninguém fura a fila: nenhum programa **espera para sempre**.
+
+## Simulando a alternância
+
+::: {.alto}
+```{.c .executavel inclui="fila" entrada="3\neditor 5\ncompilador 8\nnavegador 2\nmusica 4"}
+//... incluir aqui as declaracoes e funcoes de fila
+#define MAXPROC 20
+
+int main(void) {
+    char nome[MAXPROC][20];
+    int resta[MAXPROC];          /* tempo que falta a cada processo */
+    int n = 0, q, p, fatia, relogio = 0;
+    fila prontos;
+
+    scanf("%d", &q);             /* o quantum */
+    iniciafila(&prontos);
+    while (n < MAXPROC && scanf("%19s %d", nome[n], &resta[n]) == 2) {
+        inserefila(&prontos, n);
+        n++;
+    }
+    while (!filavazia(&prontos)) {
+        p = retirafila(&prontos);
+        fatia = resta[p] < q ? resta[p] : q;
+        printf("%3d-%3d  %s", relogio, relogio + fatia, nome[p]);
+        relogio += fatia;
+        resta[p] -= fatia;
+        if (resta[p] > 0) {
+            printf("  (faltam %d)\n", resta[p]);
+            inserefila(&prontos, p);      /* volta para o fim */
+        } else
+            printf("  terminou\n");
+    }
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+A fila guarda o **índice** de cada programa nos vetores `nome` e `resta`, e não o programa.
+:::
+
+## O tamanho do *quantum*
+
+Com *quantum* 3:
+
+- o editor executa de 0 a 3 e volta para o fim com 2 unidades por fazer;
+- o compilador executa de 3 a 6;
+- o navegador, que precisava de 2, termina no instante 8;
+- ...até o compilador terminar no instante 19.
+
+. . .
+
+- *Quantum* **pequeno**: sistema mais ágil, mas cada troca de programa **custa tempo**.
+- *Quantum* **grande**: o rodízio vira uma fila comum, e um programa longo **atrasa**
+  todos os outros.
+
+# Preenchimento de regiões {background-color="#16343a"}
+
+## O balde de tinta
+
+:::: {.columns}
+::: {.column width="35%"}
+![](images/vizinhanca.png){width="90%"}
+:::
+::: {.column width="65%"}
+- O "balde de tinta" pinta, com um clique, toda a região em volta do ponto: o
+  **preenchimento de regiões** (*flood fill*).
+- Uma **região** é um conjunto de pontos com a **mesma cor**, ligados entre si.
+
+::: {.fragment}
+
+- $(x, y)$ e $(w, z)$ são **4-vizinhos** se $|x - w| + |y - z| = 1$: um está à direita,
+  à esquerda, acima ou abaixo do outro.
+:::
+:::
+::::
+
+## O algoritmo
+
+Para pintar com a cor $c_1$ a região do ponto $p$, cuja cor é $c_0$:
+
+1. pinte $p$ com $c_1$ e insira-o numa fila vazia;
+2. enquanto a fila não estiver vazia:
+    a. retire um ponto $p$ da fila;
+    b. para cada vizinho $q$ de $p$ **dentro da imagem** e com a cor $c_0$, pinte $q$
+       com $c_1$ e insira-o na fila.
+
+. . .
+
+- Cada ponto pintado entra na fila para que, mais tarde, os **seus vizinhos** sejam
+  examinados.
+- Um ponto **nunca entra duas vezes**: é pintado ao entrar e deixa de ter a cor $c_0$.
+- A fila nunca guarda mais pontos que a região, e o algoritmo **sempre termina**.
+
+## A função `colorir`
+
+::: {.oculto}
+```{.c #fila-colorir}
+#define W 20                     /* largura e altura da imagem */
+
+int imagem[W * W] = {
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,1,1,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,
+    0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,1,0,0,
+    0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1,0,0,
+    0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,
+    0,0,0,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,0,0,
+    0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,
+    0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+    0,0,0,0,0,1,1,1,1,1,0,0,0,0,1,1,1,1,0,0,
+    0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+    0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,
+    0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,0,0,0,
+    0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,
+    0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,
+    0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,0,0,0,0,1,1,1,1,1,1,1,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+
+void mostraimagem(int *img) {
+    char cor[] = " *o.#";               /* um caractere por cor */
+    int i, j;
+    for (i = 0; i < W; i++) {
+        for (j = 0; j < W; j++)
+            putchar(cor[img[i * W + j]]);
+        printf("|\n");
+    }
+}
+
+/* pinta com c1 a regiao do ponto (i, j); devolve quantos pontos
+   foram pintados */
+int colorir(int *img, int i, int j, int c1) {
+    int inc[4][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
+    int c0 = img[i * W + j], x, ni, nj, n = 1;
+    fila f;
+
+    if (c0 == c1)
+        return 0;                       /* nada a fazer */
+    iniciafila(&f);
+    img[i * W + j] = c1;
+    inserefila(&f, i);
+    inserefila(&f, j);
+    while (!filavazia(&f)) {
+        i = retirafila(&f);
+        j = retirafila(&f);
+        for (x = 0; x < 4; x++) {       /* para cada vizinho */
+            ni = i + inc[x][0];
+            nj = j + inc[x][1];
+            if (ni >= 0 && ni < W && nj >= 0 && nj < W
+                && img[ni * W + nj] == c0) {
+                img[ni * W + nj] = c1;
+                inserefila(&f, ni);
+                inserefila(&f, nj);
+                n++;
+            }
+        }
+    }
+    return n;
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="58%"}
+```c
+int colorir(int *img, int i, int j, int c1) {
+    int inc[4][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
+    int c0 = img[i * W + j], x, ni, nj, n = 1;
+    fila f;
+
+    if (c0 == c1)
+        return 0;                 /* nada a fazer */
+    iniciafila(&f);
+    img[i * W + j] = c1;
+    inserefila(&f, i);
+    inserefila(&f, j);
+    ...
+```
+:::
+::: {.column width="42%"}
+- A imagem $20 \times 20$ fica num vetor, por linhas: o ponto $(i, j)$ está em `i*W + j`.
+- Cada ponto entra na fila como **dois inteiros**: a linha e, depois, a coluna.
+- Se a região já tem a cor $c_1$, não há nada a fazer.
+:::
+::::
+
+## O laço de `colorir`
+
+:::: {.columns}
+::: {.column width="58%"}
+```c
+    while (!filavazia(&f)) {
+        i = retirafila(&f);
+        j = retirafila(&f);
+        for (x = 0; x < 4; x++) {  /* cada vizinho */
+            ni = i + inc[x][0];
+            nj = j + inc[x][1];
+            if (ni >= 0 && ni < W && nj >= 0 && nj < W
+                && img[ni * W + nj] == c0) {
+                img[ni * W + nj] = c1;
+                inserefila(&f, ni);
+                inserefila(&f, nj);
+                n++;
+            }
+        }
+    }
+    return n;
+}
+```
+:::
+::: {.column width="42%"}
+- A linha e a coluna **saem** da fila na mesma ordem em que entraram.
+- `inc` guarda o deslocamento até cada vizinho: direita, baixo, esquerda e cima.
+- Antes de examinar um vizinho, verifica se ele está **dentro da imagem**.
+- Devolve quantos pontos foram pintados.
+:::
+::::
+
+## Pintando a figura e o fundo
+
+::: {.baixo}
+```{.c .executavel inclui="fila fila-colorir" entrada="4 4 3\n0 0 2"}
+//... incluir aqui a fila, a imagem e a funcao colorir
+int main(void) {
+    int i, j, c, n;
+
+    while (scanf("%d %d %d", &i, &j, &c) == 3) {
+        n = colorir(imagem, i, j, c);
+        printf("colorir(%d, %d) com a cor %d: %d pontos\n",
+               i, j, c, n);
+    }
+    mostraimagem(imagem);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+A figura, de asteriscos, é pintada com a cor 3 (`.`) a partir de $(4, 4)$; depois, o
+fundo, com a cor 2 (`o`), a partir de $(0, 0)$.
+:::
+
+## `colorir` passo a passo
+
+::: {.simulador tipo="colorir" valores="4 4 4" controles="completo"}
+Borda vermelha: saiu da fila; verde: acaba de entrar. Depois, escolha outra cor e
+clique num ponto.
+:::
+
+## Ondas e distâncias
+
+- A fila atende os pontos na ordem em que entraram: primeiro os vizinhos do ponto
+  inicial, depois os vizinhos deles...
+- A pintura se espalha em **ondas**: a onda $k$ são os pontos a $k$ passos do inicial.
+
+. . .
+
+- Percorrer em camadas cada vez mais distantes é a **busca em largura**, e é a **fila**
+  que a produz.
+- Guardando o número da onda de cada ponto, obtém-se a **menor distância** até ele:
+  o caminho mais curto num mapa de jogo.
+
+. . .
+
+- Com uma **pilha** no lugar da fila, a região também é toda pintada, mas a pintura
+  avança **como uma cobra**, e o número de passos deixa de ser a distância.
+- O percurso de uma árvore **nível a nível** também é uma busca em largura.
+
+## Exercícios
+
+1. Mostre os índices e o vetor de uma fila circular com `TAMFILA` 4 depois de: inserir
+   10, 20 e 30, retirar duas vezes, inserir 40, 50, 60 e 70.
+2. Implemente a fila circular **sem** o campo `tam`, deixando uma posição vazia. Quais
+   são as condições de fila vazia e cheia?
+3. 1, 2 e 3 entram numa pilha, intercalando inserções e remoções. Em que ordens podem
+   sair? Qual é impossível? E numa fila?
+4. Implemente uma **fila dupla** (*deque*) circular, com inserção e retirada nas duas
+   extremidades. Mostre que ela serve de pilha e de fila.
+5. Na alternância circular, mostre o instante de término de cada programa e a média,
+   com *quanta* 1, 2, 4 e 8.
+6. Troque a fila de `colorir` por uma pilha. Compare a ordem em que os pontos são
+   pintados e o maior número de pontos guardados ao mesmo tempo.
+
+## Experimente aqui
+
+::: {.simulador tipo="fila" tamanho="5" valores="8 3" controles="completo"}
+Insira e retire valores e veja `com` e `fim` darem a **volta** no vetor; tente encher e
+esvaziar a fila.
+:::

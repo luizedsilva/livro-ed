@@ -1,0 +1,672 @@
+---
+title: "Matrizes"
+subtitle: "Estruturas de Dados · Aula 2"
+---
+
+## Objetivos da aula
+
+- **Declarar**, **percorrer** e **passar como parâmetro** matrizes em C
+- Entender como uma matriz é guardada na memória, na forma de um **vetor**
+- Deduzir as fórmulas de **representação linear** de matrizes
+- Representar **matrizes especiais** (diagonal, triangular, simétrica, tridiagonal e
+  esparsa) guardando só os elementos relevantes, como **tipos abstratos de dados**
+
+::: {.nota}
+Material completo: [Capítulo 2 do livro](https://luizedsilva.github.io/livro-ed/chapters/2-matrizes.html)
+:::
+
+## Uma tabela de distâncias
+
+|                 | Alfenas | Varginha | Três Corações | Lavras | Poços de Caldas |
+|:----------------|--------:|---------:|--------------:|-------:|----------------:|
+| Alfenas         |       0 |       80 |           105 |    135 |             115 |
+| Varginha        |      80 |        0 |            30 |     90 |             190 |
+| Três Corações   |     105 |       30 |             0 |     75 |             210 |
+| Lavras          |     135 |       90 |            75 |      0 |             250 |
+| Poços de Caldas |     115 |      190 |           210 |    250 |               0 |
+
+. . .
+
+- A pergunta aqui não é somar ou multiplicar: é **como guardar** os valores na memória e
+  **como recuperá-los**.
+- De Alfenas a Lavras é o mesmo que de Lavras a Alfenas: **precisa guardar duas vezes?**
+
+# Matrizes em C {background-color="#16343a"}
+
+## A tabela em C
+
+::: {.alto}
+```{.c .executavel}
+#include <stdio.h>
+
+#define N 5
+
+int main(void) {
+    char *cidade[N] = {"Alfenas", "Varginha", "Tres Coracoes",
+                       "Lavras", "Pocos de Caldas"};
+    int dist[N][N] = {{  0,  80, 105, 135, 115},
+                      { 80,   0,  30,  90, 190},
+                      {105,  30,   0,  75, 210},
+                      {135,  90,  75,   0, 250},
+                      {115, 190, 210, 250,   0}};
+    int i, j;
+
+    printf("%16s", "");
+    for (j = 0; j < N; j++)
+        printf("%5.4s", cidade[j]);    /* 4 primeiras letras */
+    printf("\n");
+    for (i = 0; i < N; i++) {
+        printf("%-16s", cidade[i]);
+        for (j = 0; j < N; j++)
+            printf("%5d", dist[i][j]);
+        printf("\n");
+    }
+    printf("De %s a %s: %d km\n", cidade[3], cidade[4], dist[3][4]);
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+O elemento da linha $i$, coluna $j$, é `dist[i][j]`; os índices começam em 0.
+:::
+
+## Mais dimensões
+
+- Dois índices: matriz **bidimensional**; o vetor é uma matriz **unidimensional**.
+- Temperatura de hora em hora: matriz **tridimensional** `float temp[12][31][24]`,
+  indexada por mês, dia e hora.
+- Várias estações meteorológicas: uma **quarta** dimensão.
+
+. . .
+
+- Em Pascal, escolhe-se a faixa de cada índice: `array [1..12, 1..31] of real`.
+- Em C, C++ e Java, declara-se só o **tamanho** de cada dimensão, e os índices
+  **sempre começam em 0**.
+
+# Representação linear {background-color="#16343a"}
+
+## Toda matriz é um vetor
+
+- A memória é uma longa sequência de bytes, cada um com um **único endereço**.
+- O compilador reserva posições **consecutivas** e traduz `m[i][j]` num **único
+  deslocamento** a partir do início.
+
+. . .
+
+- C guarda a matriz **por linhas**: a linha 0, depois a linha 1, e assim por diante.
+- Antes da linha $i$ há $i$ linhas completas, com $i \cdot C$ elementos:
+
+$$
+k = i \cdot C + j
+$$
+
+. . .
+
+- O número de **linhas** não aparece: basta saber quantas **colunas** a matriz tem.
+
+## Conferindo a fórmula
+
+::: {.alto}
+```{.c .executavel}
+#include <stdio.h>
+
+#define L 3
+#define C 4
+
+void mostra(int m[][C], int linhas) {
+    int i, j;
+    for (i = 0; i < linhas; i++) {
+        for (j = 0; j < C; j++)
+            printf("%4d", m[i][j]);
+        printf("\n");
+    }
+}
+
+int main(void) {
+    int m[L][C] = {{12, 13, 14, 15},
+                   {23, 24, 35, 54},
+                   {45, 34, 78, 65}};
+    int *v = &m[0][0];             /* a matriz vista como vetor */
+    int i, j;
+
+    mostra(m, L);
+    for (i = 0; i < L; i++)
+        for (j = 0; j < C; j++)
+            printf("m[%d][%d] = %2d: posicao %2d, v[%2d] = %2d\n",
+                   i, j, m[i][j], (int) (&m[i][j] - v),
+                   i * C + j, v[i * C + j]);
+    return 0;
+}
+```
+:::
+
+## A matriz e o vetor, passo a passo
+
+::: {.simulador tipo="matriz" modo="linear" tamanho="3 4" valores="12 13 14 15 23 24 35 54 45 34 78 65"}
+A cada passo, `m[i][j]` é ligado à posição `i*4 + j` do vetor.
+:::
+
+## Consequências da fórmula
+
+- Ao passar uma matriz para uma função, o parâmetro pode omitir o número de linhas,
+  mas **não o de colunas**: `int m[][C]`.
+- A função precisa de $C$ para achar `m[i][j]`; as linhas só dizem onde parar.
+
+. . .
+
+- Índices a partir de $i_0$ e $j_0$ (Pascal): $k = (i - i_0) \cdot C + (j - j_0)$.
+- $L$ linhas, $C$ colunas e $P$ planos: $k = i \cdot C \cdot P + j \cdot P + l$.
+
+. . .
+
+- Fortran, MATLAB e R guardam **por colunas**: $k = j \cdot L + i$.
+- Percorrer a matriz **na ordem da memória** (em C, linha a linha) aproveita melhor a
+  **memória cache**.
+
+# Matrizes especiais {background-color="#16343a"}
+
+## Guardar só o relevante
+
+- Em muitas matrizes, boa parte dos elementos é **previsível**: zero, ou igual a outro
+  já guardado.
+- Guardam-se só os elementos **relevantes** num vetor; os demais são **calculados**.
+
+. . .
+
+Cada representação é um **tipo abstrato de dados**, com duas operações:
+
+- `consulta(M, i, j)`: devolve o elemento, como a expressão `M[i][j]`;
+- `atribui(M, i, j, v)`: muda o elemento, como `M[i][j] = v`.
+
+. . .
+
+O programa que usa a matriz só chama essas operações: a economia é **invisível**.
+
+## Matriz diagonal
+
+::: {.oculto}
+```{.c #mat-diagonal}
+#include <stdio.h>
+
+#define N 3
+
+typedef struct {
+    int d[N];                    /* so a diagonal principal */
+} matdiag;
+
+int valido(int i, int j) {
+    return i >= 0 && i < N && j >= 0 && j < N;
+}
+
+/* corresponde a expressao M[i][j] na matriz completa */
+int consulta(matdiag *M, int i, int j) {
+    if (!valido(i, j)) {
+        printf("Indices invalidos!\n");
+        return 0;
+    }
+    return i == j ? M->d[i] : 0;
+}
+
+/* corresponde a atribuicao M[i][j] = v na matriz completa */
+void atribui(matdiag *M, int i, int j, int v) {
+    if (!valido(i, j))
+        printf("Indices invalidos!\n");
+    else if (i == j)
+        M->d[i] = v;
+    else if (v != 0)
+        printf("Fora da diagonal, so o valor 0 e aceito!\n");
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="62%"}
+```c
+typedef struct {
+    int d[N];       /* so a diagonal principal */
+} matdiag;
+int consulta(matdiag *M, int i, int j) {
+    if (!valido(i, j)) {
+        printf("Indices invalidos!\n");
+        return 0;
+    }
+    return i == j ? M->d[i] : 0;
+}
+void atribui(matdiag *M, int i, int j, int v) {
+    if (!valido(i, j))
+        printf("Indices invalidos!\n");
+    else if (i == j)
+        M->d[i] = v;
+    else if (v != 0)
+        printf("Fora da diagonal, so o valor 0 e aceito!\n");
+}
+```
+:::
+::: {.column width="38%"}
+- Só $M[i][i]$ pode ser diferente de zero.
+- Um vetor $d$ de $N$ posições, em vez de $N^2$.
+- As operações recebem um **ponteiro** para o registro.
+
+::: {.fragment}
+
+- `consulta` devolve 0 fora da diagonal, **sem consultar** o vetor.
+- `atribui` **recusa** um valor não nulo fora da diagonal.
+:::
+:::
+::::
+
+## A matriz diagonal em uso
+
+::: {.alto}
+```{.c .executavel inclui="mat-diagonal" entrada="5 7 9"}
+//... incluir aqui o tipo matdiag e as suas operacoes
+int main(void) {
+    matdiag M;
+    int i, j, x;
+
+    for (i = 0; i < N; i++) {
+        scanf("%d", &x);
+        atribui(&M, i, i, x);
+    }
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++)
+            printf("%4d", consulta(&M, i, j));
+        printf("\n");
+    }
+    atribui(&M, 0, 2, 4);
+    printf("%d bytes, em vez de %d\n", (int) sizeof(M),
+           (int) (N * N * sizeof(int)));
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+Lê só a diagonal, mas mostra a matriz completa; o 4 em $[0][2]$ é recusado.
+:::
+
+## Matriz diagonal passo a passo
+
+::: {.simulador tipo="matriz" modo="diagonal" tamanho="3" valores="5 7 9"}
+Os elementos guardados estão em azul; para os demais, em cinza, `consulta` devolve 0.
+:::
+
+## Matriz triangular
+
+- **Triangular inferior**: $M[i][j] = 0$ se $i < j$; **superior**: $M[i][j] = 0$ se $i > j$.
+- Na inferior, a linha $i$ tem $i + 1$ elementos relevantes:
+  $1 + 2 + \cdots + N = \frac{N (N + 1)}{2}$, pouco mais da metade de $N^2$.
+
+. . .
+
+- Linha por linha num vetor $T$: antes da linha $i$ há $1 + 2 + \cdots + i = i(i+1)/2$
+  elementos, e o da coluna $j$ é o $j$-ésimo depois deles:
+
+$$
+M[i][j] = T\left[ \frac{i (i + 1)}{2} + j \right], \quad i \geq j
+$$
+
+- Para $i < j$, a consulta devolve 0 sem consultar o vetor.
+
+## Matriz triangular passo a passo
+
+::: {.simulador tipo="matriz" modo="triangular" tamanho="4"}
+Uma triangular inferior $4 \times 4$ num vetor de 10 posições.
+:::
+
+## Matriz simétrica
+
+::: {.oculto}
+```{.c #mat-simetrica}
+#include <stdio.h>
+
+#define N 5
+
+typedef struct {
+    int t[N * (N + 1) / 2];      /* triangulo inferior, por linha */
+} matsim;
+
+/* posicao de M[i][j] no vetor t; pede 0 <= i, j < N */
+int posicao(int i, int j) {
+    int aux;
+    if (i < j) {                 /* acima da diagonal: usa M[j][i] */
+        aux = i;
+        i = j;
+        j = aux;
+    }
+    return i * (i + 1) / 2 + j;
+}
+
+int consulta(matsim *M, int i, int j) {
+    return M->t[posicao(i, j)];
+}
+
+void atribui(matsim *M, int i, int j, int v) {
+    M->t[posicao(i, j)] = v;     /* vale tambem para M[j][i] */
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="58%"}
+```c
+typedef struct {
+    int t[N * (N + 1) / 2];  /* triangulo inferior */
+} matsim;
+int posicao(int i, int j) {
+    int aux;
+    if (i < j) {         /* acima da diagonal: M[j][i] */
+        aux = i;
+        i = j;
+        j = aux;
+    }
+    return i * (i + 1) / 2 + j;
+}
+int consulta(matsim *M, int i, int j) {
+    return M->t[posicao(i, j)];
+}
+void atribui(matsim *M, int i, int j, int v) {
+    M->t[posicao(i, j)] = v;  /* e M[j][i] */
+}
+```
+:::
+::: {.column width="42%"}
+- $M[i][j] = M[j][i]$: a tabela de distâncias é simétrica.
+- Guarda-se o **triângulo inferior**, com a diagonal.
+- Acima da diagonal, consulta-se o **simétrico** $M[j][i]$.
+
+::: {.fragment}
+
+- $[i][j]$ e $[j][i]$ são a **mesma** posição do vetor.
+- Uma atribuição muda as duas: a matriz **nunca deixa** de ser simétrica.
+:::
+:::
+::::
+
+## A tabela de distâncias em 15 posições
+
+::: {.alto}
+```{.c .executavel inclui="mat-simetrica" entrada="1 0 80\n2 0 105\n3 0 135\n4 0 115\n2 1 30\n1 3 90\n1 4 190\n3 2 75\n2 4 210\n4 3 250"}
+//... incluir aqui o tipo matsim e as suas operacoes
+int main(void) {
+    matsim D;
+    int i, j, km;
+
+    for (i = 0; i < N; i++)
+        atribui(&D, i, i, 0);
+    while (scanf("%d %d %d", &i, &j, &km) == 3)
+        atribui(&D, i, j, km);
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++)
+            printf("%5d", consulta(&D, i, j));
+        printf("\n");
+    }
+    printf("vetor:");
+    for (i = 0; i < N * (N + 1) / 2; i++)
+        printf(" %d", D.t[i]);
+    printf("\n%d bytes, em vez de %d\n", (int) sizeof(D),
+           (int) (N * N * sizeof(int)));
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+A entrada `1 3 90`, acima da diagonal, vai para a mesma posição que `3 1 90`.
+:::
+
+## Matriz simétrica passo a passo
+
+::: {.simulador tipo="matriz" modo="simetrica" tamanho="5" valores="0 80 0 105 30 0 135 90 75 0 115 190 210 250 0"}
+Acima da diagonal (azul claro), a consulta é desviada para o elemento simétrico.
+:::
+
+## Matriz tridiagonal
+
+- $M[i][j] = 0$ sempre que $|i - j| > 1$: *splines*, calor numa barra.
+- Primeira e última linhas com 2 elementos, as outras com 3: $3N - 2$ no total.
+
+. . .
+
+- Antes da linha $i \geq 1$ há $3i - 1$ elementos, e $M[i][i-1]$ está na posição $3i - 1$:
+
+$$
+M[i][j] = T[3i - 1 + j - (i - 1)] = T[2i + j], \quad |i - j| \leq 1
+$$
+
+- Vale também para a linha 0. Linha 2: $M[2][1]$, $M[2][2]$ e $M[2][3]$ nas posições 5, 6 e 7.
+
+## Matriz tridiagonal passo a passo
+
+::: {.simulador tipo="matriz" modo="tridiagonal" tamanho="5"}
+Uma tridiagonal $5 \times 5$ em $3 \cdot 5 - 2 = 13$ posições.
+:::
+
+## Antissimétrica e faixa
+
+- **Antissimétrica**: $M[i][j] = -M[j][i]$.
+- A diagonal é necessariamente nula, pois $M[i][i] = -M[i][i]$.
+- Mesma representação da simétrica, mas acima da diagonal o valor volta com o **sinal
+  trocado**.
+
+. . .
+
+- **Matriz faixa**: os relevantes estão em $2b + 1$ diagonais em torno da principal,
+  $M[i][j] = 0$ se $|i - j| > b$.
+- A diagonal é a faixa com $b = 0$; a tridiagonal, com $b = 1$.
+
+## Matriz esparsa
+
+- A maior parte dos elementos é nula, mas os relevantes **não estão em posições
+  previsíveis**: não há fórmula.
+- Notas de 1 a 5 que cada usuário deu a cada filme: quase tudo é 0 (não avaliado).
+
+. . .
+
+- Para cada elemento relevante, uma **tupla** (linha, coluna, valor).
+- `consulta` procura a tupla; se não a encontra, o elemento é **nulo**.
+
+. . .
+
+`atribui` tem três casos:
+
+- a tupla existe: troca o valor, ou, se o novo valor é zero, **remove** a tupla (a última
+  ocupa o seu lugar);
+- não existe e o valor não é zero: uma **tupla nova** no fim.
+
+## Tuplas em C
+
+::: {.oculto}
+```{.c #mat-esparsa}
+#include <stdio.h>
+
+#define LIN 6                    /* usuarios */
+#define COL 8                    /* filmes */
+#define MAX 20                   /* elementos nao nulos */
+
+typedef struct {
+    int i, j, v;
+} tupla;
+
+typedef struct {
+    int n;                       /* tuplas em uso */
+    tupla t[MAX];
+} matesp;
+
+void inicia(matesp *M) {
+    M->n = 0;
+}
+
+/* indice da tupla (i, j) em M->t, ou -1 se ela nao existe */
+int busca(matesp *M, int i, int j) {
+    int k;
+    for (k = 0; k < M->n; k++)
+        if (M->t[k].i == i && M->t[k].j == j)
+            return k;
+    return -1;
+}
+
+int consulta(matesp *M, int i, int j) {
+    int k = busca(M, i, j);
+    return k >= 0 ? M->t[k].v : 0;
+}
+
+void atribui(matesp *M, int i, int j, int v) {
+    int k = busca(M, i, j);
+    if (k >= 0) {
+        if (v != 0)
+            M->t[k].v = v;                /* muda o valor */
+        else
+            M->t[k] = M->t[--M->n];       /* remove a tupla */
+    } else if (v != 0) {
+        if (M->n == MAX)
+            printf("Matriz cheia!\n");
+        else {
+            M->t[M->n].i = i;             /* nova tupla */
+            M->t[M->n].j = j;
+            M->t[M->n].v = v;
+            M->n++;
+        }
+    }
+}
+```
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+typedef struct { int i, j, v; } tupla;
+typedef struct {
+    int n;              /* tuplas em uso */
+    tupla t[MAX];
+} matesp;
+
+int busca(matesp *M, int i, int j) {
+    int k;
+    for (k = 0; k < M->n; k++)
+        if (M->t[k].i == i && M->t[k].j == j)
+            return k;
+    return -1;
+}
+int consulta(matesp *M, int i, int j) {
+    int k = busca(M, i, j);
+    return k >= 0 ? M->t[k].v : 0;
+}
+```
+:::
+::: {.column width="50%"}
+```c
+void atribui(matesp *M, int i, int j, int v) {
+    int k = busca(M, i, j);
+    if (k >= 0) {
+        if (v != 0)
+            M->t[k].v = v;    /* muda */
+        else                  /* remove */
+            M->t[k] = M->t[--M->n];
+    } else if (v != 0) {
+        if (M->n == MAX)
+            printf("Matriz cheia!\n");
+        else {                /* nova */
+            M->t[M->n].i = i;
+            M->t[M->n].j = j;
+            M->t[M->n].v = v;
+            M->n++;
+        }
+    }
+}
+```
+:::
+::::
+
+## Notas de filmes
+
+::: {.alto}
+```{.c .executavel inclui="mat-esparsa" entrada="0 1 5\n0 4 3\n1 1 4\n3 0 5\n3 4 4\n3 7 1\n5 2 3\n2 6 2\n2 6 0\n4 4 5"}
+//... incluir aqui o tipo matesp e as suas operacoes
+int main(void) {
+    matesp notas;
+    int i, j, v;
+
+    inicia(&notas);
+    while (scanf("%d %d %d", &i, &j, &v) == 3)
+        atribui(&notas, i, j, v);
+    printf("%10s", "");
+    for (j = 0; j < COL; j++)
+        printf(" F%d", j);
+    printf("\n");
+    for (i = 0; i < LIN; i++) {
+        printf("usuario %d:", i);
+        for (j = 0; j < COL; j++)
+            if (consulta(&notas, i, j))
+                printf("%3d", consulta(&notas, i, j));
+            else
+                printf("  .");
+        printf("\n");
+    }
+    printf("%d tuplas, %d bytes; a matriz completa ocuparia %d\n",
+           notas.n, (int) (notas.n * sizeof(tupla)),
+           (int) (LIN * COL * sizeof(int)));
+    return 0;
+}
+```
+:::
+
+::: {.nota}
+O usuário 2 dá nota 2 ao filme 6 e, depois, nota 0, que apaga a avaliação.
+:::
+
+## Espaço contra tempo
+
+- Cada tupla ocupa **três** inteiros: só há economia se menos de **um terço** dos
+  elementos é relevante.
+- O preço é o **tempo**: a consulta examina as tuplas uma a uma.
+- Para descobrir que um elemento é nulo, examina **todas**.
+
+. . .
+
+- Com as **listas encadeadas**, as tuplas podem ser organizadas por linha e por coluna,
+  sem limite fixo e com buscas mais curtas.
+
+## Matriz esparsa passo a passo
+
+::: {.simulador tipo="matriz" modo="esparsa" tamanho="5" valores="2,0,5 0,1,3 4,2,7 1,3,8 3,3,1"}
+As tuplas examinadas ficam em amarelo; um nulo só é descoberto depois de examinar todas.
+:::
+
+## Resumo
+
+| Matriz             | Elementos guardados | Posição de $M[i][j]$ no vetor             |
+|:-------------------|:-------------------:|:------------------------------------------|
+| completa           | $N^2$               | $i N + j$                                 |
+| diagonal           | $N$                 | $i$, se $i = j$                           |
+| triangular inferior| $N(N+1)/2$          | $i(i+1)/2 + j$, se $i \geq j$             |
+| simétrica          | $N(N+1)/2$          | a da triangular, trocando $i$ e $j$ se $i < j$ |
+| tridiagonal        | $3N - 2$            | $2i + j$, se $\lvert i - j \rvert \leq 1$ |
+| esparsa            | 3 por não nulo      | procurada entre as tuplas                 |
+
+::: {.nota}
+Exceto na esparsa, a consulta leva **tempo constante**: uma conta e um acesso ao vetor.
+:::
+
+## Exercícios
+
+1. Implemente `consulta` e `atribui` para as matrizes triangular inferior,
+   antissimétrica e tridiagonal, e teste cada uma.
+2. Na tabela de distâncias, a diagonal é nula. Guarde só os elementos **abaixo** dela.
+   Quantas posições? Qual a nova fórmula?
+3. Deduza a fórmula da posição de $M[i][j]$ numa matriz **triangular superior**
+   guardada linha por linha.
+4. Deduza a representação linear de `array [a..b, c..d] of integer`, por linhas e por
+   colunas.
+5. Quantas posições ocupa uma tridiagonal $100 \times 100$? E uma faixa com $b = 2$?
+   Deduza a fórmula da faixa.
+6. Some os elementos de `double m[2000][2000]` por linhas e por colunas, meça o tempo
+   com `clock` e explique a diferença.
+
+## Experimente aqui
+
+::: {.simulador tipo="matriz" modo="triangular" tamanho="5" controles="completo"}
+Escolha o tipo de matriz e o tamanho e clique em Percorrer, ou clique num elemento para
+ver onde ele está no vetor.
+:::

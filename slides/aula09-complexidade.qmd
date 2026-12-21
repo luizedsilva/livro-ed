@@ -1,0 +1,555 @@
+---
+title: "Complexidade de algoritmos"
+subtitle: "Estruturas de Dados · Aula 9"
+---
+
+## Objetivos da aula
+
+- Medir o custo de um algoritmo pela sua **função de complexidade**
+- Distinguir **melhor caso**, **pior caso** e **caso médio**
+- Definir e usar as notações $O$, $\Omega$ e $\Theta$
+- Reconhecer as **ordens de complexidade** mais comuns e o seu efeito na prática
+- Entender o que é um **limite inferior** e um **algoritmo ótimo**
+
+::: {.nota}
+Material completo: [Capítulo 9 do livro](https://luizedsilva.github.io/livro-ed/chapters/8-complexidade.html)
+:::
+
+## Há valores repetidos num vetor?
+
+Um concurso com milhares de inscritos: algum **número de inscrição** foi atribuído a duas
+pessoas por engano?
+
+- Há várias formas de resolver, e **todas** dão a resposta certa.
+- Com dez mil inscritos, uma delas faz cerca de **50 milhões** de comparações; outra,
+  **dez mil**.
+
+. . .
+
+Não basta resolver o problema. É preciso observar:
+
+- o **tempo** que o algoritmo leva para executar;
+- o **espaço** de memória que ele ocupa.
+
+# Medindo o custo de um algoritmo {background-color="#16343a"}
+
+## Empírico ou analítico
+
+- Método **empírico**: executa o programa e mede o tempo com um cronômetro. Depende do
+  computador, do compilador e dos outros programas em execução.
+- Método **analítico**: uma expressão matemática para o custo, que **não depende** do
+  computador nem da linguagem.
+
+. . .
+
+- **Função de complexidade** $f$: $f(n)$ é o custo para um problema de **tamanho** $n$
+  (a quantidade de dados de entrada).
+- Complexidade de **tempo** ou de **espaço**, conforme o que $f(n)$ mede.
+- Em vez de segundos, conta-se quantas vezes é executada a **operação mais importante**,
+  como uma comparação.
+
+## Todos os pares
+
+```{.c .executavel entrada="8\n15 8 23 4 42 16 9 31\n8\n8 8 23 4 42 16 9 31\n8\n15 8 23 4 42 16 31 31\n0"}
+#include <stdio.h>
+
+#define MAX 100
+
+int comp = 0;                      /* comparacoes entre elementos */
+
+/* compara cada elemento com todos os que vem depois dele */
+int repetido(int v[], int n) {
+    int i, j;
+    for (i = 0; i < n - 1; i++)
+        for (j = i + 1; j < n; j++) {
+            comp++;
+            if (v[i] == v[j])
+                return 1;
+        }
+    return 0;
+}
+
+int main(void) {
+    int v[MAX], n, i, r;
+    while (scanf("%d", &n) == 1 && n > 0 && n <= MAX) {
+        for (i = 0; i < n; i++)
+            scanf("%d", &v[i]);
+        comp = 0;
+        r = repetido(v, n);        /* antes de mostrar comp */
+        printf("n = %d: %s, %d %s\n", n,
+               r ? "tem repetido" : "sem repetidos", comp,
+               comp == 1 ? "comparacao" : "comparacoes");
+    }
+    return 0;
+}
+```
+
+::: {.nota}
+Vários vetores, cada um precedido do seu tamanho, até um tamanho zero. A variável `comp`
+conta as comparações.
+:::
+
+## Contando sem executar
+
+- O elemento da posição $i$ é comparado com os $n - 1 - i$ **seguintes**.
+- Sem repetidos, o total é
+
+$$
+f(n) = (n - 1) + (n - 2) + \cdots + 1 + 0 = \frac{n(n-1)}{2}
+$$
+
+. . .
+
+- Com $n = 8$: $f(8) = 8 \cdot 7 / 2 = 28$, como no programa.
+- Com dez mil elementos: $10\,000 \cdot 9\,999 / 2$, quase **50 milhões** de comparações.
+
+## Só o termo dominante importa
+
+Um programa completo para os repetidos faz $f(n) = 2n^2 + 100n + 1000$ operações:
+
+| $n$ | $2n^2$ | $100n + 1000$ | parte de $2n^2$ em $f(n)$ |
+|------:|------:|------:|------:|
+| 10 | 200 | 2.000 | 9,1% |
+| 100 | 20.000 | 11.000 | 64,5% |
+| 1.000 | 2.000.000 | 101.000 | 95,2% |
+| 10.000 | 200.000.000 | 1.001.000 | 99,5% |
+| 100.000 | 20.000.000.000 | 10.001.000 | 99,95% |
+
+. . .
+
+- Supõe-se que a quantidade de dados seja **grande**, e desconsideram-se as **constantes**.
+- O que importa é **como o custo cresce**: o vetor dobra, o custo fica cerca de
+  **quatro vezes** maior.
+
+# Melhor caso, pior caso e caso médio {background-color="#16343a"}
+
+## Três situações
+
+Os três vetores do programa têm o mesmo tamanho, e o custo foi 28, 1 e 28. Entre todas as
+entradas de tamanho $n$:
+
+- **melhor caso**: o menor custo possível;
+- **pior caso**: o maior custo possível;
+- **caso médio**: a média dos custos, supondo uma distribuição de probabilidade das entradas.
+
+. . .
+
+Nos repetidos:
+
+- melhor caso, os dois primeiros iguais: $f(n) = 1$;
+- pior caso, sem repetidos (ou só os dois últimos): $f(n) = n(n-1)/2$.
+- O pior caso é o mais usado: é uma **garantia**. No concurso, é justamente o esperado.
+
+## Busca sequencial
+
+Consulta os elementos a partir do primeiro, até achar a chave ou chegar ao fim:
+
+- **melhor caso**: $f(n) = 1$, a chave na primeira posição;
+- **pior caso**: $f(n) = n$, a chave na última posição ou fora do vetor;
+- **caso médio**: $f(n) = \frac{n+1}{2}$, com a chave no vetor e todas as posições igualmente
+  prováveis.
+
+. . .
+
+A chave na posição $i$ (a partir de 1) custa $i$ consultas, e a média é
+
+$$
+\frac{1}{n}(1 + 2 + \cdots + n) = \frac{n+1}{2}
+$$
+
+## Busca sequencial passo a passo
+
+::: {.simulador tipo="complexidade" modo="busca" valores="15 8 23 4 42 16 9 31" roteiro="15; 16; 50" controles="completo"}
+**Busca sequencial.** A chave 15 é o melhor caso; a 16 está no meio; a 50 não está no vetor
+(pior caso).
+:::
+
+# Passos e operação dominante {background-color="#16343a"}
+
+## Operação dominante
+
+- O algoritmo é dividido em **passos**: conjuntos de operações de tempo constante.
+- A operação executada com mais frequência é a **operação dominante**; o custo é o número
+  de vezes que ela é executada.
+- Nos repetidos: a comparação `v[i] == v[j]`.
+
+. . .
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+for (i = 0; i < n / 2; i++) {
+    temp = S[i];
+    S[i] = S[n - i - 1];
+    S[n - i - 1] = temp;
+}
+```
+:::
+::: {.column width="45%"}
+- Inverte um vetor: cada passo **troca** dois elementos.
+- $\lfloor n/2 \rfloor$ passos; com $n$ ímpar, o do meio fica no lugar.
+:::
+::::
+
+## Invertendo passo a passo
+
+::: {.simulador tipo="complexidade" modo="inverte" valores="10 20 30 40 50 60 70" controles="completo"}
+**Um vetor de 7 elementos, em $\lfloor 7/2 \rfloor = 3$ passos.** Experimente com um número
+par de elementos.
+:::
+
+# Notações O, Ômega e Theta {background-color="#16343a"}
+
+## Ordens de crescimento
+
+$n^2$, $\frac{3}{2}n^2$, $9999n^2$, $\frac{n^2}{1000}$ e $n^2 + 100n$:
+
+- muito diferentes para $n$ pequeno;
+- mas todas **quadruplicam**, aproximadamente, quando $n$ dobra: são da **mesma ordem**.
+
+. . .
+
+- **Análise assintótica**: só considera os valores **grandes** de $n$.
+- As funções são **assintoticamente não negativas**: $f(n) \geq 0$ para todo $n$ maior que
+  algum $n_0$, o que vale para qualquer função que conta operações.
+
+## Ordem O: limite superior
+
+$f = O(g)$ se existem uma constante positiva $c$ e um número $n_0$ tais que
+
+$$
+0 \leq f(n) \leq c \cdot g(n) \quad \text{para todo } n > n_0
+$$
+
+. . .
+
+:::: {.columns}
+::: {.column width="45%"}
+| $n$ | $f(n)$ | $3g(n)$ |
+|:---:|:---:|:---:|
+| 5 | 84 | 75 |
+| 6 | 112 | 108 |
+| 7 | 144 | 147 |
+| 8 | 180 | 192 |
+| 9 | 220 | 243 |
+:::
+::: {.column width="55%"}
+- $f(n) = 2n^2 + 6n + 4$ e $g(n) = n^2$.
+- $f(n) \leq 3g(n)$ a partir de $n = 7$: $f = O(g)$, com $c = 3$ e $n_0 = 6$.
+- Para $n$ pequeno, $6n$ e $4$ pesam mais; a definição permite **ignorar** esses valores.
+:::
+::::
+
+## Basta que a constante exista
+
+- Não é preciso a **menor** constante. Para $n \geq 1$, $n \leq n^2$ e $1 \leq n^2$:
+
+$$
+f(n) \leq 2n^2 + 6n^2 + 4n^2 = 12n^2
+$$
+
+. . .
+
+- $n(n-1)/2$, dos repetidos, é $O(n^2)$, com $c = 1/2$.
+- $n - 1$ é $O(n)$, mas **também** é $O(n^2)$: um limite superior não precisa ser justo.
+
+::: {.nota}
+No fim da aula, verifique a definição $n$ a $n$ no simulador.
+:::
+
+## As ordens mais comuns
+
+| Função | Descrição |
+|:-----|:-----------------------------|
+| $O(1)$ | *Constante*: o acesso a um elemento de um vetor |
+| $O(\log n)$ | *Logarítmica*: busca binária, busca numa árvore balanceada |
+| $O(n)$ | *Linear*: busca sequencial |
+| $O(n \log n)$ | Divide em partes, resolve e junta: os bons métodos de ordenação |
+| $O(n^2)$ | *Quadrática*: os elementos aos pares, como nos repetidos |
+| $O(n^3)$ | *Cúbica*: multiplicação de matrizes; só para problemas pequenos |
+| $O(2^n)$ | *Exponencial*: força bruta; Fibonacci recursivo |
+
+## A diferença na prática
+
+A um bilhão de operações por segundo (valores aproximados):
+
+| $f(n)$ | $n = 20$ | $n = 1\,000$ | $n = 1\,000\,000$ |
+|:---|---:|---:|---:|
+| $\log_2 n$ | 4 ns | 10 ns | 20 ns |
+| $n$ | 20 ns | 1 µs | 1 ms |
+| $n \log_2 n$ | 86 ns | 10 µs | 20 ms |
+| $n^2$ | 400 ns | 1 ms | 17 minutos |
+| $n^3$ | 8 µs | 1 s | 32 anos |
+| $2^n$ | 1 ms | $10^{284}$ anos | — |
+
+. . .
+
+Um computador mil vezes mais rápido não muda a conclusão: escolher um algoritmo de
+**ordem menor** costuma valer mais que comprar um computador mais rápido.
+
+## As ordens no gráfico
+
+::: {.simulador tipo="complexidade" modo="crescimento" tamanho="20" controles="completo"}
+**As ordens comuns, para $n$ de 1 a 20.** Troque a escala logarítmica pela linear e veja as
+ordens menores "sumirem" perto do eixo.
+:::
+
+## Operações com a notação O
+
+:::: {.columns}
+::: {.column width="45%"}
+$$
+\begin{aligned}
+f(n) &= O(f(n)) \\
+c \cdot O(f(n)) &= O(f(n)) \\
+O(f(n)) + O(f(n)) &= O(f(n)) \\
+O(O(f(n))) &= O(f(n)) \\
+O(f) + O(g) &= O(\max(f, g)) \\
+O(f) \cdot O(g) &= O(f \cdot g) \\
+f \cdot O(g) &= O(f \cdot g)
+\end{aligned}
+$$
+:::
+::: {.column width="55%"}
+- **Regra da soma**, trechos em sequência: $O(n)$, $O(n^2)$ e $O(n \log n)$ custam
+  $O(n^2)$. O trecho **mais caro** decide.
+- **Regra do produto**, repetições: um trecho $O(n)$ dentro de uma repetição de $n$
+  iterações custa $O(n^2)$.
+- É o caso dos repetidos: um laço dentro de outro.
+:::
+::::
+
+## Ordem Ômega: limite inferior
+
+$f = \Omega(g)$ se existem uma constante positiva $c$ e um número $n_0$ tais que
+
+$$
+f(n) \geq c \cdot g(n) \geq 0 \quad \text{para todo } n > n_0
+$$
+
+. . .
+
+- $f$ cresce **pelo menos** tão depressa quanto $g$.
+- $n(n-1)/2 = \Omega(n^2)$: para $n \geq 2$, $n - 1 \geq n/2$, logo
+  $n(n-1)/2 \geq n^2/4$, com $c = 1/4$.
+- $f = O(g)$ se, e somente se, $g = \Omega(f)$.
+
+## Ordem Theta: a mesma ordem
+
+$f = \Theta(g)$ se $f = O(g)$ e $f = \Omega(g)$: existem $c_1$, $c_2$ positivas e $n_0$ tais que
+
+$$
+c_1 \cdot g(n) \leq f(n) \leq c_2 \cdot g(n) \quad \text{para todo } n > n_0
+$$
+
+. . .
+
+- As cinco funções do início da seção são $\Theta(n^2)$.
+- $f(n) = 2n^2 + 6n + 4$: $2n^2 \leq f(n) \leq 12n^2$ para $n \geq 1$.
+- $n(n-1)/2$ está entre $n^2/4$ e $n^2/2$ para $n \geq 2$: comparar todos os pares é um
+  algoritmo **quadrático**.
+
+## Theta passo a passo
+
+::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="theta" k="2 12"}
+**As duas desigualdades de $\Theta$, $2n^2 \leq f(n) \leq 12n^2$, verificadas $n$ a $n$.**
+:::
+
+# Algoritmos ótimos {background-color="#16343a"}
+
+## Limite inferior e algoritmo ótimo
+
+Qual é o menor custo possível para um **problema**, qualquer que seja o algoritmo?
+
+- Um **limite inferior** para o problema $P$ é uma função $i$ tal que o pior caso de
+  **qualquer** algoritmo para $P$ é $\Omega(i)$.
+- Se um algoritmo $A$ tem pior caso $O(i)$, $A$ é um **algoritmo ótimo** para $P$.
+
+. . .
+
+- $O$ exprime o custo de **algoritmos**; $\Omega$, os limites inferiores de **problemas**.
+- Achar um limite inferior é difícil: é preciso raciocinar sobre **todos** os algoritmos,
+  inclusive os que ninguém inventou ainda.
+
+## O maior elemento
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+int maximo(int v[], int n) {
+    int i, maior = v[0];
+    for (i = 1; i < n; i++)
+        if (v[i] > maior)
+            maior = v[i];
+    return maior;
+}
+```
+:::
+::: {.column width="50%"}
+- Uma comparação por iteração: $f(n) = n - 1$, em **qualquer** caso.
+- Todos os outros $n - 1$ elementos precisam ter **perdido** alguma comparação.
+- Cada comparação tem **um só** perdedor: pelo menos $n - 1$ comparações.
+- `maximo` é **ótimo**.
+:::
+::::
+
+## O máximo passo a passo
+
+::: {.simulador tipo="complexidade" modo="max" valores="12 35 7 48 23 51 16" controles="completo"}
+**$7 - 1 = 6$ comparações**, qualquer que seja a ordem. Experimente um vetor crescente e um
+decrescente.
+:::
+
+# De volta aos repetidos {background-color="#16343a"}
+
+## Três algoritmos
+
+1. **Todos os pares**: $\Theta(n^2)$ comparações no pior caso, nenhuma memória extra.
+2. **Árvore binária de busca**: um valor repetido é encontrado no caminho da inserção.
+   Em ordem aleatória, $O(n \log n)$; em ordem crescente, a árvore degenera:
+   $\Theta(n^2)$. Espaço $\Theta(n)$.
+3. **Vetor de marcas**: para inteiros de 0 a $m - 1$, um vetor `visto` de $m$ posições.
+   $n$ testes, $\Theta(n)$, mas espaço $\Theta(m)$.
+
+. . .
+
+- Com números de inscrição de 9 dígitos, o vetor de marcas teria **um bilhão** de posições.
+- Uma troca comum entre complexidade de **tempo** e de **espaço**.
+
+## Comparando os três
+
+::: {.alto}
+```{.c .executavel}
+#include <stdio.h>
+#include <stdlib.h>
+
+int comp;                          /* comparacoes entre elementos */
+
+/* 1. todos os pares: O(n^2) */
+int pares(int v[], int n) {
+    int i, j;
+    for (i = 0; i < n - 1; i++)
+        for (j = i + 1; j < n; j++) {
+            comp++;
+            if (v[i] == v[j])
+                return 1;
+        }
+    return 0;
+}
+
+/* 2. arvore binaria de busca: O(n log n) em media */
+typedef struct no *ptno;
+struct no {
+    int info;
+    ptno esq, dir;
+};
+
+/* insere x; devolve 1 se x ja estava na arvore */
+int insere(ptno *a, int x) {
+    while (*a != NULL) {
+        comp++;
+        if (x == (*a)->info)
+            return 1;
+        a = x < (*a)->info ? &(*a)->esq : &(*a)->dir;
+    }
+    *a = malloc(sizeof(struct no));
+    (*a)->info = x;
+    (*a)->esq = (*a)->dir = NULL;
+    return 0;
+}
+
+void destroi(ptno a) {
+    if (a != NULL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
+}
+
+int arvore(int v[], int n) {
+    ptno T = NULL;
+    int i, achou = 0;
+    for (i = 0; i < n && !achou; i++)
+        achou = insere(&T, v[i]);
+    destroi(T);
+    return achou;
+}
+
+/* 3. vetor de marcas, para valores entre 0 e m - 1: O(n) */
+int marcas(int v[], int n, int m) {
+    char *visto = calloc(m, 1);    /* m bytes, todos zero */
+    int i, achou = 0;
+    for (i = 0; i < n && !achou; i++) {
+        comp++;
+        if (visto[v[i]])
+            achou = 1;
+        visto[v[i]] = 1;
+    }
+    free(visto);
+    return achou;
+}
+
+/* sorteio com resultado igual em qualquer computador */
+unsigned semente = 2024;
+int sorteia(int k) {               /* um numero de 0 a k - 1 */
+    semente = semente * 1103515245u + 12345u;
+    return (semente >> 16) % k;
+}
+
+int main(void) {
+    int n, i, j, t, *v;
+    printf("%6s %12s %12s %12s\n", "n", "pares", "arvore",
+           "marcas");
+    for (n = 1000; n <= 8000; n *= 2) {
+        v = malloc(n * sizeof(int));
+        for (i = 0; i < n; i++)    /* 0 a n - 1, sem repeticao */
+            v[i] = i;
+        for (i = n - 1; i > 0; i--) {  /* embaralha */
+            j = sorteia(i + 1);
+            t = v[i]; v[i] = v[j]; v[j] = t;
+        }
+        printf("%6d", n);
+        comp = 0; pares(v, n);     printf(" %12d", comp);
+        comp = 0; arvore(v, n);    printf(" %12d", comp);
+        comp = 0; marcas(v, n, n); printf(" %12d\n", comp);
+        free(v);
+    }
+    return 0;
+}
+```
+:::
+
+## Os números confirmam a análise
+
+Quando $n$ dobra:
+
+- as comparações de `pares` **quadruplicam**: exatamente $n(n-1)/2$;
+- as de `arvore` crescem **pouco mais que o dobro**, como $n \log n$;
+- as de `marcas` **dobram**.
+
+. . .
+
+- Com 8000 elementos, a árvore faz cerca de **260 vezes** menos comparações que os pares,
+  e as marcas, **4000 vezes** menos.
+- Retire o laço que chama `sorteia` (vetor em ordem crescente) e veja a árvore **degenerar**.
+
+## Exercícios
+
+1. Mostre que $3n^2 + 10n + 5 = O(n^2)$, indicando $c$ e $n_0$. Mostre também que ela não
+   é $O(n)$.
+2. No programa dos pares, escreva um vetor de 8 elementos que faça exatamente 10
+   comparações. Em que posições pode estar o par repetido?
+3. Mostre que $\frac{n^2}{1000} = \Theta(n^2)$ e que $n^2 + 100n = \Theta(n^2)$.
+4. Um algoritmo tem trechos em sequência de custos $O(n \log n)$, $O(n)$ e $O(\log n)$.
+   Qual é a sua complexidade? E se o segundo estivesse dentro de uma repetição de $n$
+   iterações?
+5. Pela tabela de tempos, estime o maior $n$ que cada ordem processa em um segundo.
+6. Encontre o menor e o maior elemento de um vetor com menos que $2(n - 1)$ comparações,
+   comparando os elementos aos pares.
+
+## Experimente aqui
+
+::: {.simulador tipo="complexidade" modo="ordem" funcao="livro" metodo="O" k="3" controles="completo"}
+**$f(n) = 2n^2 + 6n + 4$ e $3g(n)$, $n$ a $n$.** Mude a constante $c$ ou a relação (O, Ômega
+ou Theta) e clique em Verificar; há também o exemplo $2n^2 + 100n + 1000$.
+:::

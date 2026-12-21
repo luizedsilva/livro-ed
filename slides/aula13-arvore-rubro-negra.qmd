@@ -1,0 +1,871 @@
+---
+title: "Árvores rubro-negras"
+subtitle: "Estruturas de Dados · Aula 13"
+---
+
+## Objetivos da aula
+
+- Conhecer as **cinco propriedades** que definem uma árvore rubro-negra
+- Entender por que a **altura** de uma árvore rubro-negra é $O(\log n)$
+- Corrigir as propriedades com **rotações** e **trocas de cores**, depois da inserção
+  e da remoção
+- Relacionar as árvores rubro-negras com as árvores **2-3-4** e **SBB**
+- Estudar uma **implementação** completa em C
+
+::: {.nota}
+Material completo: [Capítulo 13 do livro](https://luizedsilva.github.io/livro-ed/chapters/12-arvore-rubro-negra.html)
+:::
+
+## Um bit por nó
+
+- A árvore **SBB** marca cada apontador como vertical ou horizontal; a **AVL** guarda
+  um fator de balanceamento.
+- A **árvore rubro-negra** (*red-black tree*) usa um único bit por nó: a sua **cor**,
+  vermelha ou preta.
+- Regras sobre as cores garantem que nenhum caminho da raiz até uma folha seja **mais
+  que duas vezes** mais longo que outro.
+
+. . .
+
+- Depois de uma inserção ou remoção: trocar cores e fazer **no máximo três rotações**.
+- É a árvore balanceada **mais usada na prática**: mapas e conjuntos ordenados das
+  bibliotecas de C++ e de Java.
+
+# Propriedades {background-color="#16343a"}
+
+## Árvore rubro-negra
+
+As chaves ficam nos **nós internos**; no lugar dos apontadores nulos há **folhas**
+(nós externos), sem chave. Uma árvore binária de busca é **rubro-negra** se:
+
+1. todo nó é vermelho ou preto;
+2. a raiz é preta;
+3. toda folha (nó externo) é preta;
+4. se um nó é vermelho, os seus dois filhos são pretos;
+5. para cada nó, todos os caminhos desse nó até as folhas descendentes têm o **mesmo
+   número de nós pretos**.
+
+. . .
+
+- Propriedade 4: **nunca dois vermelhos seguidos** num caminho.
+
+## Um exemplo
+
+![](images/rn-exemplo.png){width="55%" fig-align="center"}
+
+- A raiz, 47, é preta; os filhos do vermelho 22 são os pretos 15 e 34.
+- Todo caminho passa por **dois pretos internos** (47 e um de 15, 34 ou 71) e chega a
+  uma folha preta.
+- Os comprimentos variam: 47, 22, 34, 29 tem **quatro** nós internos; 47, 71, 58,
+  só **três**.
+
+## O sentinela NIL
+
+- Na implementação, as folhas não precisam ser nós distintos.
+- Basta **um único nó preto**, o **sentinela** NIL, para o qual apontam todos os filhos
+  que seriam nulos.
+
+. . .
+
+- O programa consulta a **cor de um filho** sem testar antes se ele existe.
+- A remoção usa o sentinela até como **nó de trabalho**.
+
+::: {.nota}
+Nas demais figuras, as folhas não são desenhadas.
+:::
+
+# Altura {background-color="#16343a"}
+
+## Altura de pretos
+
+- A **altura de pretos** $bh(x)$ é o número de nós pretos de qualquer caminho de $x$
+  até uma folha, **sem contar** $x$ e **contando** a folha.
+- Pela propriedade 5, é a mesma para todos os caminhos.
+- No exemplo, $bh(47) = 2$ e $bh(22) = 2$: 22 é vermelho e os seus filhos pretos têm
+  $bh = 1$.
+
+. . .
+
+**Lema:** uma árvore rubro-negra com $n$ nós internos tem altura de, no máximo,
+$2\log_2(n+1)$.
+
+## Por que a altura é $O(\log n)$
+
+**1.** A subárvore de qualquer nó $x$ tem pelo menos $2^{bh(x)}-1$ nós internos
+(indução na altura):
+
+- folha: $bh = 0$ e $2^0 - 1 = 0$ nós;
+- nó interno: cada filho tem $bh(x)$ ou $bh(x)-1$, e portanto
+  $(2^{bh(x)-1}-1) + (2^{bh(x)-1}-1) + 1 = 2^{bh(x)}-1$.
+
+. . .
+
+**2.** Pela propriedade 4, pelo menos **metade** dos nós de um caminho são pretos:
+$bh(\text{raiz}) \geq h/2$. Então
+
+$$
+n \geq 2^{h/2}-1 \;\Rightarrow\; h \leq 2\log_2(n+1)
+$$
+
+::: {.nota}
+Com um milhão de chaves, a altura não passa de $\approx 40$. A busca é a de uma árvore
+binária de busca comum.
+:::
+
+## Rotações
+
+![](images/rn-rotacao.png){width="65%" fig-align="center"}
+
+- **À esquerda** de $x$: o filho direito $y$ sobe; a subárvore $b$ passa para a direita
+  de $x$. **À direita** de $y$: a inversa.
+- Preservam a ordem ($a$, $x$, $b$, $y$, $c$) e custam $O(1)$; a cor dos nós **não
+  muda**.
+
+# Inserção {background-color="#16343a"}
+
+## O novo nó é vermelho
+
+- O novo nó $z$ é inserido como numa árvore de busca comum, com **duas folhas**.
+- Um nó **preto** a mais quebraria a propriedade 5 em **todos** os ancestrais.
+- Um nó **vermelho** só pode quebrar:
+  - a propriedade 2, se $z$ for a raiz;
+  - a propriedade 4, se o pai de $z$ também for vermelho.
+
+. . .
+
+- A correção **sobe** pela árvore enquanto o pai de $z$ for vermelho.
+- Então o **avô** existe e é preto. O que fazer depende da cor do **tio** $y$.
+
+## Os três casos
+
+Com o pai de $z$ filho **esquerdo** do avô (o outro lado é simétrico):
+
+- **Caso 1:** tio $y$ **vermelho**. Pai e tio ficam pretos, o avô fica vermelho, e o
+  avô passa a ser o novo $z$: a verificação se repete **dois níveis acima**.
+- **Caso 2:** tio $y$ **preto** e $z$ filho **direito**. Rotação à esquerda no pai: vira
+  o caso 3.
+- **Caso 3:** tio $y$ **preto** e $z$ filho **esquerdo**. Pai fica preto, avô
+  vermelho, e uma rotação à direita no avô **termina** a correção.
+
+. . .
+
+- Se o caso 1 chegar à raiz, ela fica vermelha: a correção termina pintando a raiz
+  de **preto**.
+
+## Os casos na figura
+
+![](images/rn-insercao-casos.png){width="80%" fig-align="center"}
+
+::: {.nota}
+As subárvores $a$ a $e$ têm a mesma altura de pretos antes e depois: a propriedade 5
+se mantém. O caso 1 pode se repetir $O(\log n)$ vezes; os casos 2 e 3, no máximo uma
+vez. Uma inserção faz **no máximo duas rotações**.
+:::
+
+## Exemplo de inserção
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/rn-insercao.png){width="100%"}
+:::
+::: {.column width="60%"}
+Chaves 87, 95, 63, 99, 22, 15, 89, 48, 86 e 76.
+
+- **99**: pai 95 e tio 63 vermelhos (caso 1); o avô 87 é a raiz e volta a ser preto.
+- **15**: tio é folha, 15 à esquerda de 22, à esquerda de 63 (caso 3): rotação à
+  direita em 63.
+- **48**: pai 63 e tio 15 vermelhos (caso 1): 22 fica vermelho.
+
+::: {.nota}
+Só aparecem as inserções que exigem correção.
+:::
+:::
+::::
+
+## A inserção de 76
+
+Esta inserção passa pelos **três casos**:
+
+- pai 86 e tio 48 vermelhos (**caso 1**): o avô 63 fica vermelho e é o novo $z$;
+- o pai de 63, 22, é vermelho, o tio 95 é preto, e 63 é filho direito (**caso 2**):
+  rotação à esquerda em 22;
+- **caso 3**: 63 fica preto, 87 vermelho, e a rotação à direita em 87 põe 63 na raiz.
+
+. . .
+
+- Uma rotação **dupla**, como a esquerda-direita da AVL, mas só depois de o caso 1
+  subir dois níveis.
+
+## Inserção passo a passo
+
+::: {.simulador tipo="rn" roteiro="inserir 87 95 63 99 22 15 89 48 86 76"}
+**A inserção do exemplo**, com o caso aplicado e as cores que mudam. Vermelhos são
+redondos, pretos são quadrados, e os quadradinhos são as folhas.
+:::
+
+# Remoção {background-color="#16343a"}
+
+## O preto extra
+
+- Remove-se como na árvore de busca: sai $z$ ou o seu **sucessor**, com no máximo um
+  filho interno. Esse filho (ou uma folha), $x$, ocupa o lugar.
+
+. . .
+
+- Nó retirado **vermelho**: nada se quebra.
+- Nó retirado **preto**: os caminhos por ali têm um preto a menos. $x$ carrega um
+  **preto extra**:
+  - $x$ vermelho: basta pintá-lo de preto;
+  - $x$ preto e raiz: o extra é descartado;
+  - senão, o extra é **empurrado para cima** ou **absorvido** por uma rotação.
+
+## Os quatro casos
+
+$x$ filho **esquerdo** (o outro lado é simétrico), $w$ o seu **irmão**:
+
+- **Caso 1:** $w$ **vermelho**. $w$ fica preto, o pai vermelho, rotação à esquerda no
+  pai: novo irmão preto, um dos casos seguintes.
+- **Caso 2:** $w$ preto, **filhos pretos**. $w$ fica vermelho e o extra **sobe** para o
+  pai, o novo $x$.
+- **Caso 3:** $w$ preto, filho **esquerdo vermelho** e direito preto. Troca de cores e
+  rotação à direita em $w$: vira o caso 4.
+- **Caso 4:** $w$ preto, filho **direito vermelho**. $w$ recebe a cor do pai, o pai e o
+  filho direito ficam pretos, e uma rotação à esquerda no pai **absorve** o extra.
+
+## Os casos na figura
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/rn-remocao-casos.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Nós cinza podem ser vermelhos ou pretos.
+- Só o **caso 2** pode se repetir, subindo um nível de cada vez.
+- O caso 1 leva a 2, 3 ou 4; se leva ao 2, o pai é vermelho e a correção termina.
+- Os casos 3 e 4 terminam a correção.
+
+::: {.fragment}
+
+- Uma remoção faz **no máximo três rotações** e custa $O(\log n)$.
+:::
+:::
+::::
+
+## Exemplo de remoção
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/rn-remocao.png){width="100%"}
+:::
+::: {.column width="60%"}
+Remoção de 15, 22, 48 e 87 da árvore construída.
+
+- **15**: irmão 48 preto, filhos pretos (caso 2); o extra sobe para 22, vermelho, que
+  fica preto.
+- **22**: o filho 48, vermelho, ocupa o lugar e fica preto.
+- **48**: caso 1 (irmão 87 vermelho), caso 3 (irmão 86, filho esquerdo 76 vermelho) e
+  caso 4: três rotações.
+- **87**: sai o sucessor 89, vermelho; nada mais a fazer.
+:::
+::::
+
+## Remoção passo a passo
+
+::: {.simulador tipo="rn" valores="87 95 63 99 22 15 89 48 86 76" roteiro="remover 15 22 48 87"}
+**A remoção do exemplo**, a partir da árvore final da inserção.
+:::
+
+# Rubro-negras, 2-3-4 e SBB {background-color="#16343a"}
+
+## A mesma ideia, outra notação
+
+- Cada nó **preto**, com os seus filhos vermelhos, forma um nó da **árvore 2-3-4**, com
+  uma, duas ou três chaves.
+- Um nó **vermelho** é um nó ligado ao pai por um apontador **horizontal** da SBB.
+
+. . .
+
+| Rubro-negra | SBB / 2-3-4 |
+|---|---|
+| Propriedade 4: dois vermelhos seguidos | dois apontadores horizontais sucessivos |
+| Propriedade 5: mesmo número de pretos | folhas da 2-3-4 no mesmo nível |
+| Altura de pretos da raiz | número de níveis da 2-3-4 |
+| Caso 1 da inserção | divisão de um nó cheio da 2-3-4 |
+| Casos 2 e 3 | transformações da SBB |
+
+::: {.nota}
+Bayer criou as árvores SBB (1972); Guibas e Sedgewick (1978) usaram cores no lugar da
+inclinação, o que deu o nome à árvore.
+:::
+
+# Implementação {background-color="#16343a"}
+
+::: {.oculto}
+```{.c #rn-no}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define PRETO 0
+#define VERMELHO 1
+
+typedef struct no *ptno;
+struct no {
+    int info;
+    int cor;                       /* PRETO ou VERMELHO */
+    ptno esq, dir, pai;
+};
+
+/* o sentinela: as folhas (nos externos), todas pretas */
+struct no sentinela = {0, PRETO, NULL, NULL, NULL};
+ptno NIL = &sentinela;
+ptno raiz;                         /* arvore vazia: raiz = NIL */
+
+/* o novo no e vermelho e tem as duas folhas NIL */
+ptno novo(ptno pai, int x) {
+    ptno p = malloc(sizeof(struct no));
+    p->info = x;
+    p->cor = VERMELHO;
+    p->esq = p->dir = NIL;
+    p->pai = pai;
+    return p;
+}
+
+ptno busca(int x) {
+    ptno a = raiz;
+    while (a != NIL && x != a->info)
+        a = x < a->info ? a->esq : a->dir;
+    return a;
+}
+```
+
+```{.c #rn-rotacoes}
+/* o pai de x passa a apontar para y no lugar de x */
+void troca(ptno x, ptno y) {
+    if (x->pai == NULL)
+        raiz = y;
+    else if (x == x->pai->esq)
+        x->pai->esq = y;
+    else
+        x->pai->dir = y;
+}
+
+/* rotacao a esquerda: o filho direito y de x sobe */
+void rodaesq(ptno x) {
+    ptno y = x->dir;
+    x->dir = y->esq;               /* a subarvore b muda de pai */
+    if (y->esq != NIL)
+        y->esq->pai = x;
+    y->pai = x->pai;
+    troca(x, y);
+    y->esq = x;
+    x->pai = y;
+}
+
+/* rotacao a direita: o filho esquerdo x de y sobe */
+void rodadir(ptno y) {
+    ptno x = y->esq;
+    y->esq = x->dir;               /* a subarvore b muda de pai */
+    if (x->dir != NIL)
+        x->dir->pai = y;
+    x->pai = y->pai;
+    troca(y, x);
+    x->dir = y;
+    y->pai = x;
+}
+```
+
+```{.c #rn-insere}
+/* z e vermelho: enquanto o pai de z tambem for vermelho, aplica
+   os casos 1, 2 e 3, escrevendo o caso e a chave do avo de z */
+void corrigeinsercao(ptno z) {
+    ptno y;
+    while (z->pai != NULL && z->pai->cor == VERMELHO) {
+        if (z->pai == z->pai->pai->esq) {
+            y = z->pai->pai->dir;          /* o tio de z */
+            if (y->cor == VERMELHO) {
+                printf("  caso 1, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                y->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                z = z->pai->pai;
+            } else {
+                if (z == z->pai->dir) {
+                    printf("  caso 2, avo %d\n", z->pai->pai->info);
+                    z = z->pai;
+                    rodaesq(z);
+                }
+                printf("  caso 3, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                rodadir(z->pai->pai);
+            }
+        } else {                           /* o simetrico */
+            y = z->pai->pai->esq;
+            if (y->cor == VERMELHO) {
+                printf("  caso 1, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                y->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                z = z->pai->pai;
+            } else {
+                if (z == z->pai->esq) {
+                    printf("  caso 2, avo %d\n", z->pai->pai->info);
+                    z = z->pai;
+                    rodadir(z);
+                }
+                printf("  caso 3, avo %d\n", z->pai->pai->info);
+                z->pai->cor = PRETO;
+                z->pai->pai->cor = VERMELHO;
+                rodaesq(z->pai->pai);
+            }
+        }
+    }
+    raiz->cor = PRETO;
+}
+
+void insere(int x) {
+    ptno a = raiz, pai = NULL, z;
+    while (a != NIL) {                     /* procura o pai */
+        if (x == a->info)
+            return;                        /* x ja esta na arvore */
+        pai = a;
+        a = x < a->info ? a->esq : a->dir;
+    }
+    z = novo(pai, x);
+    if (pai == NULL)
+        raiz = z;
+    else if (x < pai->info)
+        pai->esq = z;
+    else
+        pai->dir = z;
+    corrigeinsercao(z);
+}
+```
+
+```{.c #rn-retira}
+/* x carrega um preto extra; w e o irmao de x. Escreve o caso e
+   a chave do pai de x */
+void corrigeremocao(ptno x) {
+    ptno w;
+    while (x != raiz && x->cor == PRETO) {
+        if (x == x->pai->esq) {
+            w = x->pai->dir;
+            if (w->cor == VERMELHO) {
+                printf("  caso 1, pai %d\n", x->pai->info);
+                w->cor = PRETO;
+                x->pai->cor = VERMELHO;
+                rodaesq(x->pai);
+                w = x->pai->dir;
+            }
+            if (w->esq->cor == PRETO && w->dir->cor == PRETO) {
+                printf("  caso 2, pai %d\n", x->pai->info);
+                w->cor = VERMELHO;
+                x = x->pai;                /* o preto extra sobe */
+            } else {
+                if (w->dir->cor == PRETO) {
+                    printf("  caso 3, pai %d\n", x->pai->info);
+                    w->esq->cor = PRETO;
+                    w->cor = VERMELHO;
+                    rodadir(w);
+                    w = x->pai->dir;
+                }
+                printf("  caso 4, pai %d\n", x->pai->info);
+                w->cor = x->pai->cor;
+                x->pai->cor = PRETO;
+                w->dir->cor = PRETO;
+                rodaesq(x->pai);
+                x = raiz;                  /* termina */
+            }
+        } else {                           /* o simetrico */
+            w = x->pai->esq;
+            if (w->cor == VERMELHO) {
+                printf("  caso 1, pai %d\n", x->pai->info);
+                w->cor = PRETO;
+                x->pai->cor = VERMELHO;
+                rodadir(x->pai);
+                w = x->pai->esq;
+            }
+            if (w->dir->cor == PRETO && w->esq->cor == PRETO) {
+                printf("  caso 2, pai %d\n", x->pai->info);
+                w->cor = VERMELHO;
+                x = x->pai;
+            } else {
+                if (w->esq->cor == PRETO) {
+                    printf("  caso 3, pai %d\n", x->pai->info);
+                    w->dir->cor = PRETO;
+                    w->cor = VERMELHO;
+                    rodaesq(w);
+                    w = x->pai->esq;
+                }
+                printf("  caso 4, pai %d\n", x->pai->info);
+                w->cor = x->pai->cor;
+                x->pai->cor = PRETO;
+                w->esq->cor = PRETO;
+                rodadir(x->pai);
+                x = raiz;
+            }
+        }
+    }
+    x->cor = PRETO;
+}
+
+/* retira o no z de chave x; se z tem dois filhos, quem sai da
+   arvore e o seu sucessor y, cuja chave e copiada para z */
+void retira(int x) {
+    ptno z = busca(x), y, f;
+    if (z == NIL)
+        return;
+    y = z;
+    if (z->esq != NIL && z->dir != NIL) {
+        y = z->dir;                        /* o sucessor */
+        while (y->esq != NIL)
+            y = y->esq;
+    }
+    f = y->esq != NIL ? y->esq : y->dir;   /* o filho de y */
+    f->pai = y->pai;                       /* mesmo se f = NIL */
+    troca(y, f);
+    z->info = y->info;
+    if (y->cor == PRETO)
+        corrigeremocao(f);
+    free(y);
+}
+```
+
+```{.c #rn-util}
+/* altura de pretos de a, contando a folha NIL; -1 se uma das
+   propriedades 4 ou 5 nao vale na subarvore */
+int pretos(ptno a) {
+    int e, d;
+    if (a == NIL)
+        return 0;
+    e = pretos(a->esq);
+    d = pretos(a->dir);
+    if (e < 0 || d < 0)
+        return -1;
+    e += a->esq->cor == PRETO;
+    d += a->dir->cor == PRETO;
+    if (e != d)                            /* propriedade 5 */
+        return -1;
+    if (a->cor == VERMELHO && (a->esq->cor == VERMELHO ||
+                               a->dir->cor == VERMELHO))
+        return -1;                         /* propriedade 4 */
+    return e;
+}
+
+/* a arvore deitada: [x] e um no preto e (x), um vermelho */
+void mostra(ptno a, int nivel) {
+    int i;
+    if (a != NIL) {
+        mostra(a->dir, nivel + 1);
+        for (i = 0; i < nivel; i++)
+            printf("      ");
+        printf(a->cor == PRETO ? "[%d]\n" : "(%d)\n", a->info);
+        mostra(a->esq, nivel + 1);
+    }
+}
+
+void destroi(ptno a) {
+    if (a != NIL) {
+        destroi(a->esq);
+        destroi(a->dir);
+        free(a);
+    }
+}
+```
+:::
+
+## O nó e o sentinela
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+#define PRETO 0
+#define VERMELHO 1
+
+typedef struct no *ptno;
+struct no {
+    int info;
+    int cor;           /* PRETO ou VERMELHO */
+    ptno esq, dir, pai;
+};
+
+/* as folhas (nos externos), todas pretas */
+struct no sentinela = {0, PRETO, NULL, NULL, NULL};
+ptno NIL = &sentinela;
+ptno raiz;           /* arvore vazia: raiz = NIL */
+```
+:::
+::: {.column width="45%"}
+- O apontador para o **pai** é necessário: as correções **sobem** pela árvore. O pai da
+  raiz é `NULL`.
+- Todo filho que seria nulo aponta para `NIL`.
+- `raiz` é **global**: uma rotação pode mudar a raiz, e assim não é preciso passar um
+  apontador para apontador.
+- `novo` cria um nó **vermelho** com as duas folhas; `busca` devolve `NIL` se não acha.
+:::
+::::
+
+## Rotação com o campo pai
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+/* o pai de x passa a apontar para y */
+void troca(ptno x, ptno y) {
+    if (x->pai == NULL)
+        raiz = y;
+    else if (x == x->pai->esq)
+        x->pai->esq = y;
+    else
+        x->pai->dir = y;
+}
+```
+:::
+::: {.column width="50%"}
+```c
+/* o filho direito y de x sobe */
+void rodaesq(ptno x) {
+    ptno y = x->dir;
+    x->dir = y->esq;  /* b muda de pai */
+    if (y->esq != NIL)
+        y->esq->pai = x;
+    y->pai = x->pai;
+    troca(x, y);
+    y->esq = x;
+    x->pai = y;
+}
+```
+:::
+::::
+
+- Cada ligação é atualizada **nos dois sentidos**: filho e pai.
+- `troca` é usada pelas rotações e pela remoção; `rodadir` é a simétrica.
+
+## A correção da inserção
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+void corrigeinsercao(ptno z) {
+  ptno y;
+  while (z->pai != NULL &&
+         z->pai->cor == VERMELHO) {
+    if (z->pai == z->pai->pai->esq) {
+      y = z->pai->pai->dir;  /* o tio */
+      if (y->cor == VERMELHO) {
+        z->pai->cor = PRETO;  /* caso 1 */
+        y->cor = PRETO;
+        z->pai->pai->cor = VERMELHO;
+        z = z->pai->pai;
+      }
+```
+:::
+::: {.column width="50%"}
+```c
+      else {
+        if (z == z->pai->dir) {
+          z = z->pai;         /* caso 2 */
+          rodaesq(z);
+        }
+        z->pai->cor = PRETO;  /* caso 3 */
+        z->pai->pai->cor = VERMELHO;
+        rodadir(z->pai->pai);
+      }
+    } else { ... }       /* o simetrico */
+  }
+  raiz->cor = PRETO;
+}
+```
+:::
+::::
+
+- Repete enquanto o pai de `z` for **vermelho**; depois dos casos 2 e 3, o pai de `z` é
+  preto, e a repetição **termina**.
+- A última linha trata o caso 1 que chegou à **raiz**.
+
+::: {.nota}
+No programa, cada caso também escreve o seu número e a chave do avô.
+:::
+
+## `insere`
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+void insere(int x) {
+    ptno a = raiz, pai = NULL, z;
+    while (a != NIL) {         /* procura o pai */
+        if (x == a->info)
+            return;            /* x ja esta */
+        pai = a;
+        a = x < a->info ? a->esq : a->dir;
+    }
+    z = novo(pai, x);
+    if (pai == NULL)
+        raiz = z;
+    else if (x < pai->info)
+        pai->esq = z;
+    else
+        pai->dir = z;
+    corrigeinsercao(z);
+}
+```
+:::
+::: {.column width="45%"}
+- Desce **sem recursão**, procurando o pai do novo nó.
+- O novo nó, **vermelho**, é ligado ao pai.
+- `corrigeinsercao` aplica os casos.
+
+::: {.fragment}
+
+- Com o campo pai e a raiz global, a chamada é só `insere(x)`.
+:::
+:::
+::::
+
+## A correção da remoção
+
+:::: {.columns}
+::: {.column width="50%"}
+```c
+while (x != raiz && x->cor == PRETO) {
+  if (x == x->pai->esq) {
+    w = x->pai->dir;       /* o irmao */
+    if (w->cor == VERMELHO) {  /* caso 1 */
+      w->cor = PRETO;
+      x->pai->cor = VERMELHO;
+      rodaesq(x->pai);
+      w = x->pai->dir;
+    }
+    if (w->esq->cor == PRETO &&
+        w->dir->cor == PRETO) { /* caso 2 */
+      w->cor = VERMELHO;
+      x = x->pai;      /* o extra sobe */
+    } else {
+```
+:::
+::: {.column width="50%"}
+```c
+      if (w->dir->cor == PRETO) {
+        w->esq->cor = PRETO;   /* caso 3 */
+        w->cor = VERMELHO;
+        rodadir(w);
+        w = x->pai->dir;
+      }
+      w->cor = x->pai->cor;    /* caso 4 */
+      x->pai->cor = PRETO;
+      w->dir->cor = PRETO;
+      rodaesq(x->pai);
+      x = raiz;                /* termina */
+    }
+  } else { ... }           /* o simetrico */
+}
+x->cor = PRETO;
+```
+:::
+::::
+
+- É o corpo de `corrigeremocao(x)`. No caso 4, `x = raiz` **encerra** a repetição.
+- A última linha pinta `x` de preto: trata o $x$ **vermelho** e a **raiz**.
+
+## `retira`
+
+:::: {.columns}
+::: {.column width="58%"}
+```c
+void retira(int x) {
+    ptno z = busca(x), y, f;
+    if (z == NIL)
+        return;
+    y = z;
+    if (z->esq != NIL && z->dir != NIL) {
+        y = z->dir;              /* o sucessor */
+        while (y->esq != NIL)
+            y = y->esq;
+    }
+    f = y->esq != NIL ? y->esq : y->dir;
+    f->pai = y->pai;         /* mesmo se f = NIL */
+    troca(y, f);
+    z->info = y->info;
+    if (y->cor == PRETO)
+        corrigeremocao(f);
+    free(y);
+}
+```
+:::
+::: {.column width="42%"}
+- `y` é o nó que **sai**: o próprio `z` ou o seu sucessor.
+- O filho `f` de `y` é o $x$ que ocupa o lugar.
+
+::: {.fragment}
+
+- Se `y` não tem filhos internos, `f` é o **sentinela**: `f->pai = y->pai` grava nele,
+  temporariamente, o pai do nó retirado.
+- Assim `corrigeremocao` acha o pai e o irmão de $x$ mesmo quando $x$ é uma **folha**.
+:::
+:::
+::::
+
+## Programa completo
+
+::: {.nota}
+`pretos` confere as propriedades 4 e 5; `mostra` escreve a árvore deitada, com os
+pretos entre colchetes e os vermelhos entre parênteses.
+:::
+
+::: {.alto}
+```{.c .executavel inclui="rn-no rn-rotacoes rn-insere rn-retira rn-util" entrada="i 87 95 63 99 22 15 89 48 86 76\nr 15 22 48 87\nb 76 87"}
+//... incluir aqui as funcoes da arvore rubro-negra
+
+#include <ctype.h>
+
+int main(void) {
+    char pal[20], op = 'i';
+    int x;
+    raiz = NIL;
+    while (scanf("%19s", pal) == 1) {
+        if (!isdigit((unsigned char) pal[0])) {
+            op = pal[0];           /* i, b ou r */
+            continue;
+        }
+        x = atoi(pal);
+        if (op == 'i') {
+            printf("insere %d\n", x);
+            insere(x);
+        } else if (op == 'r') {
+            printf("retira %d\n", x);
+            retira(x);
+        } else
+            printf("busca %d: %s\n", x,
+                   busca(x) != NIL ? "achou" : "nao achou");
+    }
+    printf("\n");
+    mostra(raiz, 0);
+    printf("\naltura de pretos %d, raiz %s\n", pretos(raiz),
+           raiz->cor == PRETO ? "preta" : "vermelha");
+    destroi(raiz);
+    return 0;
+}
+```
+:::
+
+## Exercícios
+
+1. Verifique as cinco propriedades na árvore do exemplo e calcule a altura de pretos
+   de cada nó.
+2. Insira 41, 38, 31, 12, 19 e 8 numa árvore vazia, indicando os casos da correção.
+   Depois, remova 8, 12, 19, 31, 38 e 41. Confira com o programa.
+3. Por que o novo nó é sempre vermelho? O que aconteceria se ele fosse preto?
+4. Desenhe a árvore 2-3-4 e a árvore SBB correspondentes à árvore final do exemplo de
+   inserção.
+5. Mostre que o caso 1 da inserção pode se repetir mais de uma vez numa mesma
+   inserção. Quantas vezes, no máximo, com altura de pretos $k$?
+6. Compare as árvores AVL e rubro-negras: informação guardada em cada nó, altura
+   máxima e número máximo de rotações na inserção e na remoção.
+
+## Experimente aqui
+
+::: {.simulador tipo="rn" controles="completo"}
+Digite chaves e use Inserir, Remover e Buscar; acompanhe os casos da correção e a
+altura de pretos da raiz.
+:::
