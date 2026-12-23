@@ -129,6 +129,7 @@
   }
 
   // -------------------------------------------------------------- desenho
+  const MAXSAIDA = 10; // linhas da saída visíveis no modo hanoi
   function desenho(area) {
     const s = document.createElementNS(SVGNS, "svg");
     s.setAttribute("class", "abb-svg rec-svg");
@@ -143,7 +144,9 @@
       const DH = 18, TW = 140;
       let y0 = 12;
       if (hanoi) {
-        const base = 30 + Math.max(q.n, 3) * DH + 10;
+        // a área das torres também precisa comportar as linhas da saída, à direita
+        const linhas = Math.min(MAXSAIDA, 2 ** q.n - 1);
+        const base = Math.max(30 + Math.max(q.n, 3) * DH + 10, 32 + (linhas - 1) * 15 + 28 - 46);
         q.torres.forEach((t, k) => t.forEach((d, j) =>
           pos.set("d" + d, { x: 20 + k * TW + TW / 2, y: base - (j + 1) * DH, w: 24 + d * (TW - 34) / Math.max(q.n, 3) })));
         y0 = base + 46;
@@ -203,8 +206,8 @@
             `<text x="${p.x}" y="${p.y + alvo.DH / 2 - 1}">${d}</text></g>`);
         });
         // saída do programa
-        const sx = 20 + 3 * alvo.TW + 16, ult = q.out.slice(-10);
-        o.push(`<text class="rec-tit" x="${sx}" y="14">saída${q.out.length > 10 ? ` (últimas 10 de ${q.out.length})` : ""}</text>`);
+        const sx = 20 + 3 * alvo.TW + 16, ult = q.out.slice(-MAXSAIDA);
+        o.push(`<text class="rec-tit" x="${sx}" y="14">saída${q.out.length > MAXSAIDA ? ` (últimas ${MAXSAIDA} de ${q.out.length})` : ""}</text>`);
         ult.forEach((l, k) => o.push(`<text class="rec-saida${k === ult.length - 1 && q.disco ? " nova" : ""}" x="${sx}" y="${32 + k * 15}">${esc(l)}</text>`));
       }
       // código
