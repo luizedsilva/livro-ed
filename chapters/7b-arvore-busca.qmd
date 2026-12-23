@@ -126,29 +126,35 @@ direita de 58.
 (tracejado) desce comparado com os nós do caminho até uma subárvore vazia.
 :::
 
-A função `insere` recebe o **endereço** do ponteiro para a raiz (`ptno *a`), pela
-mesma razão que as operações das listas do @sec-listas: ao chegar a uma subárvore
-vazia, ela precisa alterar o ponteiro que apontava para essa subárvore, que é o campo
-`esq` ou `dir` do pai, ou a própria raiz, se a árvore estava vazia, para que ele
-aponte para o novo nó.
+Ao chegar a uma subárvore vazia, a inserção precisa alterar o ponteiro que apontava
+para essa subárvore, que é o campo `esq` ou `dir` do pai, ou a própria raiz, se a
+árvore estava vazia, para que ele aponte para o novo nó. Para isso, a função `insere`
+recebe a raiz de uma subárvore e **devolve a raiz da subárvore** depois da inserção,
+e quem a chama guarda o resultado no lugar de onde a subárvore veio: na raiz, com
+`T = insere(T, x)`, ou no campo do pai, com `a->esq = insere(a->esq, x)`. Essa forma
+será usada em todas as árvores balanceadas dos próximos capítulos, e é a mesma da
+versão em Java (@sec-java-arvore-busca).
 
 ```c
-void insere(ptno *a, int x) {
-    if (*a == NULL) {
-        *a = malloc(sizeof(struct no));
-        (*a)->info = x;
-        (*a)->esq = (*a)->dir = NULL;
-    } else if (x < (*a)->info)
-        insere(&(*a)->esq, x);
-    else if (x > (*a)->info)
-        insere(&(*a)->dir, x);
+ptno insere(ptno a, int x) {
+    if (a == NULL) {
+        a = malloc(sizeof(struct no));
+        a->info = x;
+        a->esq = a->dir = NULL;
+    } else if (x < a->info)
+        a->esq = insere(a->esq, x);
+    else if (x > a->info)
+        a->dir = insere(a->dir, x);
+    return a;
 }
 ```
 
-A chamada recursiva recebe `&(*a)->esq`, o endereço do campo `esq` do nó atual. Se
-`x` é igual ao valor do nó, nenhuma das condições vale, e a função termina sem
-inserir nada. A forma da árvore depende da ordem das inserções: os mesmos dez valores,
-inseridos em outra ordem, formariam outra árvore, também de busca.
+Quando a subárvore é vazia, a função devolve o nó novo, e a atribuição feita pelo
+pai o liga à árvore. Nos outros casos, devolve o próprio nó `a`, e a atribuição do
+pai não muda nada: guarda no campo o mesmo ponteiro que já estava lá. Se `x` é igual
+ao valor do nó, nenhuma das condições vale, e a função devolve `a` sem inserir nada.
+A forma da árvore depende da ordem das inserções: os mesmos dez valores, inseridos em
+outra ordem, formariam outra árvore, também de busca.
 
 ### Os valores em ordem
 
@@ -206,29 +212,30 @@ Seria igualmente correto usar o **antecessor**, o maior valor da subárvore esqu
 Em C, a função `retira` segue os dois casos:
 
 ```c
-void retira(ptno *a, int x) {
+ptno retira(ptno a, int x) {
     ptno p;
-    if (*a == NULL)
-        return;                    /* x nao esta na arvore */
-    if (x < (*a)->info)
-        retira(&(*a)->esq, x);
-    else if (x > (*a)->info)
-        retira(&(*a)->dir, x);
-    else if ((*a)->esq == NULL || (*a)->dir == NULL) {
-        p = *a;                    /* caso 1: no maximo um filho */
-        *a = p->esq != NULL ? p->esq : p->dir;
+    if (a == NULL)
+        return NULL;               /* x nao esta na arvore */
+    if (x < a->info)
+        a->esq = retira(a->esq, x);
+    else if (x > a->info)
+        a->dir = retira(a->dir, x);
+    else if (a->esq == NULL || a->dir == NULL) {
+        p = a;                     /* caso 1: no maximo um filho */
+        a = p->esq != NULL ? p->esq : p->dir;
         free(p);
     } else {                       /* caso 2: os dois filhos */
-        p = minimo((*a)->dir);     /* o sucessor de x */
-        (*a)->info = p->info;
-        retira(&(*a)->dir, p->info);
+        p = minimo(a->dir);        /* o sucessor de x */
+        a->info = p->info;
+        a->dir = retira(a->dir, p->info);
     }
+    return a;
 }
 ```
 
-No caso 1, o ponteiro `*a`, que é o campo do pai ou a raiz, passa a apontar para o
-filho que existe, ou para `NULL`, se o nó é uma folha, e o nó é liberado com
-`free`. No caso 2, depois de copiar o sucessor, a função o remove da subárvore
+No caso 1, o nó é liberado com `free`, e a função devolve o filho que existe, ou
+`NULL`, se o nó é uma folha; a atribuição feita pelo pai, ou `T = retira(T, x)`, se o
+nó é a raiz, liga esse filho no lugar do nó removido. No caso 2, depois de copiar o sucessor, a função o remove da subárvore
 direita com uma chamada recursiva, que termina no caso 1.
 
 ## Programa completo
@@ -256,15 +263,16 @@ ptno busca(ptno a, int x) {
     return a;
 }
 
-void insere(ptno *a, int x) {
-    if (*a == NULL) {
-        *a = malloc(sizeof(struct no));
-        (*a)->info = x;
-        (*a)->esq = (*a)->dir = NULL;
-    } else if (x < (*a)->info)
-        insere(&(*a)->esq, x);
-    else if (x > (*a)->info)
-        insere(&(*a)->dir, x);
+ptno insere(ptno a, int x) {
+    if (a == NULL) {
+        a = malloc(sizeof(struct no));
+        a->info = x;
+        a->esq = a->dir = NULL;
+    } else if (x < a->info)
+        a->esq = insere(a->esq, x);
+    else if (x > a->info)
+        a->dir = insere(a->dir, x);
+    return a;
 }
 
 /* o no de menor valor: o mais a esquerda */
@@ -274,23 +282,24 @@ ptno minimo(ptno a) {
     return a;
 }
 
-void retira(ptno *a, int x) {
+ptno retira(ptno a, int x) {
     ptno p;
-    if (*a == NULL)
-        return;                    /* x nao esta na arvore */
-    if (x < (*a)->info)
-        retira(&(*a)->esq, x);
-    else if (x > (*a)->info)
-        retira(&(*a)->dir, x);
-    else if ((*a)->esq == NULL || (*a)->dir == NULL) {
-        p = *a;                    /* caso 1: no maximo um filho */
-        *a = p->esq != NULL ? p->esq : p->dir;
+    if (a == NULL)
+        return NULL;               /* x nao esta na arvore */
+    if (x < a->info)
+        a->esq = retira(a->esq, x);
+    else if (x > a->info)
+        a->dir = retira(a->dir, x);
+    else if (a->esq == NULL || a->dir == NULL) {
+        p = a;                     /* caso 1: no maximo um filho */
+        a = p->esq != NULL ? p->esq : p->dir;
         free(p);
     } else {                       /* caso 2: os dois filhos */
-        p = minimo((*a)->dir);     /* o sucessor de x */
-        (*a)->info = p->info;
-        retira(&(*a)->dir, p->info);
+        p = minimo(a->dir);        /* o sucessor de x */
+        a->info = p->info;
+        a->dir = retira(a->dir, p->info);
     }
+    return a;
 }
 
 void emordem(ptno a) {
@@ -341,12 +350,12 @@ int main(void) {
         }
         x = atoi(pal);
         if (op == 'i')
-            insere(&T, x);
+            T = insere(T, x);
         else if (op == 'b')
             printf("busca %d: %s\n", x,
                    busca(T, x) != NULL ? "achou" : "nao achou");
         else if (op == 'r') {
-            retira(&T, x);
+            T = retira(T, x);
             printf("retira %d\n", x);
         }
     }
@@ -392,19 +401,20 @@ struct no {
 };
 
 /* insere a palavra ou, se ja estiver na arvore, soma 1 */
-void conta(ptno *a, char *s) {
+ptno conta(ptno a, char *s) {
     int c;
-    if (*a == NULL) {
-        *a = malloc(sizeof(struct no));
-        strcpy((*a)->pal, s);
-        (*a)->cont = 1;
-        (*a)->esq = (*a)->dir = NULL;
-    } else if ((c = strcmp(s, (*a)->pal)) < 0)
-        conta(&(*a)->esq, s);
+    if (a == NULL) {
+        a = malloc(sizeof(struct no));
+        strcpy(a->pal, s);
+        a->cont = 1;
+        a->esq = a->dir = NULL;
+    } else if ((c = strcmp(s, a->pal)) < 0)
+        a->esq = conta(a->esq, s);
     else if (c > 0)
-        conta(&(*a)->dir, s);
+        a->dir = conta(a->dir, s);
     else
-        (*a)->cont++;
+        a->cont++;
+    return a;
 }
 
 void lista(ptno a) {
@@ -436,7 +446,7 @@ int main(void) {
     while (scanf("%19s", s) == 1) {
         for (i = 0; s[i]; i++)     /* tudo em minusculas */
             s[i] = tolower((unsigned char) s[i]);
-        conta(&T, s);
+        T = conta(T, s);
         total++;
     }
     lista(T);
@@ -503,8 +513,10 @@ substituir o nó removido.
 4. Refaça a remoção do caso 2 usando o **antecessor** (o maior valor da subárvore
    esquerda). Remova o 45 da árvore da @fig-abb com as duas regras: as árvores
    resultantes são iguais?
-5. Escreva versões iterativas de `insere` e de `retira`, sem recursão. Dica: use uma
-   variável do tipo `ptno *`, que guarda o endereço do ponteiro a ser alterado.
+5. Escreva versões iterativas de `insere` e de `retira`, sem recursão. Dica: guarde,
+   durante a descida, o pai do nó atual, para alterar o seu campo `esq` ou `dir`; ou
+   use uma variável do tipo `ptno *`, que guarda o endereço do ponteiro a ser
+   alterado, como no @sec-listas.
 6. Escreva a função `maximo` e uma versão recursiva de `busca`. Quantas comparações
    `minimo` e `maximo` fazem, no pior caso?
 7. Escreva uma função que mostre, em ordem crescente, apenas os valores entre `a` e

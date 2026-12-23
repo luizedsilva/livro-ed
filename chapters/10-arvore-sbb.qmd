@@ -239,7 +239,7 @@ recursivas: o valor atribuído numa chamada mais profunda precisa ser visto pela
 esperam o retorno. Uma chave que já está na árvore não é inserida de novo.
 
 Como `inseresbb` devolve a nova raiz da subárvore, quem a chama apenas atribui o
-resultado ao apontador correspondente, sem precisar de um ponteiro para ponteiro. Para
+resultado ao apontador correspondente, como no @sec-arvore-busca. Para
 acompanhar o algoritmo, cada transformação escreve o seu nome e a chave do nó mais alto
 dos três:
 

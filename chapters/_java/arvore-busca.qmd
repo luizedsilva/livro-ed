@@ -6,12 +6,11 @@ os nós na classe aninhada `No` e a raiz no campo privado `raiz`. As saídas sã
 
 ### Programa completo
 
-Em Java não há ponteiro para ponteiro, e um método não consegue alterar o campo `esq`
-ou `dir` do pai recebendo só o nó. Por isso, os métodos recursivos `insere` e
-`retira` **devolvem a subárvore** já alterada, e quem os chama guarda o resultado no
-lugar certo: `a.esq = insere(a.esq, x)`. Quando nada muda, o método devolve o próprio
-nó, e a atribuição não tem efeito; quando a subárvore era vazia, devolve o nó novo.
-No caso 1 da remoção, devolver o único filho é o que liga o pai a ele. Cada método
+Como as funções em C, os métodos recursivos `insere` e `retira` **devolvem a
+subárvore** já alterada, e quem os chama guarda o resultado no lugar certo:
+`a.esq = insere(a.esq, x)`. Quando nada muda, o método devolve o próprio nó, e a
+atribuição não tem efeito; quando a subárvore era vazia, devolve o nó novo. No caso 1
+da remoção, devolver o único filho é o que liga o pai a ele. Cada método
 recursivo tem um par público, sem o nó, que começa pela raiz. Não há `destroi`: os
 nós retirados são recolhidos pelo coletor de lixo.
 
