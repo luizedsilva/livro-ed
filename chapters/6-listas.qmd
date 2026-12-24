@@ -497,7 +497,7 @@ A pilha do @sec-pilhas e a fila do @sec-filas foram guardadas em vetores, e por 
 podiam ficar cheias. Guardadas em listas encadeadas, elas crescem enquanto houver
 memória, e as suas operações continuam levando um tempo constante.
 
-### Pilha encadeada
+### Pilha encadeada {#sec-pilha-encadeada}
 
 Numa pilha, tudo acontece no topo. Se o topo for o **primeiro** nó de uma lista
 encadeada, empilhar é inserir no começo da lista, e desempilhar é retirar o primeiro

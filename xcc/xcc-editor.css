@@ -26,6 +26,8 @@
 .xcc-barra button:disabled { opacity: .45; cursor: default; }
 .xcc-barra .xcc-executar { border-color: #4a6fa5; color: #fff; background: #4a6fa5; }
 .xcc-barra .xcc-executar:hover:not(:disabled) { background: #3d5c8a; }
+/* o botão do Quarto ficaria sobre a barra e copiaria também os rótulos dela */
+.xcc + .code-copy-button { display: none; }
 .xcc-estado { margin-left: auto; color: #6b7280; font-style: italic; }
 
 .xcc .CodeMirror {

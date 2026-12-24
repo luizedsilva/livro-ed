@@ -1,0 +1,58 @@
+diff --git a/libsrc/stdio/vfscanf.c b/libsrc/stdio/vfscanf.c
+index 630bf0ec..7a42d432 100644
+--- a/libsrc/stdio/vfscanf.c
++++ b/libsrc/stdio/vfscanf.c
+@@ -200,19 +200,39 @@ static bool read_store_string(FILE *fp, int order, VaList *va) {
+   return true;
+ }
+ 
++static bool read_store_chars(FILE *fp, int order, VaList *va) {
++  char *p = va_arg(va->ap, char*);
++  for (int n = order > 0 ? order : 1; n > 0; --n) {
++    int c = fgetc(fp);
++    if (c == EOF)
++      return false;
++    *p++ = c;
++  }
++  return true;
++}
++
++// `%c` (or `%5c`) does not skip leading spaces.
++static bool is_char_conversion(const unsigned char *p) {
++  while (isdigit(*p))
++    ++p;
++  return *p == 'c';
++}
++
+ int vfscanf(FILE *restrict fp, const char *restrict format, va_list ap) {
+   int count = 0;
+   int c;
+   VaList va;
+   va_copy(va.ap, ap);
+   for (const unsigned char *p = (unsigned char*)format; (c = *p) != '\0'; ++p) {
+-    if ((c == '%' && (p[1] != '%' && p[1] != 'n')) || isspace(c)) {
++    if ((c == '%' && (p[1] != '%' && p[1] != 'n' && !is_char_conversion(p + 1))) || isspace(c)) {
+       int c2;
+       while (c2 = fgetc(fp), isspace(c2))
+         ;
+       ungetc(c2, fp);
+       if (c != '%')
+         continue;
++      if (c2 == EOF)
++        return count > 0 ? count : EOF;
+     }
+ 
+     if (c == '%') {
+@@ -271,6 +291,12 @@ int vfscanf(FILE *restrict fp, const char *restrict format, va_list ap) {
+             continue;
+           }
+           break;
++        case 'c':
++          if (read_store_chars(fp, order, &va)) {
++            ++count;
++            continue;
++          }
++          return count > 0 ? count : EOF;
+         case 'n':
+           {
+             long pos = ftell(fp);

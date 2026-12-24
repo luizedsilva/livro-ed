@@ -11,6 +11,8 @@ project:
     - simuladores/*.css
 
 lang: pt-BR
+language:
+  environment-proof-title: "Demonstração"
 
 # Na folha de rosto e no site aparece só o ano da publicação.
 date-format: "YYYY"
@@ -28,6 +30,8 @@ filters:
   - dedicatoria.lua
   - c-executavel.lua
   - simuladores.lua
+  - path: epub-valido.lua     # tira do EPUB atributos que o XHTML não aceita
+    at: post-render
 
 syntax-highlighting: github
 

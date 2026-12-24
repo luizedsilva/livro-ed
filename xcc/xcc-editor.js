@@ -68,11 +68,22 @@
     const executar = el("button", "xcc-executar", "▶ Executar");
     const parar = el("button", "xcc-parar", "■ Parar");
     const restaurar = el("button", "xcc-restaurar", "↺ Restaurar");
+    const copiar = el("button", "xcc-copiar", "⧉ Copiar");
     const estado = el("span", "xcc-estado");
     executar.title = "Compilar e executar (Ctrl+Enter)";
     restaurar.title = "Voltar ao código original do livro";
+    copiar.title = "Copiar o programa que está no editor";
     parar.disabled = true;
-    barra.append(executar, parar, restaurar, estado);
+    barra.append(executar, parar, restaurar, copiar, estado);
+    copiar.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(editor.getValue());
+        copiar.textContent = "✓ Copiado";
+      } catch (e) {
+        copiar.textContent = "Não copiou";
+      }
+      setTimeout(() => { copiar.textContent = "⧉ Copiar"; }, 1500);
+    });
 
     // editor
     const areaEditor = el("div", "xcc-editor");

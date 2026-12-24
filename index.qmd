@@ -10,7 +10,7 @@ Os materiais reunidos aqui foram desenvolvidos e utilizados pelo autor ao longo 
 
 As três primeiras partes correspondem à disciplina de Estrutura de Dados I:
 
-- **Fundamentos** apresenta a abstração e os tipos de dados ([Capítulo 1](chapters/1-tipos-dados.qmd)) e a representação de matrizes na memória, inclusive das matrizes especiais ([Capítulo 2](chapters/2-matrizes.qmd));
+- **Fundamentos** apresenta a abstração e os tipos de dados (@sec-tipos-dados) e a representação de matrizes na memória, inclusive das matrizes especiais (@sec-matrizes);
 - **Estruturas lineares** trata das pilhas, das filas, da recursão e das listas, em vetores e com alocação dinâmica de memória;
 - **Árvores** apresenta as árvores binárias, a árvore binária de busca e o algoritmo de Huffman.
 

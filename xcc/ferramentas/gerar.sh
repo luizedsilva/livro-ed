@@ -21,6 +21,8 @@ git apply "$FERR/scanf-eof.patch"
 git apply "$FERR/printf-largura.patch"
 # correção: puts("") não escrevia a quebra de linha (fputs("") devolvia EOF)
 git apply "$FERR/puts-vazio.patch"
+# correção: scanf não conhecia o %c, e devolvia 0 em vez de EOF no fim da entrada
+git apply "$FERR/scanf-c.patch"
 
 # 1. compilador nativo que gera WebAssembly (wcc); a etapa das bibliotecas
 #    falha sem o llvm-ar, e é refeita abaixo
